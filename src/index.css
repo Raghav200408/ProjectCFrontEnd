@@ -1,0 +1,37 @@
+:root {
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  color: #172338;
+  background: #f3f5f8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button:focus-visible {
+  outline: 2px solid #ed282e;
+  outline-offset: 2px;
+}
+
+input:focus-visible {
+  outline: none;
+}
+
+#root {
+  min-height: 100vh;
+}
