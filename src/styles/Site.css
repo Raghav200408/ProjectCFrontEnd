@@ -1,0 +1,10 @@
+/* Base rules from the original site's App.css.
+   :where() keeps the specificity of a plain "main" selector, so page classes still win. */
+:where(.site-page) main {
+  padding: 40px 5%;
+}
+
+/* The original site had a white body. Car's index.css paints the body grey for the auth pages. */
+.site-page {
+  background: #fff;
+}

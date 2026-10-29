@@ -11,8 +11,10 @@ import AuthField from "./AuthField.jsx";
 function Register({
   form,
   errors,
+  message,
   updateField,
   onSubmit,
+  submitting = false,
   onBackToLogin,
   showPassword,
   onTogglePassword,
@@ -112,7 +114,9 @@ function Register({
           onChange={updateField}
         />
 
-        <button type="submit" className="btn primary-btn">
+        {message && <div className="alert alert-info py-2">{message}</div>}
+
+        <button type="submit" className="btn primary-btn" disabled={submitting}>
           Register <FaArrowRight />
         </button>
       </form>

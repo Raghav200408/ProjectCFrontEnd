@@ -11,6 +11,7 @@ function Login({
   message,
   updateField,
   onSubmit,
+  submitting = false,
   onForgotPassword,
   onRegister,
   showPassword,
@@ -64,7 +65,7 @@ function Login({
 
         {message && <div className="alert alert-info py-2">{message}</div>}
 
-        <button type="submit" className="btn primary-btn">
+        <button type="submit" className="btn primary-btn" disabled={submitting}>
           Login <FaArrowRight />
         </button>
       </form>
