@@ -6,7 +6,7 @@ const dateTime = (value) => value ? new Date(value).toLocaleString("en-IN", {
   dateStyle: "medium", timeStyle: "short",
 }) : "—";
 
-function BookingDetailsModal({ bookingId, onClose, embedded = false }) {
+function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel = "Back to Customer" }) {
   const dialog = useRef(null);
   const [details, setDetails] = useState(null);
   const [error, setError] = useState("");
@@ -50,6 +50,8 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false }) {
         <dl className="booking-details-grid">
           <div><dt>Service</dt><dd>{details.service?.name ?? (details.booking.serviceCatalogId != null ? `Package #${details.booking.serviceCatalogId}` : `Service #${details.booking.serviceId}`)}</dd></div>
           <div><dt>Price</dt><dd>{details.booking.bookingPrice != null ? `${details.booking.currency} ${details.booking.bookingPrice}` : "—"}</dd></div>
+          <div><dt>Vehicle</dt><dd>{details.vehicle ? `${details.vehicle.make} ${details.vehicle.model}` : `Vehicle #${details.booking.vehicleId}`}</dd></div>
+          <div><dt>Registration</dt><dd>{details.vehicle?.registrationNumber || "—"}</dd></div>
           <div><dt>Booking status</dt><dd className="booking-details-status">{label(details.booking.status)}</dd></div>
           <div><dt>Scheduled</dt><dd>{dateTime(details.booking.scheduledAt)}</dd></div>
           <div><dt>Preferred date</dt><dd>{details.booking.preferredDate}</dd></div>
@@ -90,7 +92,7 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false }) {
           </section>
         ))}
       </>}
-      <div className="booking-modal-actions"><button type="button" onClick={onClose}>{embedded ? "Back to Customer" : "Close"}</button></div>
+      <div className="booking-modal-actions"><button type="button" onClick={onClose}>{embedded ? backLabel : "Close"}</button></div>
     </Container>
   );
 }
