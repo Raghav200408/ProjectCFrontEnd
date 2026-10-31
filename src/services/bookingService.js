@@ -1,0 +1,116 @@
+import { apiRequest } from "./apiClient.js";
+
+export function rescheduleBooking(id, body) {
+  return apiRequest(`/api/bookings/${id}/reschedule`, { method: "PUT", body });
+}
+
+export function createBooking(body) {
+  return apiRequest("/api/bookings", { method: "POST", body });
+}
+
+export async function loadAssignmentOptions(managerUserId) {
+  const [manager, users] = await Promise.all([
+    apiRequest(`/api/users/${managerUserId}/manager-profile`),
+    loadBookingOptions("/api/users?role=technician&status=active"),
+  ]);
+  const profiles = await Promise.all(users.map((user) =>
+    apiRequest(`/api/users/${user.id}/technician-profile`)));
+  return { managerProfileId: manager.profileId,
+    technicians: profiles.filter((profile) => profile.availabilityStatus === "available") };
+}
+
+export function assignTechnician(body) {
+  return apiRequest("/api/bookingAssignments", { method: "POST", body });
+}
+
+export async function getBookingDetails(id) {
+  const [booking, assignments] = await Promise.all([
+    apiRequest(`/api/bookings/${id}`),
+    loadBookingOptions(`/api/bookingAssignments?bookingId=${id}`),
+  ]);
+  const userIds = [...new Set(assignments.map((assignment) => assignment.technicianUserId))];
+  const users = await Promise.allSettled(userIds.map((userId) => apiRequest(`/api/users/${userId}`)));
+  const technicians = Object.fromEntries(userIds.map((userId, index) => [userId,
+    users[index].status === "fulfilled" ? users[index].value : null]));
+  return { booking, assignments: assignments.map((assignment) => ({ ...assignment,
+    technician: technicians[assignment.technicianUserId] })) };
+}
+
+export async function confirmBooking(id) {
+  return updateBookingStatus(id, "confirmed");
+}
+
+export async function cancelBooking(id) {
+  return updateBookingStatus(id, "cancelled");
+}
+
+async function updateBookingStatus(id, status) {
+  // Read the current values so the PUT does not clear notes or scheduling fields.
+  const booking = await apiRequest(`/api/bookings/${id}`);
+  if (status === "confirmed" && booking.status !== "requested") {
+    throw new Error("Only pending bookings can be confirmed. Refresh the list and try again.");
+  }
+  if (status === "cancelled" && ["completed", "cancelled", "rejected"].includes(booking.status)) {
+    throw new Error("This booking can no longer be cancelled. Refresh the list and try again.");
+  }
+  const fields = ["customerId", "vehicleId", "serviceCatalogId", "serviceId",
+    "preferredDate", "preferredTime", "scheduledAt", "preferredContactMethod",
+    "customerNotes", "managerNotes", "bookingPrice", "currency"];
+  const body = Object.fromEntries(fields.map((field) => [field, booking[field]]));
+  return apiRequest(`/api/bookings/${id}`, {
+    method: "PUT", body: { ...body, status },
+  });
+}
+
+// Dropdowns must include records beyond the first API page.
+export async function loadBookingOptions(path) {
+  const records = [];
+  for (let page = 0; ; page++) {
+    const separator = path.includes("?") ? "&" : "?";
+    const result = await apiRequest(`${path}${separator}page=${page}&size=100`);
+    records.push(...result.content);
+    if (page + 1 >= result.totalPages) return records;
+  }
+}
+
+export async function listBookings({ status, page = 0, size = 20 } = {}) {
+  const params = new URLSearchParams({ page, size });
+  if (status) params.set("status", status);
+  const result = await apiRequest(`/api/bookings?${params}`);
+  const assignmentResults = await Promise.allSettled(result.content.map((booking) =>
+    loadBookingOptions(`/api/bookingAssignments?bookingId=${booking.id}`)));
+  const assignments = assignmentResults.map((entry) => entry.status === "fulfilled"
+    ? entry.value.filter((assignment) => !["cancelled", "rejected"].includes(assignment.status))
+    : null);
+
+  // The booking API returns IDs. Resolve each unique related record once per page.
+  const paths = [...new Set([...result.content.flatMap((booking) => [
+    `/api/users/${booking.customerId}`,
+    `/api/vehicles/${booking.vehicleId}`,
+    booking.serviceCatalogId != null
+      ? `/api/serviceCatalogs/${booking.serviceCatalogId}`
+      : `/api/services/${booking.serviceId}`,
+  ]), ...assignments.flatMap((items) => (items ?? []).map((assignment) =>
+    `/api/users/${assignment.technicianUserId}`))])];
+  const records = await Promise.allSettled(paths.map((path) => apiRequest(path)));
+  const details = Object.fromEntries(paths.map((path, index) => [
+    path, records[index].status === "fulfilled" ? records[index].value : null,
+  ]));
+
+  return {
+    ...result,
+    content: result.content.map((booking, index) => ({
+      ...booking,
+      technicians: assignments[index] === null ? null : [...new Map(assignments[index].map((assignment) => {
+        const technician = details[`/api/users/${assignment.technicianUserId}`];
+        const name = technician && [technician.firstName, technician.lastName].filter(Boolean).join(" ");
+        return [assignment.technicianUserId, name || assignment.technicianEmployeeCode || `Technician #${assignment.technicianUserId}`];
+      })).values()],
+      customer: details[`/api/users/${booking.customerId}`],
+      vehicle: details[`/api/vehicles/${booking.vehicleId}`],
+      service: details[booking.serviceCatalogId != null
+        ? `/api/serviceCatalogs/${booking.serviceCatalogId}`
+        : `/api/services/${booking.serviceId}`],
+    })),
+  };
+}

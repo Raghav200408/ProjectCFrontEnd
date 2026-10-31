@@ -14,13 +14,14 @@ import { CiCalendar } from "react-icons/ci";
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: <MdSpeed /> },
   { id: "book", label: "Book Service", icon: <CiCalendar /> },
+  { id: "bookings", label: "Bookings", icon: <FaCalendarCheck />, role: "manager" },
   { id: "vehicles", label: "My Vehicles", icon: <PiCarSimple /> },
   { id: "services", label: "Services", icon: <FaWrench /> },
   { id: "history", label: "Service History", icon: <FaHistory /> },
   { id: "profile", label: "Profile", icon: <FaUser /> },
 ];
 
-function Sidebar({ activeItem, onSelect, mobileOpen, onClose }) {
+function Sidebar({ activeItem, onSelect, mobileOpen, onClose, role }) {
   return (
     <>
       <div
@@ -35,7 +36,7 @@ function Sidebar({ activeItem, onSelect, mobileOpen, onClose }) {
         aria-label="Main navigation"
       >
         <ul className="sidebar-list">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter((item) => !item.role || item.role === role).map((item) => {
             const isActive = item.id === activeItem;
 
             return (
