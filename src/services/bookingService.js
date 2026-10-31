@@ -34,8 +34,11 @@ export async function getBookingDetails(id) {
     users[index].status === "fulfilled" ? users[index].value : null]));
   const servicePath = booking.serviceCatalogId != null
     ? `/api/serviceCatalogs/${booking.serviceCatalogId}` : `/api/services/${booking.serviceId}`;
-  const service = await apiRequest(servicePath).catch(() => null);
-  return { booking, service, assignments: assignments.map((assignment) => ({ ...assignment,
+  const [service, vehicle] = await Promise.all([
+    apiRequest(servicePath).catch(() => null),
+    apiRequest(`/api/vehicles/${booking.vehicleId}`).catch(() => null),
+  ]);
+  return { booking, service, vehicle, assignments: assignments.map((assignment) => ({ ...assignment,
     technician: technicians[assignment.technicianUserId] })) };
 }
 
