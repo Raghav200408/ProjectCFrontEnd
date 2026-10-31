@@ -4,6 +4,7 @@ import {
   FaHistory,
   FaTachometerAlt,
   FaUser,
+  FaUsers,
   FaWrench,
 } from "react-icons/fa";
 
@@ -15,6 +16,7 @@ const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: <MdSpeed /> },
   { id: "book", label: "Book Service", icon: <CiCalendar /> },
   { id: "bookings", label: "Bookings", icon: <FaCalendarCheck />, role: "manager" },
+  { id: "customers", label: "Customers", icon: <FaUsers />, role: "manager" },
   { id: "vehicles", label: "My Vehicles", icon: <PiCarSimple /> },
   { id: "services", label: "Services", icon: <FaWrench /> },
   { id: "history", label: "Service History", icon: <FaHistory /> },

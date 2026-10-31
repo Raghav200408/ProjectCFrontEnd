@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createBooking, loadBookingOptions } from "../services/bookingService.js";
 
-function AddBookingModal({ onClose, onCreated }) {
+function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded = false, onBusyChange }) {
   const dialog = useRef(null);
   const [options, setOptions] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -10,12 +10,13 @@ function AddBookingModal({ onClose, onCreated }) {
   const [submitting, setSubmitting] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [form, setForm] = useState({
-    customerId: "", vehicleId: "", selection: "", preferredDate: "",
+    customerId: fixedCustomer ? String(fixedCustomer.id) : "", vehicleId: "", selection: "", preferredDate: "",
     preferredTime: "morning", preferredContactMethod: "phone",
     customerNotes: "", managerNotes: "",
   });
 
   useEffect(() => {
+    if (embedded) return;
     const element = dialog.current;
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
@@ -26,13 +27,13 @@ function AddBookingModal({ onClose, onCreated }) {
       document.body.style.overflow = previousOverflow;
       previousFocus?.focus();
     };
-  }, []);
+  }, [embedded]);
 
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      loadBookingOptions("/api/users?role=customer&status=active"),
-      loadBookingOptions("/api/vehicles?status=active"),
+      fixedCustomer ? Promise.resolve([fixedCustomer]) : loadBookingOptions("/api/users?role=customer&status=active"),
+      loadBookingOptions(`/api/vehicles?status=active${fixedCustomer ? `&customerId=${fixedCustomer.id}` : ""}`),
       loadBookingOptions("/api/serviceCatalogs?status=active"),
       loadBookingOptions("/api/services?status=active&individuallyBookable=true"),
     ]).then(([customers, vehicles, packages, services]) => {
@@ -42,7 +43,7 @@ function AddBookingModal({ onClose, onCreated }) {
       if (!cancelled) setError(failure.message || "Unable to load booking options.");
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [attempt]);
+  }, [attempt, fixedCustomer]);
 
   const updateField = (event) => {
     const { name, value } = event.target;
@@ -56,6 +57,7 @@ function AddBookingModal({ onClose, onCreated }) {
     event.preventDefault();
     if (submitting) return;
     setSubmitting(true);
+    onBusyChange?.(true);
     setError("");
     setFieldErrors({});
     const [type, id] = form.selection.split(":");
@@ -66,11 +68,13 @@ function AddBookingModal({ onClose, onCreated }) {
         [type === "package" ? "serviceCatalogId" : "serviceId"]: Number(id),
         status: "requested",
       });
+      onBusyChange?.(false);
       onCreated(booking);
     } catch (failure) {
       setError(failure.message || "Unable to create booking.");
       setFieldErrors(failure.fieldErrors || {});
       setSubmitting(false);
+      onBusyChange?.(false);
     }
   };
 
@@ -79,13 +83,14 @@ function AddBookingModal({ onClose, onCreated }) {
   const selectedService = (selectionType === "package" ? options?.packages : options?.services)
     ?.find((item) => String(item.id) === selectionId);
 
+  const Container = embedded ? "div" : "dialog";
   return (
-    <dialog ref={dialog} className="booking-modal" aria-labelledby="add-booking-title"
-      onCancel={(event) => { event.preventDefault(); if (!submitting) onClose(); }}>
-      <div className="booking-modal-header">
+    <Container ref={dialog} className={embedded ? "customer-embedded-form" : "booking-modal"}
+      {...(!embedded ? { "aria-labelledby": "add-booking-title", onCancel: (event) => { event.preventDefault(); if (!submitting) onClose(); } } : {})}>
+      {!embedded && <div className="booking-modal-header">
         <div><h2 id="add-booking-title">Add Booking</h2><p>Create a customer service request.</p></div>
         <button type="button" aria-label="Close booking form" disabled={submitting} onClick={onClose}>×</button>
-      </div>
+      </div>}
       {loading ? <p role="status">Loading customers, vehicles and services…</p> : (
         <>
           {error && <div className="booking-form-error" role="alert">
@@ -95,11 +100,11 @@ function AddBookingModal({ onClose, onCreated }) {
           </div>}
           {options && <form onSubmit={submit}>
             <fieldset disabled={submitting} className="booking-form-fields">
-              <label>Customer *<select name="customerId" value={form.customerId} onChange={updateField} required autoFocus>
+              <label>Customer *<select name="customerId" value={form.customerId} onChange={updateField} required autoFocus={!fixedCustomer} disabled={!!fixedCustomer}>
                 <option value="">Select customer</option>
                 {options.customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.firstName} {customer.lastName} — {customer.phone || customer.email}</option>)}
               </select></label>
-              <label>Vehicle *<select name="vehicleId" value={form.vehicleId} onChange={updateField} required disabled={!form.customerId}>
+              <label>Vehicle *<select name="vehicleId" value={form.vehicleId} onChange={updateField} required autoFocus={!!fixedCustomer} disabled={!form.customerId}>
                 <option value="">{!form.customerId ? "Select customer first" : vehicles.length ? "Select vehicle" : "No active vehicles for this customer"}</option>
                 {vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.make} {vehicle.model} — {vehicle.registrationNumber}</option>)}
               </select></label>
@@ -126,7 +131,7 @@ function AddBookingModal({ onClose, onCreated }) {
           </form>}
         </>
       )}
-    </dialog>
+    </Container>
   );
 }
 

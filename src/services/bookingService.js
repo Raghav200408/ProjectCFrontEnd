@@ -32,7 +32,10 @@ export async function getBookingDetails(id) {
   const users = await Promise.allSettled(userIds.map((userId) => apiRequest(`/api/users/${userId}`)));
   const technicians = Object.fromEntries(userIds.map((userId, index) => [userId,
     users[index].status === "fulfilled" ? users[index].value : null]));
-  return { booking, assignments: assignments.map((assignment) => ({ ...assignment,
+  const servicePath = booking.serviceCatalogId != null
+    ? `/api/serviceCatalogs/${booking.serviceCatalogId}` : `/api/services/${booking.serviceId}`;
+  const service = await apiRequest(servicePath).catch(() => null);
+  return { booking, service, assignments: assignments.map((assignment) => ({ ...assignment,
     technician: technicians[assignment.technicianUserId] })) };
 }
 

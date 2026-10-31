@@ -6,7 +6,7 @@ const dateTime = (value) => value ? new Date(value).toLocaleString("en-IN", {
   dateStyle: "medium", timeStyle: "short",
 }) : "—";
 
-function BookingDetailsModal({ bookingId, onClose }) {
+function BookingDetailsModal({ bookingId, onClose, embedded = false }) {
   const dialog = useRef(null);
   const [details, setDetails] = useState(null);
   const [error, setError] = useState("");
@@ -14,13 +14,14 @@ function BookingDetailsModal({ bookingId, onClose }) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (embedded) return;
     const element = dialog.current;
     const focus = document.activeElement;
     const overflow = document.body.style.overflow;
     element.showModal();
     document.body.style.overflow = "hidden";
     return () => { element.close(); document.body.style.overflow = overflow; focus?.focus(); };
-  }, []);
+  }, [embedded]);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,19 +33,23 @@ function BookingDetailsModal({ bookingId, onClose }) {
     return () => { cancelled = true; };
   }, [bookingId, attempt]);
 
+  const Container = embedded ? "div" : "dialog";
   return (
-    <dialog ref={dialog} className="booking-modal" aria-labelledby="booking-details-title"
-      onCancel={(event) => { event.preventDefault(); onClose(); }}>
-      <div className="booking-modal-header">
+    <Container ref={dialog} className={embedded ? "customer-embedded-form" : "booking-modal"}
+      {...(!embedded ? { "aria-labelledby": "booking-details-title", onCancel: (event) => { event.preventDefault(); onClose(); } } : {})}>
+      {!embedded && <div className="booking-modal-header">
         <div><h2 id="booking-details-title">Booking Details</h2><p>{details?.booking.bookingReference}</p></div>
         <button type="button" aria-label="Close booking details" onClick={onClose}>×</button>
-      </div>
+      </div>}
       {loading ? <p role="status">Loading booking details…</p> : error ? (
         <div role="alert" className="booking-form-error"><p>{error}</p>
           <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt((value) => value + 1); }}>Try again</button>
         </div>
       ) : details && <>
+        {embedded && <p><strong>{details.booking.bookingReference}</strong></p>}
         <dl className="booking-details-grid">
+          <div><dt>Service</dt><dd>{details.service?.name ?? (details.booking.serviceCatalogId != null ? `Package #${details.booking.serviceCatalogId}` : `Service #${details.booking.serviceId}`)}</dd></div>
+          <div><dt>Price</dt><dd>{details.booking.bookingPrice != null ? `${details.booking.currency} ${details.booking.bookingPrice}` : "—"}</dd></div>
           <div><dt>Booking status</dt><dd className="booking-details-status">{label(details.booking.status)}</dd></div>
           <div><dt>Scheduled</dt><dd>{dateTime(details.booking.scheduledAt)}</dd></div>
           <div><dt>Preferred date</dt><dd>{details.booking.preferredDate}</dd></div>
@@ -85,8 +90,8 @@ function BookingDetailsModal({ bookingId, onClose }) {
           </section>
         ))}
       </>}
-      <div className="booking-modal-actions"><button type="button" onClick={onClose}>Close</button></div>
-    </dialog>
+      <div className="booking-modal-actions"><button type="button" onClick={onClose}>{embedded ? "Back to Customer" : "Close"}</button></div>
+    </Container>
   );
 }
 
