@@ -1,8 +1,8 @@
 import {
   FaCalendarCheck,
-  FaCarSide,
   FaHistory,
-  FaTachometerAlt,
+  FaFileInvoiceDollar,
+  FaHeadset,
   FaUser,
   FaUsers,
   FaUserCog,
@@ -15,14 +15,22 @@ import { CiCalendar } from "react-icons/ci";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: <MdSpeed /> },
-  { id: "book", label: "Book Service", icon: <CiCalendar /> },
+  { id: "book", label: "Book Service", icon: <CiCalendar />, role: "customer" },
+  { id: "book", label: "Book Service", icon: <CiCalendar />, role: "manager" },
+  { id: "bookings", label: "My Bookings", icon: <FaCalendarCheck />, role: "customer" },
   { id: "bookings", label: "Bookings", icon: <FaCalendarCheck />, role: "manager" },
   { id: "customers", label: "Customers", icon: <FaUsers />, role: "manager" },
   { id: "technicians", label: "Technicians", icon: <FaUserCog />, role: "manager" },
-  { id: "vehicles", label: "My Vehicles", icon: <PiCarSimple /> },
-  { id: "services", label: "Services", icon: <FaWrench /> },
-  { id: "history", label: "Service History", icon: <FaHistory /> },
-  { id: "profile", label: "Profile", icon: <FaUser /> },
+  { id: "vehicles", label: "My Vehicles", icon: <PiCarSimple />, role: "customer" },
+  { id: "vehicles", label: "Vehicles", icon: <PiCarSimple />, role: "manager" },
+  { id: "services", label: "Services", icon: <FaWrench />, role: "customer" },
+  { id: "services", label: "Services", icon: <FaWrench />, role: "manager" },
+  { id: "history", label: "Service History", icon: <FaHistory />, role: "customer" },
+  { id: "history", label: "Service History", icon: <FaHistory />, role: "manager" },
+  { id: "invoices", label: "Invoices", icon: <FaFileInvoiceDollar />, role: "customer" },
+  { id: "support", label: "Support", icon: <FaHeadset />, role: "customer" },
+  { id: "profile", label: "Profile", icon: <FaUser />, role: "customer" },
+  { id: "profile", label: "Profile", icon: <FaUser />, role: "manager" },
 ];
 
 function Sidebar({ activeItem, onSelect, mobileOpen, onClose, role }) {
