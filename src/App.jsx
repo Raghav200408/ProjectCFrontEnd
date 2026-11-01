@@ -75,7 +75,7 @@ function App() {
               Loading your account…
             </div>
           ) : user ? (
-            <DashboardLayout user={user} onLogout={handleLogout} />
+            <DashboardLayout user={user} onLogout={handleLogout} onUserChange={setUser} />
           ) : (
             <Navigate to="/login" replace />
           )

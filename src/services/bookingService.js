@@ -79,9 +79,10 @@ export async function loadBookingOptions(path) {
   }
 }
 
-export async function listBookings({ status, page = 0, size = 20 } = {}) {
+export async function listBookings({ status, customerId, page = 0, size = 20 } = {}) {
   const params = new URLSearchParams({ page, size });
   if (status) params.set("status", status);
+  if (customerId) params.set("customerId", customerId);
   const result = await apiRequest(`/api/bookings?${params}`);
   const assignmentResults = await Promise.allSettled(result.content.map((booking) =>
     loadBookingOptions(`/api/bookingAssignments?bookingId=${booking.id}`)));

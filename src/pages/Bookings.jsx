@@ -19,6 +19,8 @@ const statusLabel = (status) =>
   status === "requested" ? "Pending" : status?.replaceAll("_", " ");
 
 function Bookings({ user }) {
+  const isCustomer = user.role === "customer";
+  const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
@@ -60,7 +62,7 @@ function Bookings({ user }) {
     let cancelled = false;
     setLoading(true);
     setError("");
-    listBookings({ status, page })
+    listBookings({ status, customerId, page })
       .then((data) => {
         if (!cancelled) setResult(data);
       })
@@ -73,18 +75,18 @@ function Bookings({ user }) {
     return () => {
       cancelled = true;
     };
-  }, [status, page, retry]);
+  }, [status, customerId, page, retry]);
 
   return (
     <section className="bookings-page" aria-labelledby="bookings-heading">
       <div className="bookings-header">
         <div className="form-heading">
-        <h2 id="bookings-heading">Bookings</h2>
-        <p>View customer service requests and appointment details.</p>
+        <h2 id="bookings-heading">{isCustomer ? "My Bookings" : "Bookings"}</h2>
+        <p>{isCustomer ? "Track your service requests and appointment details." : "View customer service requests and appointment details."}</p>
         </div>
-        <button type="button" className="bookings-add-button" onClick={() => { setSuccess(""); setAdding(true); }}>
+        {!isCustomer && <button type="button" className="bookings-add-button" onClick={() => { setSuccess(""); setAdding(true); }}>
           <FaPlus aria-hidden="true" /> Add Booking
-        </button>
+        </button>}
       </div>
 
       {success && <p className="booking-success" role="status">{success}</p>}
@@ -93,7 +95,7 @@ function Bookings({ user }) {
         setRescheduling(null); setLoading(true); setPage(0); setRetry((value) => value + 1);
       }} />}
       {detailsBookingId !== null && <BookingDetailsModal bookingId={detailsBookingId} onClose={() => setDetailsBookingId(null)} />}
-      {assigningBooking && <AssignTechnicianModal booking={assigningBooking}
+      {!isCustomer && assigningBooking && <AssignTechnicianModal booking={assigningBooking}
         managerUserId={user.userId ?? user.id}
         onClose={() => setAssigningBooking(null)} onAssigned={() => {
           setSuccess(`Technician assigned to booking ${assigningBooking.bookingReference}.`);
@@ -104,7 +106,7 @@ function Bookings({ user }) {
           setRetry((value) => value + 1);
         }} />}
       {actionError && <p className="booking-form-error" role="alert">{actionError}</p>}
-      {adding && <AddBookingModal onClose={() => setAdding(false)} onCreated={(booking) => {
+      {!isCustomer && adding && <AddBookingModal onClose={() => setAdding(false)} onCreated={(booking) => {
         setAdding(false);
         setSuccess(`Booking ${booking.bookingReference} created successfully.`);
         setStatus("");
@@ -157,7 +159,7 @@ function Bookings({ user }) {
           <>
             <div className="bookings-table-wrap">
               <table className="bookings-table">
-                <caption className="bookings-table-caption">Customer bookings</caption>
+                <caption className="bookings-table-caption">{isCustomer ? "Your service bookings" : "Customer bookings"}</caption>
                 <thead>
                   <tr>
                     {[
@@ -250,8 +252,8 @@ function Bookings({ user }) {
                             } else if (action) handleStatusAction(booking, action);
                           }}>
                           <option value="" disabled>{confirmingId === booking.id ? "Updating…" : "Actions"}</option>
-                          <option value="confirm" disabled={booking.status !== "requested"}>Confirm</option>
-                          <option value="assign" disabled={booking.status !== "confirmed" || booking.technicians?.length !== 0}>Assign Technician</option>
+                          {!isCustomer && <option value="confirm" disabled={booking.status !== "requested"}>Confirm</option>}
+                          {!isCustomer && <option value="assign" disabled={booking.status !== "confirmed" || booking.technicians?.length !== 0}>Assign Technician</option>}
                           <option value="view">View Details</option>
                           <option value="reschedule" disabled={!["requested", "confirmed", "assigned"].includes(booking.status)}>Reschedule</option>
                           <option value="cancel" disabled={["completed", "cancelled", "rejected"].includes(booking.status)}>Cancel Booking</option>
