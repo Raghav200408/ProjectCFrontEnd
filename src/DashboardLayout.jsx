@@ -7,6 +7,8 @@ import Technicians from "./pages/Technicians.jsx";
 import CustomerPortal from "./pages/CustomerPortal.jsx";
 import ManagerServices from "./pages/ManagerServices.jsx";
 import TechnicianInspection from "./pages/TechnicianInspection.jsx";
+import TechnicianDashboard from "./pages/TechnicianDashboard.jsx";
+import TechnicianJobDetails from "./pages/TechnicianJobDetails.jsx";
 import "./layout.css";
 
 function DashboardLayout({ user, onLogout, onUserChange }) {
@@ -49,7 +51,11 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
       />
 
       <main className="app-content">
-        {user.role === "technician" && activeItem === "inspections" ? (
+        {user.role === "technician" && activeItem === "dashboard" ? (
+          <TechnicianDashboard user={user} onOpenJob={() => setActiveItem("job-details")} />
+        ) : user.role === "technician" && activeItem === "job-details" ? (
+          <TechnicianJobDetails onBack={() => setActiveItem("dashboard")} onOpenInspection={() => setActiveItem("inspections")} />
+        ) : user.role === "technician" && activeItem === "inspections" ? (
           <TechnicianInspection />
         ) : user.role === "customer" && activeItem === "bookings" ? (
           <Bookings user={user} />
@@ -68,6 +74,13 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
           <Technicians />
         ) : user.role === "manager" && activeItem === "services" ? (
           <ManagerServices />
+        ) : ["manager", "technician"].includes(user.role) && activeItem === "profile" ? (
+          <CustomerPortal
+            section={activeItem}
+            user={user}
+            onSelect={setActiveItem}
+            onUserChange={onUserChange}
+          />
         ) : user.role === "manager" &&
           ["vehicles", "history", "profile"].includes(activeItem) ? (
           <CustomerPortal
