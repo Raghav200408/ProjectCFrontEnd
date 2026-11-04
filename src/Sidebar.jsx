@@ -1,5 +1,6 @@
 import {
   FaCalendarCheck,
+  FaColumns,
   FaHistory,
   FaFileInvoiceDollar,
   FaHeadset,
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
     icon: <FaCalendarCheck />,
     role: "manager",
   },
+  { id: "job-board", label: "Job Board", icon: <FaColumns />, role: "manager" },
   { id: "customers", label: "Customers", icon: <FaUsers />, role: "manager" },
   {
     id: "technicians",

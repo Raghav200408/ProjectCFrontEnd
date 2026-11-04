@@ -6,6 +6,8 @@ import Customers from "./pages/Customers.jsx";
 import Technicians from "./pages/Technicians.jsx";
 import CustomerPortal from "./pages/CustomerPortal.jsx";
 import ManagerServices from "./pages/ManagerServices.jsx";
+import JobBoard from "./pages/JobBoard.jsx";
+import ManagerDashboard from "./pages/ManagerDashboard.jsx";
 import TechnicianInspection from "./pages/TechnicianInspection.jsx";
 import TechnicianDashboard from "./pages/TechnicianDashboard.jsx";
 import TechnicianJobDetails from "./pages/TechnicianJobDetails.jsx";
@@ -52,9 +54,15 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
 
       <main className="app-content">
         {user.role === "technician" && activeItem === "dashboard" ? (
-          <TechnicianDashboard user={user} onOpenJob={() => setActiveItem("job-details")} />
+          <TechnicianDashboard
+            user={user}
+            onOpenJob={() => setActiveItem("job-details")}
+          />
         ) : user.role === "technician" && activeItem === "job-details" ? (
-          <TechnicianJobDetails onBack={() => setActiveItem("dashboard")} onOpenInspection={() => setActiveItem("inspections")} />
+          <TechnicianJobDetails
+            onBack={() => setActiveItem("dashboard")}
+            onOpenInspection={() => setActiveItem("inspections")}
+          />
         ) : user.role === "technician" && activeItem === "inspections" ? (
           <TechnicianInspection />
         ) : user.role === "customer" && activeItem === "bookings" ? (
@@ -66,15 +74,27 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
             onSelect={setActiveItem}
             onUserChange={onUserChange}
           />
+        ) : user.role === "manager" && activeItem === "dashboard" ? (
+          <ManagerDashboard user={user} onSelect={setActiveItem} />
+        ) : user.role === "manager" && activeItem === "book" ? (
+          <CustomerPortal
+            section={activeItem}
+            user={user}
+            onSelect={setActiveItem}
+            onUserChange={onUserChange}
+          />
         ) : activeItem === "bookings" && user.role === "manager" ? (
           <Bookings user={user} />
+        ) : activeItem === "job-board" && user.role === "manager" ? (
+          <JobBoard user={user} />
         ) : activeItem === "customers" && user.role === "manager" ? (
           <Customers />
         ) : activeItem === "technicians" && user.role === "manager" ? (
           <Technicians />
         ) : user.role === "manager" && activeItem === "services" ? (
           <ManagerServices />
-        ) : ["manager", "technician"].includes(user.role) && activeItem === "profile" ? (
+        ) : ["manager", "technician"].includes(user.role) &&
+          activeItem === "profile" ? (
           <CustomerPortal
             section={activeItem}
             user={user}
@@ -82,7 +102,7 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
             onUserChange={onUserChange}
           />
         ) : user.role === "manager" &&
-          ["vehicles", "history", "profile"].includes(activeItem) ? (
+          ["vehicles", "history"].includes(activeItem) ? (
           <CustomerPortal
             section={activeItem}
             user={user}
