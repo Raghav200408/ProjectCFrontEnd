@@ -73,6 +73,31 @@ const NAV_ITEMS = [
     icon: <FaClipboardCheck />,
     role: "technician",
   },
+  {
+    id: "workbench",
+    label: "My Workbench",
+    icon: <FaWrench />,
+    role: "technician",
+  },
+  {
+    id: "jobs",
+    label: "Assigned Jobs",
+    icon: <FaCalendarCheck />,
+    role: "technician",
+  },
+  {
+    id: "parts",
+    label: "Parts Requests",
+    icon: <FaFileInvoiceDollar />,
+    role: "technician",
+  },
+  {
+    id: "job-history",
+    label: "Job History",
+    icon: <FaHistory />,
+    role: "technician",
+  },
+  { id: "profile", label: "Profile", icon: <FaUser />, role: "technician" },
 ];
 
 function Sidebar({ activeItem, onSelect, mobileOpen, onClose, role }) {
