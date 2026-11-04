@@ -6,6 +6,8 @@ import Customers from "./pages/Customers.jsx";
 import Technicians from "./pages/Technicians.jsx";
 import CustomerPortal from "./pages/CustomerPortal.jsx";
 import ManagerServices from "./pages/ManagerServices.jsx";
+import JobBoard from "./pages/JobBoard.jsx";
+import ManagerDashboard from "./pages/ManagerDashboard.jsx";
 import "./layout.css";
 
 function DashboardLayout({ user, onLogout, onUserChange }) {
@@ -49,7 +51,9 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
       <main className="app-content">
         {user.role === "customer" && activeItem === "bookings" ? <Bookings user={user} /> :
           user.role === "customer" ? <CustomerPortal section={activeItem} user={user} onSelect={setActiveItem} onUserChange={onUserChange} /> :
+          user.role === "manager" && activeItem === "dashboard" ? <ManagerDashboard user={user} onSelect={setActiveItem} /> :
           activeItem === "bookings" && user.role === "manager" ? <Bookings user={user} /> :
+          activeItem === "job-board" && user.role === "manager" ? <JobBoard user={user} /> :
           activeItem === "customers" && user.role === "manager" ? <Customers /> :
           activeItem === "technicians" && user.role === "manager" ? <Technicians /> :
           user.role === "manager" && activeItem === "services" ? <ManagerServices /> :
