@@ -8,10 +8,11 @@ import brakeService from "../assets/brake-service.png";
 import wheelAlignment from "../assets/wheel-alignment.png";
 import towLoad from "../assets/tow-load.png";
 import oil from "../assets/oil.png";
-import serviceCar from "../assets/servicecar.png";
+
 import guide from "../assets/guide.png";
 import product1 from "../assets/product1.png";
 import product2 from "../assets/product2.png";
+import { Link } from "react-router-dom";
 /* SERVICE CARDS DATA */
 const services = [
   {
@@ -20,6 +21,7 @@ const services = [
     category: "MAINTENANCE",
     title: "Brakes & Suspension",
     text: "Keep your vehicle safe and stable with professional brake inspections and suspension checks.",
+    link: "/learn-more",
   },
   {
     img: wheelAlignment,
@@ -27,6 +29,7 @@ const services = [
     category: "WHEEL CARE",
     title: "Wheel Alignment",
     text: "Improve handling, support even tyre wear and enjoy a smoother, more comfortable drive.",
+    link: null,
   },
   {
     img: oil,
@@ -34,6 +37,7 @@ const services = [
     category: "ENGINE CARE",
     title: "Oil Change & Engine Care",
     text: "Keep your engine running smoothly with regular oil changes and essential maintenance for better performance.",
+    link: null,
   },
   {
     img: towLoad,
@@ -41,6 +45,7 @@ const services = [
     category: "ROADSIDE SUPPORT",
     title: "Tow & Load Assessment",
     text: "Understand safe towing limits and load requirements before heading out on your next journey.",
+    link: null,
   },
 ];
 
@@ -180,13 +185,6 @@ function Home() {
                 we <em>provide</em>
               </h2>
 
-              <div className="services-car">
-                <img
-                  src={serviceCar}
-                  alt="Blue luxury car"
-                />
-              </div>
-
               <p>
                 Keep your vehicle running at its best with our comprehensive automotive care and repair solutions. 
                 From routine maintenance and preventive servicing to advanced diagnostics and major mechanical repairs, 
@@ -235,13 +233,18 @@ function Home() {
           <p>{s.text}</p>
 
           <div className="showcase-service-actions">
-            <a
-              href="#service-details"
-              className="showcase-explore-link"
-            >
-              Learn More <span>→</span>
-            </a>
-
+          { s.link ? (
+  <Link
+    to={s.link}
+    className="showcase-explore-link"
+  >
+    Learn More <span>→</span>
+  </Link>
+) : (
+  <span className="showcase-explore-link">
+    Learn More <span>→</span>
+  </span>
+)}
             <button
               type="button"
               className="showcase-book-btn"

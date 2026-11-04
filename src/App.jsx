@@ -7,7 +7,9 @@ import Contact from "./pages/Contact.jsx";
 import Home from "./pages/Home.jsx";
 import { ApiError, clearToken, getToken } from "./services/apiClient.js";
 import { getCurrentUser } from "./services/authService.js";
-import "./styles/Site.css";
+import "./styles/Site.css"
+import LearnMore from "./pages/learnmore.jsx";
+
 
 function SitePage() {
   return (
@@ -64,6 +66,15 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<SitePage />} />
+        <Route path="/learn-more" element={
+      <div className="site-page">
+        <Header />
+        <LearnMore />
+       
+        
+      </div>
+    }
+  />
       <Route path="/login" element={authPage} />
       <Route path="/register" element={authPage} />
       <Route path="/forgot-password" element={authPage} />
