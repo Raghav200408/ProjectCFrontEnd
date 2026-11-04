@@ -8,6 +8,7 @@ import {
   FaUsers,
   FaUserCog,
   FaWrench,
+  FaClipboardCheck,
 } from "react-icons/fa";
 
 import { MdSpeed } from "react-icons/md";
@@ -17,7 +18,7 @@ import { CiCalendar } from "react-icons/ci";
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: <MdSpeed /> },
   { id: "book", label: "Book Service", icon: <CiCalendar />, role: "customer" },
-  // { id: "book", label: "Book Service", icon: <CiCalendar />, role: "manager" },
+  { id: "book", label: "Book Service", icon: <CiCalendar />, role: "manager" },
   {
     id: "bookings",
     label: "My Bookings",
@@ -68,6 +69,37 @@ const NAV_ITEMS = [
   { id: "support", label: "Support", icon: <FaHeadset />, role: "customer" },
   { id: "profile", label: "Profile", icon: <FaUser />, role: "customer" },
   { id: "profile", label: "Profile", icon: <FaUser />, role: "manager" },
+  {
+    id: "inspections",
+    label: "Inspections",
+    icon: <FaClipboardCheck />,
+    role: "technician",
+  },
+  {
+    id: "workbench",
+    label: "My Workbench",
+    icon: <FaWrench />,
+    role: "technician",
+  },
+  {
+    id: "jobs",
+    label: "Assigned Jobs",
+    icon: <FaCalendarCheck />,
+    role: "technician",
+  },
+  {
+    id: "parts",
+    label: "Parts Requests",
+    icon: <FaFileInvoiceDollar />,
+    role: "technician",
+  },
+  {
+    id: "job-history",
+    label: "Job History",
+    icon: <FaHistory />,
+    role: "technician",
+  },
+  { id: "profile", label: "Profile", icon: <FaUser />, role: "technician" },
 ];
 
 function Sidebar({ activeItem, onSelect, mobileOpen, onClose, role }) {

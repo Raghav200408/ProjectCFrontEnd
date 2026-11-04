@@ -8,16 +8,20 @@ import CustomerPortal from "./pages/CustomerPortal.jsx";
 import ManagerServices from "./pages/ManagerServices.jsx";
 import JobBoard from "./pages/JobBoard.jsx";
 import ManagerDashboard from "./pages/ManagerDashboard.jsx";
+import TechnicianInspection from "./pages/TechnicianInspection.jsx";
+import TechnicianDashboard from "./pages/TechnicianDashboard.jsx";
+import TechnicianJobDetails from "./pages/TechnicianJobDetails.jsx";
 import "./layout.css";
 
 function DashboardLayout({ user, onLogout, onUserChange }) {
   const [activeItem, setActiveItem] = useState("dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
-  const roleIntro = user.role === "manager"
-    ? "Manage bookings, customers, technicians and workshop operations."
-    : user.role === "technician"
-      ? "Review assigned jobs, inspections and service work."
-      : "Book a service, track your repairs and manage your vehicles.";
+  const roleIntro =
+    user.role === "manager"
+      ? "Manage bookings, customers, technicians and workshop operations."
+      : user.role === "technician"
+        ? "Review assigned jobs, inspections and service work."
+        : "Book a service, track your repairs and manage your vehicles.";
 
   // Close the mobile menu with the Escape key.
   useEffect(() => {
@@ -49,19 +53,67 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
       />
 
       <main className="app-content">
-        {user.role === "customer" && activeItem === "bookings" ? <Bookings user={user} /> :
-          user.role === "customer" ? <CustomerPortal section={activeItem} user={user} onSelect={setActiveItem} onUserChange={onUserChange} /> :
-          user.role === "manager" && activeItem === "dashboard" ? <ManagerDashboard user={user} onSelect={setActiveItem} /> :
-          activeItem === "bookings" && user.role === "manager" ? <Bookings user={user} /> :
-          activeItem === "job-board" && user.role === "manager" ? <JobBoard user={user} /> :
-          activeItem === "customers" && user.role === "manager" ? <Customers /> :
-          activeItem === "technicians" && user.role === "manager" ? <Technicians /> :
-          user.role === "manager" && activeItem === "services" ? <ManagerServices /> :
-          user.role === "manager" && ["vehicles", "history", "profile"].includes(activeItem) ? <CustomerPortal section={activeItem} user={user} onSelect={setActiveItem} onUserChange={onUserChange} /> : (
-        <div className="form-heading">
-          <h2>Welcome, {user.firstName}</h2>
-          <p>{roleIntro}</p>
-        </div>
+        {user.role === "technician" && activeItem === "dashboard" ? (
+          <TechnicianDashboard
+            user={user}
+            onOpenJob={() => setActiveItem("job-details")}
+          />
+        ) : user.role === "technician" && activeItem === "job-details" ? (
+          <TechnicianJobDetails
+            onBack={() => setActiveItem("dashboard")}
+            onOpenInspection={() => setActiveItem("inspections")}
+          />
+        ) : user.role === "technician" && activeItem === "inspections" ? (
+          <TechnicianInspection />
+        ) : user.role === "customer" && activeItem === "bookings" ? (
+          <Bookings user={user} />
+        ) : user.role === "customer" ? (
+          <CustomerPortal
+            section={activeItem}
+            user={user}
+            onSelect={setActiveItem}
+            onUserChange={onUserChange}
+          />
+        ) : user.role === "manager" && activeItem === "dashboard" ? (
+          <ManagerDashboard user={user} onSelect={setActiveItem} />
+        ) : user.role === "manager" && activeItem === "book" ? (
+          <CustomerPortal
+            section={activeItem}
+            user={user}
+            onSelect={setActiveItem}
+            onUserChange={onUserChange}
+          />
+        ) : activeItem === "bookings" && user.role === "manager" ? (
+          <Bookings user={user} />
+        ) : activeItem === "job-board" && user.role === "manager" ? (
+          <JobBoard user={user} />
+        ) : activeItem === "customers" && user.role === "manager" ? (
+          <Customers />
+        ) : activeItem === "technicians" && user.role === "manager" ? (
+          <Technicians />
+        ) : user.role === "manager" && activeItem === "services" ? (
+          <ManagerServices />
+        ) : ["manager", "technician"].includes(user.role) &&
+          activeItem === "profile" ? (
+          <CustomerPortal
+            section={activeItem}
+            user={user}
+            onSelect={setActiveItem}
+            onUserChange={onUserChange}
+          />
+        ) : user.role === "manager" &&
+          ["vehicles", "history"].includes(activeItem) ? (
+          <CustomerPortal
+            section={activeItem}
+            user={user}
+            onSelect={setActiveItem}
+            onUserChange={onUserChange}
+          />
+        ) : (
+          <div className="form-heading">
+            <h2>Welcome, {user.firstName}</h2>
+            <p>{roleIntro}</p>
+          </div>
         )}
       </main>
     </div>
