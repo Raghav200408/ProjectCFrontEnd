@@ -1,0 +1,234 @@
+.job-history {
+  --jh-card: #fff;
+  --jh-text: #1d2433;
+  --jh-muted: #7b8496;
+  --jh-line: #e6e9ef;
+  --jh-head: #f3f5f9;
+  --jh-red: #e5101d;
+  --jh-green-bg: #d5f5e1;
+  --jh-green: #17803d;
+  --jh-btn-line: #d5dae3;
+  font-family: inherit;
+  color: var(--jh-text);
+  font-size: 14px;
+}
+.job-history * {
+  box-sizing: border-box;
+}
+
+.job-history .jh-card {
+  background: var(--jh-card);
+  border: 1px solid var(--jh-line);
+  border-radius: 10px;
+  padding: 18px;
+}
+.job-history .jh-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.job-history h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.job-history .jh-sub {
+  margin: 4px 0 0;
+  color: var(--jh-muted);
+  font-size: 13px;
+}
+.job-history .jh-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.job-history .jh-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--jh-btn-line);
+  border-radius: 7px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 12px;
+  background: var(--jh-card);
+  color: var(--jh-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.job-history .jh-pill svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.job-history .jh-pill .jh-chev {
+  width: 11px;
+  height: 11px;
+}
+
+.job-history .jh-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--jh-line);
+  border-radius: 8px;
+}
+.job-history table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 620px;
+}
+.job-history th {
+  background: var(--jh-head);
+  text-align: left;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 11px 14px;
+}
+.job-history td {
+  padding: 13px 14px;
+  border-top: 1px solid var(--jh-line);
+  font-size: 12.5px;
+}
+.job-history td:first-child {
+  font-weight: 500;
+}
+.job-history th:last-child,
+.job-history td:last-child {
+  text-align: center;
+}
+
+.job-history .jh-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: var(--jh-green-bg);
+  color: var(--jh-green);
+  font-weight: 600;
+  font-size: 12px;
+  border: 1px solid rgba(23, 128, 61, 0.25);
+}
+.job-history .jh-view {
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--jh-btn-line);
+  background: var(--jh-card);
+  color: var(--jh-text);
+  cursor: pointer;
+}
+.job-history .jh-view:hover {
+  border-color: var(--jh-red);
+  color: var(--jh-red);
+}
+.job-history :focus-visible {
+  outline: 2px solid var(--jh-red);
+  outline-offset: 2px;
+}
+
+/* filters dropdown */
+.job-history .jh-pop {
+  position: relative;
+}
+.job-history .jh-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 100%;
+  background: var(--jh-card);
+  border: 1px solid var(--jh-line);
+  border-radius: 8px;
+  padding: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.job-history .jh-option {
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--jh-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.job-history .jh-option:hover,
+.job-history .jh-option.on {
+  background: var(--jh-head);
+  font-weight: 600;
+}
+.job-history .jh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--jh-muted);
+}
+.job-history .jh-field input {
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 8px;
+  color: var(--jh-text);
+  background: var(--jh-card);
+  border: 1px solid var(--jh-btn-line);
+  border-radius: 6px;
+}
+
+/* empty state */
+.job-history .jh-empty {
+  text-align: center !important;
+  color: var(--jh-muted);
+  padding: 28px 14px;
+}
+
+/* details popup */
+.job-history .jh-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.job-history .jh-modal {
+  width: 100%;
+  max-width: 380px;
+  background: var(--jh-card);
+  border-radius: 12px;
+  padding: 22px;
+}
+.job-history .jh-modal h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+.job-history .jh-modal dl {
+  margin: 0 0 18px;
+}
+.job-history .jh-modal dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-top: 1px solid var(--jh-line);
+  font-size: 13px;
+}
+.job-history .jh-modal dt {
+  color: var(--jh-muted);
+}
+.job-history .jh-modal dd {
+  margin: 0;
+  font-weight: 500;
+}

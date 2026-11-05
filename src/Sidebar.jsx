@@ -9,6 +9,7 @@ import {
   FaUserCog,
   FaWrench,
   FaClipboardCheck,
+  FaClipboardList,
 } from "react-icons/fa";
 
 import { MdSpeed } from "react-icons/md";

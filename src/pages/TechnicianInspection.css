@@ -1,4 +1,5 @@
-.td-page {
+.td-page,
+.jd-page {
   --red: var(--accent, #e11d2e);
   --card: var(--card-bg, #fff);
   --ink: var(--text-primary, #14161a);
@@ -14,18 +15,24 @@
 
 .td-page *,
 .td-page *::before,
-.td-page *::after {
+.td-page *::after,
+.jd-page *,
+.jd-page *::before,
+.jd-page *::after {
   box-sizing: border-box;
 }
-.td-page button {
+.td-page button,
+.jd-page button {
   font: inherit;
   cursor: pointer;
 }
-.td-page :focus-visible {
+.td-page :focus-visible,
+.jd-page :focus-visible {
   outline: 2px solid var(--red);
   outline-offset: 2px;
 }
 .td-icon {
+  flex: none;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -90,6 +97,10 @@
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--ink);
 }
 
 /* card: tabs left, table right */
