@@ -7,6 +7,8 @@ import Technicians from "./pages/Technicians.jsx";
 import CustomerPortal from "./pages/CustomerPortal.jsx";
 import ManagerServices from "./pages/ManagerServices.jsx";
 import TechnicianInspection from "./pages/TechnicianInspection.jsx";
+import Jobdetails from "./pages/Jobdetails.jsx";
+import Jobhistory from "./components/Jobhistory";
 import "./layout.css";
 
 function DashboardLayout({ user, onLogout, onUserChange }) {
@@ -53,6 +55,8 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
           <TechnicianInspection />
         ) : user.role === "customer" && activeItem === "bookings" ? (
           <Bookings user={user} />
+        ) : user.role === "technician" && activeItem === "jobs" ? (
+          <Jobdetails />
         ) : user.role === "customer" ? (
           <CustomerPortal
             section={activeItem}
@@ -66,6 +70,8 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
           <Customers />
         ) : activeItem === "technicians" && user.role === "manager" ? (
           <Technicians />
+        ) : user.role === "technician" && activeItem === "job-history" ? ( // NEW
+          <Jobhistory />
         ) : user.role === "manager" && activeItem === "services" ? (
           <ManagerServices />
         ) : user.role === "manager" &&

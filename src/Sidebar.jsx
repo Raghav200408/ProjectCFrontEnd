@@ -8,6 +8,7 @@ import {
   FaUserCog,
   FaWrench,
   FaClipboardCheck,
+  FaClipboardList,
 } from "react-icons/fa";
 
 import { MdSpeed } from "react-icons/md";
@@ -71,6 +72,18 @@ const NAV_ITEMS = [
     id: "inspections",
     label: "Inspections",
     icon: <FaClipboardCheck />,
+    role: "technician",
+  },
+  {
+    id: "jobs",
+    label: "Job Details",
+    icon: <FaClipboardList />,
+    role: "technician",
+  },
+  {
+    id: "job-history",
+    label: "Job History",
+    icon: <FaHistory />,
     role: "technician",
   },
 ];
