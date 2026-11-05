@@ -1,5 +1,6 @@
 import {
   FaCalendarCheck,
+  FaColumns,
   FaHistory,
   FaFileInvoiceDollar,
   FaHeadset,
@@ -31,6 +32,7 @@ const NAV_ITEMS = [
     icon: <FaCalendarCheck />,
     role: "manager",
   },
+  { id: "job-board", label: "Job Board", icon: <FaColumns />, role: "manager" },
   { id: "customers", label: "Customers", icon: <FaUsers />, role: "manager" },
   {
     id: "technicians",
@@ -75,9 +77,21 @@ const NAV_ITEMS = [
     role: "technician",
   },
   {
+    id: "workbench",
+    label: "My Workbench",
+    icon: <FaWrench />,
+    role: "technician",
+  },
+  {
     id: "jobs",
-    label: "Job Details",
-    icon: <FaClipboardList />,
+    label: "Assigned Jobs",
+    icon: <FaCalendarCheck />,
+    role: "technician",
+  },
+  {
+    id: "parts",
+    label: "Parts Requests",
+    icon: <FaFileInvoiceDollar />,
     role: "technician",
   },
   {
@@ -86,6 +100,7 @@ const NAV_ITEMS = [
     icon: <FaHistory />,
     role: "technician",
   },
+  { id: "profile", label: "Profile", icon: <FaUser />, role: "technician" },
 ];
 
 function Sidebar({ activeItem, onSelect, mobileOpen, onClose, role }) {
