@@ -18,6 +18,7 @@ import "./layout.css";
 function DashboardLayout({ user, onLogout, onUserChange }) {
   const [activeItem, setActiveItem] = useState("dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedAssignment, setSelectedAssignment] = useState(null);
   const roleIntro =
     user.role === "manager"
       ? "Manage bookings, customers, technicians and workshop operations."
@@ -58,12 +59,17 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
         {user.role === "technician" && activeItem === "dashboard" ? (
           <TechnicianDashboard
             user={user}
-            onOpenJob={() => setActiveItem("job-details")}
+            onOpenJob={(assignment) => {
+              setSelectedAssignment(assignment);
+              setActiveItem("job-details");
+            }}
           />
         ) : user.role === "technician" && activeItem === "job-details" ? (
           <TechnicianJobDetails
+            bookingId={selectedAssignment?.bookingId}
+            assignment={selectedAssignment}
+            onAssignmentUpdated={setSelectedAssignment}
             onBack={() => setActiveItem("dashboard")}
-            onOpenInspection={() => setActiveItem("inspections")}
           />
         ) : user.role === "technician" && activeItem === "inspections" ? (
           <TechnicianInspection />
@@ -96,7 +102,7 @@ function DashboardLayout({ user, onLogout, onUserChange }) {
         ) : activeItem === "technicians" && user.role === "manager" ? (
           <Technicians />
         ) : user.role === "technician" && activeItem === "job-history" ? ( // NEW
-          <Jobhistory />
+          <Jobhistory user={user} />
         ) : user.role === "manager" && activeItem === "services" ? (
           <ManagerServices />
         ) : ["manager", "technician"].includes(user.role) &&

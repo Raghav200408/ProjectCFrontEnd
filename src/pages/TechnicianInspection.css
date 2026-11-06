@@ -167,6 +167,11 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.td-item-description {
+  min-width: 180px;
+  color: var(--muted);
+  font-size: 13px;
+}
 
 /* status: tinted idle, solid when selected */
 .td-status {
@@ -195,6 +200,10 @@
   background: #fee2e2;
   color: #dc2626;
 }
+.td-status .not-applicable {
+  background: #e5e7eb;
+  color: #4b5563;
+}
 .td-status .pass.on {
   background: #16a34a;
   color: #fff;
@@ -206,6 +215,14 @@
 .td-status .fail.on {
   background: #dc2626;
   color: #fff;
+}
+.td-status .not-applicable.on {
+  background: #4b5563;
+  color: #fff;
+}
+.td-status button:disabled {
+  opacity: 1;
+  cursor: default;
 }
 
 .td-note {
@@ -233,6 +250,17 @@
 }
 .td-photo .td-plain:hover {
   color: var(--red);
+}
+.td-photo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+.td-photo-input:focus-visible + .td-icon {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
 }
 .td-thumb {
   width: 40px;

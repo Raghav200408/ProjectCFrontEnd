@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import "./JobHistory.css";
+import { useEffect, useRef, useState } from "react";
+import { getJobHistory } from "../services/jobHistoryService.js";
+import "./Jobhistory.css";
 
 const MONTHS = [
   "Jan",
@@ -20,42 +21,14 @@ const fmt = (iso) => {
   return `${d} ${MONTHS[+m - 1]} ${y}`;
 };
 
-const JOBS = [
-  {
-    id: "AC-1038",
-    vehicle: "Honda City",
-    service: "Brake service",
-    completedOn: "2026-10-26",
-    status: "Completed",
-  },
-  {
-    id: "AC-1033",
-    vehicle: "Tata Nexon",
-    service: "Tyre replacement",
-    completedOn: "2026-10-25",
-    status: "Completed",
-  },
-  {
-    id: "AC-1029",
-    vehicle: "Hyundai i20",
-    service: "General service",
-    completedOn: "2026-10-24",
-    status: "Completed",
-  },
-  {
-    id: "AC-1025",
-    vehicle: "Kia Seltos",
-    service: "Battery replacement",
-    completedOn: "2026-10-22",
-    status: "Completed",
-  },
-  {
-    id: "AC-1021",
-    vehicle: "Mahindra XUV700",
-    service: "Diagnostics",
-    completedOn: "2026-10-20",
-    status: "Completed",
-  },
+const STATUSES = [
+  "All Status",
+  "Assigned",
+  "Accepted",
+  "In Progress",
+  "Completed",
+  "Rejected",
+  "Cancelled",
 ];
 
 // One definition drives the table header, the table cells and the details popup.
@@ -63,7 +36,7 @@ const COLUMNS = [
   { key: "id", label: "Job #" },
   { key: "vehicle", label: "Vehicle" },
   { key: "service", label: "Service" },
-  { key: "completedOn", label: "Completed On", render: fmt },
+  { key: "completedOn", label: "Job Date", render: fmt },
   {
     key: "status",
     label: "Status",
@@ -147,25 +120,41 @@ function JobModal({ job, onClose }) {
   );
 }
 
-export default function JobHistory({ data = JOBS }) {
-  const [range, setRange] = useState({ from: "2026-10-01", to: "2026-10-28" });
+export default function JobHistory({ user }) {
+  const [range, setRange] = useState({ from: "", to: "" });
   const [status, setStatus] = useState("All Status");
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
 
-  const statuses = useMemo(
-    () => ["All Status", ...new Set(data.map((j) => j.status))],
-    [data],
-  );
-  const rows = useMemo(
-    () =>
-      data.filter(
-        (j) =>
-          (!range.from || j.completedOn >= range.from) &&
-          (!range.to || j.completedOn <= range.to) &&
-          (status === "All Status" || j.status === status),
-      ),
-    [data, range, status],
-  );
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    setData([]);
+    getJobHistory({
+      technicianUserId: user?.id ?? user?.userId,
+      ...range,
+      status,
+    })
+      .then((jobs) => {
+        if (!cancelled) setData(jobs);
+      })
+      .catch((failure) => {
+        if (cancelled) return;
+        setData([]);
+        setError(failure.message || "Unable to load job history.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [range.from, range.to, status, user?.id, user?.userId]);
+
+  const rows = data;
 
   return (
     <div className="job-history">
@@ -202,7 +191,7 @@ export default function JobHistory({ data = JOBS }) {
 
             <FilterPill label={status}>
               {(close) =>
-                statuses.map((s) => (
+                STATUSES.map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -231,29 +220,49 @@ export default function JobHistory({ data = JOBS }) {
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && (
+              {loading && (
+                <tr>
+                  <td className="jh-empty" colSpan={COLUMNS.length + 1}>
+                    Loading job history…
+                  </td>
+                </tr>
+              )}
+              {!loading && error && (
+                <tr>
+                  <td
+                    className="jh-empty"
+                    colSpan={COLUMNS.length + 1}
+                    role="alert"
+                  >
+                    {error}
+                  </td>
+                </tr>
+              )}
+              {!loading && !error && rows.length === 0 && (
                 <tr>
                   <td className="jh-empty" colSpan={COLUMNS.length + 1}>
                     No jobs match these filters.
                   </td>
                 </tr>
               )}
-              {rows.map((job) => (
-                <tr key={job.id}>
-                  {COLUMNS.map(({ key, render = (v) => v }) => (
-                    <td key={key}>{render(job[key])}</td>
-                  ))}
-                  <td>
-                    <button
-                      type="button"
-                      className="jh-view"
-                      onClick={() => setSelected(job)}
-                    >
-                      View
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {!loading &&
+                !error &&
+                rows.map((job) => (
+                  <tr key={job.id}>
+                    {COLUMNS.map(({ key, render = (v) => v }) => (
+                      <td key={key}>{render(job[key])}</td>
+                    ))}
+                    <td>
+                      <button
+                        type="button"
+                        className="jh-view"
+                        onClick={() => setSelected(job)}
+                      >
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>

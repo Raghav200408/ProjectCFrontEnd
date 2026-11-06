@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import TechnicianInspection from "./TechnicianInspection.jsx";
-import "./JobDetails.css";
+import "./Jobdetails.css";
 
 /* ---------- data ---------- */
 const JOB = {
