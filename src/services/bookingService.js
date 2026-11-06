@@ -42,6 +42,13 @@ export async function getBookingDetails(id) {
     technician: technicians[assignment.technicianUserId] })) };
 }
 
+export function getBookingJobDetails(id, assignmentId) {
+  const query = assignmentId == null
+    ? ""
+    : `?assignmentId=${encodeURIComponent(assignmentId)}`;
+  return apiRequest(`/api/bookings/${id}/details${query}`);
+}
+
 export async function confirmBooking(id) {
   return updateBookingStatus(id, "confirmed");
 }

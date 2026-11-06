@@ -22,6 +22,43 @@ export async function getTechnicianDetails(id) {
   return { technician, assignments };
 }
 
+export async function getTechnicianDashboardAssignments(userId) {
+  if (userId == null) {
+    throw new Error("Your account ID is missing. Please sign in again.");
+  }
+
+  const profile = await apiRequest(`/api/users/${userId}/technician-profile`);
+  if (profile.profileId == null) {
+    throw new Error("No technician profile is linked to this account.");
+  }
+  const assignments = await apiRequest(`/api/bookingAssignments/technician/${profile.profileId}`);
+  return assignments.map((assignment) => ({
+    ...assignment,
+    service: assignment.service ?? assignment.catalogue,
+    serviceSelectionType: assignment.serviceId != null ? "service" : "catalogue",
+  }));
+}
+
+export function updateTechnicianAssignmentStatus(assignment, status) {
+  if (assignment?.assignmentId == null
+      || assignment.bookingId == null
+      || assignment.technicianProfileId == null
+      || assignment.assignedByManagerId == null) {
+    throw new Error("This job is missing assignment information. Refresh your jobs and try again.");
+  }
+
+  return apiRequest(`/api/bookingAssignments/${assignment.assignmentId}`, {
+    method: "PUT",
+    body: {
+      bookingId: assignment.bookingId,
+      technicianProfileId: assignment.technicianProfileId,
+      assignedByManagerId: assignment.assignedByManagerId,
+      status,
+      notes: assignment.notes ?? null,
+    },
+  });
+}
+
 export function saveTechnician(id, fields) {
   const body = {
     firstName: fields.firstName.trim(), lastName: fields.lastName.trim(), email: fields.email.trim(),
