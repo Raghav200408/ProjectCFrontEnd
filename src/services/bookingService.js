@@ -115,6 +115,11 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
     ...result,
     content: result.content.map((booking, index) => ({
       ...booking,
+      completedTechnicianProfileIds: assignments[index] === null
+        ? []
+        : [...new Set(assignments[index]
+            .filter((assignment) => assignment.status === "completed")
+            .map((assignment) => assignment.technicianProfileId))],
       technicians: assignments[index] === null ? null : [...new Map(assignments[index].map((assignment) => {
         const technician = details[`/api/users/${assignment.technicianUserId}`];
         const name = technician && [technician.firstName, technician.lastName].filter(Boolean).join(" ");
@@ -127,4 +132,52 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
         : `/api/services/${booking.serviceId}`],
     })),
   };
+}
+
+export async function getBookingInspectionResults(bookingId, technicianProfileIds = []) {
+  const completedTechnicians = new Set(technicianProfileIds.map(String));
+  const [inspections, checklistTemplates] = await Promise.all([
+    loadBookingOptions(`/api/bookingInspections?bookingId=${encodeURIComponent(bookingId)}`),
+    apiRequest("/api/inspectionChecklists/checklist"),
+  ]);
+  const relevantInspections = inspections.filter((inspection) =>
+    completedTechnicians.has(String(inspection.technicianProfileId)));
+  const itemDetails = new Map((Array.isArray(checklistTemplates) ? checklistTemplates : [])
+    .flatMap(({ checklist, items = [] }) => items.map((item) => [item.id, {
+      area: item.area,
+      checkName: item.checkName,
+      checklistName: checklist?.name,
+    }])));
+  const legacyInspections = relevantInspections.filter((inspection) => inspection.checklistItemId == null);
+  const legacyResults = await Promise.all(legacyInspections.map(async (inspection) => {
+    const results = await loadBookingOptions(
+      `/api/bookingInspectionResults?bookingInspectionId=${encodeURIComponent(inspection.id)}`,
+    );
+    return results.map((result) => ({
+      ...result,
+      checklistName: inspection.checklistName,
+      technicianProfileId: inspection.technicianProfileId,
+      technicianEmployeeCode: inspection.technicianEmployeeCode,
+      imageBase64: inspection.imageBase64,
+    }));
+  }));
+  const itemResults = relevantInspections
+    .filter((inspection) => inspection.checklistItemId != null)
+    .map((inspection) => ({
+      ...itemDetails.get(inspection.checklistItemId),
+      id: inspection.id,
+      checklistName: inspection.checklistName,
+      checklistItemId: inspection.checklistItemId,
+      result: inspection.result,
+      technicianNotes: inspection.technicianNotes,
+      imageBase64: inspection.imageBase64,
+      technicianProfileId: inspection.technicianProfileId,
+      technicianEmployeeCode: inspection.technicianEmployeeCode,
+    }));
+
+  return [...legacyResults.flat(), ...itemResults]
+    .filter((row) => ["good", "attention_required", "critical"].includes(row.result))
+    .sort((left, right) => (left.checklistName ?? "").localeCompare(right.checklistName ?? "")
+      || (left.area ?? "").localeCompare(right.area ?? "")
+      || (left.checkName ?? "").localeCompare(right.checkName ?? ""));
 }

@@ -9,8 +9,10 @@ import {
   FaUser,
 } from "react-icons/fa";
 import { getBookingJobDetails } from "../services/bookingService.js";
+import { getTechnicianInspectionChecklists } from "../services/inspectionChecklistService.js";
 import { updateTechnicianAssignmentStatus } from "../services/technicianService.js";
 import TechnicianChecklistPanel from "./TechnicianChecklistPanel.jsx";
+import VehicleReportPanel from "./VehicleReportPanel.jsx";
 import "../styles/TechnicianJobDetails.css";
 
 function formatStatus(status = "") {
@@ -67,9 +69,12 @@ export default function TechnicianJobDetails({
     assignment?.assignmentStatus || "assigned",
   );
   const [completing, setCompleting] = useState(false);
+  const [loadingCompletionReview, setLoadingCompletionReview] = useState(false);
+  const [completionReviewItems, setCompletionReviewItems] = useState(null);
   const [actionError, setActionError] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
   const [checklistOpened, setChecklistOpened] = useState(false);
+  const [vehicleReportOpened, setVehicleReportOpened] = useState(false);
 
   const loadDetails = useCallback(async () => {
     if (bookingId == null) {
@@ -81,7 +86,9 @@ export default function TechnicianJobDetails({
     setLoading(true);
     setError("");
     try {
-      setDetails(await getBookingJobDetails(bookingId, assignment?.assignmentId));
+      setDetails(
+        await getBookingJobDetails(bookingId, assignment?.assignmentId),
+      );
     } catch (failure) {
       setError(failure.message || "Unable to load job details.");
       setDetails(null);
@@ -100,18 +107,53 @@ export default function TechnicianJobDetails({
 
   const completeJob = async () => {
     if (!assignment || assignmentStatus !== "in_progress") return;
+    setActionError("");
+    try {
+      setLoadingCompletionReview(true);
+      // Read persisted results from the server. Unsaved changes in the checklist
+      // panel are intentionally excluded from this completion review.
+      const savedChecklists = await getTechnicianInspectionChecklists({
+        ...assignment,
+        serviceCatalogId: assignment.catalogueId ?? details?.serviceCatalogId,
+        jobServiceType: details?.jobServiceType,
+      });
+      const statusLabels = {
+        attention_required: "Attention",
+        critical: "Fail",
+      };
+      const reviewItems = savedChecklists.flatMap((entry) => {
+        const resultByItem = new Map(
+          (entry.results ?? []).map((result) => [result.checklistItemId, result]),
+        );
+        return (entry.items ?? []).flatMap((item) => {
+          const result = resultByItem.get(item.id);
+          if (!result || !Object.hasOwn(statusLabels, result.result)) return [];
+          return [{
+            key: `${entry.checklist.id}:${item.id}`,
+            area: item.area || entry.checklist.name || "Inspection",
+            name: item.checkName || item.description || "Checklist item",
+            status: statusLabels[result.result] || formatStatus(result.result),
+            notes: result.technicianNotes,
+          }];
+        });
+      });
+      setCompletionReviewItems(reviewItems);
+    } catch (failure) {
+      setActionError(failure.message || "Could not load saved checklist results.");
+    } finally {
+      setLoadingCompletionReview(false);
+    }
+  };
+
+  const confirmJobCompletion = async () => {
+    if (!assignment || assignmentStatus !== "in_progress") return;
     setCompleting(true);
     setActionError("");
     try {
-      const updated = await updateTechnicianAssignmentStatus(
-        assignment,
-        "completed",
-      );
+      const updated = await updateTechnicianAssignmentStatus(assignment, "completed");
       setAssignmentStatus(updated.status);
-      onAssignmentUpdated?.({
-        ...assignment,
-        assignmentStatus: updated.status,
-      });
+      onAssignmentUpdated?.({ ...assignment, assignmentStatus: updated.status });
+      setCompletionReviewItems(null);
     } catch (failure) {
       setActionError(failure.message || "Could not complete this job.");
     } finally {
@@ -183,12 +225,15 @@ export default function TechnicianJobDetails({
                   onClick={completeJob}
                   disabled={
                     completing ||
+                    loadingCompletionReview ||
                     assignmentStatus !== "in_progress" ||
                     !assignment
                   }
                 >
                   <FaCheckCircle />{" "}
-                  {completing
+                  {loadingCompletionReview
+                    ? "Loading checklist…"
+                    : completing
                     ? "Completing…"
                     : assignmentStatus === "completed"
                       ? "Job Completed"
@@ -217,133 +262,197 @@ export default function TechnicianJobDetails({
               >
                 Inspection Checklist
               </button>
+              <button
+                type="button"
+                className={activeTab === "vehicle-report" ? "active" : ""}
+                onClick={() => {
+                  setVehicleReportOpened(true);
+                  setActiveTab("vehicle-report");
+                }}
+              >
+                Vehicle Report
+              </button>
               <button type="button">Repair Tasks</button>
               <button type="button">Parts</button>
               <button type="button">Notes</button>
               <button type="button">Customer</button>
             </nav>
 
-            {activeTab === "overview" && <div className="tjd-grid">
-              <div className="tjd-column">
-                <article className="tjd-card">
-                  <h2>Vehicle Information</h2>
-                  <div className="tjd-vehicle">
-                    <div>
-                      <strong>
-                        {details.vehicleMakeModel ||
-                          "Vehicle details unavailable"}
-                      </strong>
-                      <p>
-                        {details.registrationNumber ||
-                          "Registration unavailable"}
-                      </p>
-                      <small>
-                        {details.manufacturingYear || "Year unavailable"}
-                        {details.series ? ` · ${details.series}` : ""}
-                        {details.variant ? ` · ${details.variant}` : ""}
-                        {details.colour ? ` · ${details.colour}` : ""}
-                      </small>
+            {activeTab === "overview" && (
+              <div className="tjd-grid">
+                <div className="tjd-column">
+                  <article className="tjd-card">
+                    <h2>Vehicle Information</h2>
+                    <div className="tjd-vehicle">
+                      <div>
+                        <strong>
+                          {details.vehicleMakeModel ||
+                            "Vehicle details unavailable"}
+                        </strong>
+                        <p>
+                          {details.registrationNumber ||
+                            "Registration unavailable"}
+                        </p>
+                        <small>
+                          {details.manufacturingYear || "Year unavailable"}
+                          {details.series ? ` · ${details.series}` : ""}
+                          {details.variant ? ` · ${details.variant}` : ""}
+                          {details.colour ? ` · ${details.colour}` : ""}
+                        </small>
+                      </div>
                     </div>
-                  </div>
-                </article>
-                <article className="tjd-card">
-                  <h2>Customer Information</h2>
-                  <div className="tjd-customer">
-                    <span>
-                      <FaUser />
-                    </span>
-                    <div>
-                      <strong>
-                        {details.customerName || "Customer name unavailable"}
-                      </strong>
-                      <p>
-                        {details.customerMobileNumber ||
-                          "Mobile number unavailable"}
-                      </p>
-                      <button type="button">View History</button>
+                  </article>
+                  <article className="tjd-card">
+                    <h2>Customer Information</h2>
+                    <div className="tjd-customer">
+                      <span>
+                        <FaUser />
+                      </span>
+                      <div>
+                        <strong>
+                          {details.customerName || "Customer name unavailable"}
+                        </strong>
+                        <p>
+                          {details.customerMobileNumber ||
+                            "Mobile number unavailable"}
+                        </p>
+                        <button type="button">View History</button>
+                      </div>
                     </div>
-                  </div>
-                </article>
-                <article className="tjd-card">
-                  <h2>Customer Concern</h2>
-                  <p className="tjd-concern">
-                    {details.customerConcern || "No customer concern provided."}
-                  </p>
-                </article>
-                <article className="tjd-card">
-                  <h2>Manager Concern</h2>
-                  <p className="tjd-concern">
-                    {details.managerConcern || "No manager concern provided."}
-                  </p>
-                </article>
-              </div>
+                  </article>
+                  <article className="tjd-card">
+                    <h2>Customer Concern</h2>
+                    <p className="tjd-concern">
+                      {details.customerConcern ||
+                        "No customer concern provided."}
+                    </p>
+                  </article>
+                  <article className="tjd-card">
+                    <h2>Manager Concern</h2>
+                    <p className="tjd-concern">
+                      {details.managerConcern || "No manager concern provided."}
+                    </p>
+                  </article>
+                </div>
 
-              <div className="tjd-column">
-                <article className="tjd-card">
-                  <h2>Job Information</h2>
-                  <dl className="tjd-info-list">
-                    <div>
-                      <dt>
-                        <FaTools /> Service Type
-                      </dt>
-                      <dd>{details.jobServiceType || "—"}</dd>
+                <div className="tjd-column">
+                  <article className="tjd-card">
+                    <h2>Job Information</h2>
+                    <dl className="tjd-info-list">
+                      <div>
+                        <dt>
+                          <FaTools /> Service Type
+                        </dt>
+                        <dd>{details.jobServiceType || "—"}</dd>
+                      </div>
+                      <div>
+                        <dt>
+                          <FaCalendarAlt /> Scheduled Time
+                        </dt>
+                        <dd>{formatScheduled(details)}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                  <article className="tjd-card">
+                    <h2>Work Progress</h2>
+                    <div className="tjd-progress-heading">
+                      <span>
+                        {assignmentStatus === "completed"
+                          ? "Job completed"
+                          : assignmentStatus === "in_progress"
+                            ? "Work in progress"
+                            : "Not started"}
+                      </span>
+                      <strong>{progress}%</strong>
                     </div>
-                    <div>
-                      <dt>
-                        <FaCalendarAlt /> Scheduled Time
-                      </dt>
-                      <dd>{formatScheduled(details)}</dd>
+                    <div className="tjd-progress">
+                      <i style={{ width: `${progress}%` }} />
                     </div>
-                    <div>
-                      <dt>
-                        <FaMapMarkerAlt /> Price
-                      </dt>
-                      <dd>
-                        {formatPrice(details.bookingPrice, details.currency)}
-                      </dd>
-                    </div>
-                  </dl>
-                </article>
-                <article className="tjd-card">
-                  <h2>Work Progress</h2>
-                  <div className="tjd-progress-heading">
-                    <span>
-                      {assignmentStatus === "completed"
-                        ? "Job completed"
-                        : assignmentStatus === "in_progress"
-                          ? "Work in progress"
-                          : "Not started"}
-                    </span>
-                    <strong>{progress}%</strong>
-                  </div>
-                  <div className="tjd-progress">
-                    <i style={{ width: `${progress}%` }} />
-                  </div>
-                  <ul className="tjd-progress-list">
-                    <li
-                      className={
-                        assignmentStatus !== "assigned" &&
-                        assignmentStatus !== "accepted"
-                          ? "complete"
-                          : ""
-                      }
-                    >
-                      Job started
-                    </li>
-                    <li
-                      className={
-                        assignmentStatus === "completed" ? "complete" : ""
-                      }
-                    >
-                      Job completed
-                    </li>
-                  </ul>
-                </article>
+                    <ul className="tjd-progress-list">
+                      <li
+                        className={
+                          assignmentStatus !== "assigned" &&
+                          assignmentStatus !== "accepted"
+                            ? "complete"
+                            : ""
+                        }
+                      >
+                        Job started
+                      </li>
+                      <li
+                        className={
+                          assignmentStatus === "completed" ? "complete" : ""
+                        }
+                      >
+                        Job completed
+                      </li>
+                    </ul>
+                  </article>
+                </div>
               </div>
-            </div>}
+            )}
             {checklistOpened && (
               <div hidden={activeTab !== "inspection"}>
-                <TechnicianChecklistPanel assignment={assignment} details={details} />
+                <TechnicianChecklistPanel
+                  assignment={assignment}
+                  details={details}
+                />
+              </div>
+            )}
+            {vehicleReportOpened && (
+              <div hidden={activeTab !== "vehicle-report"}>
+                <VehicleReportPanel vehicleId={details.vehicleId} />
+              </div>
+            )}
+            {completionReviewItems !== null && (
+              <div className="tjd-review-backdrop">
+                <section
+                  className="tjd-review-dialog"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="tjd-review-title"
+                >
+                  <h2 id="tjd-review-title">Saved checklist items to review</h2>
+                  <p>Only results saved with Save Progress are shown here.</p>
+                  {completionReviewItems.length === 0 ? (
+                    <p className="tjd-review-empty">
+                      No saved checklist items are marked Attention or Fail.
+                    </p>
+                  ) : (
+                    <ul className="tjd-review-list">
+                      {completionReviewItems.map((item) => (
+                        <li key={item.key}>
+                          <div>
+                            <strong>{item.name}</strong>
+                            <small>{item.area}</small>
+                            {item.notes && <p>{item.notes}</p>}
+                          </div>
+                          <span className={`tjd-review-status ${item.status.toLowerCase().replaceAll(" ", "-")}`}>
+                            {item.status}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {actionError && <p role="alert">{actionError}</p>}
+                  <div className="tjd-review-actions">
+                    <button
+                      type="button"
+                      onClick={() => setCompletionReviewItems(null)}
+                      disabled={completing}
+                    >
+                      Return to Job
+                    </button>
+                    <button
+                      type="button"
+                      className="tjd-review-confirm"
+                      onClick={confirmJobCompletion}
+                      disabled={completing}
+                    >
+                      {completing ? "Completing…" : "Complete Job"}
+                    </button>
+                  </div>
+                </section>
               </div>
             )}
           </>

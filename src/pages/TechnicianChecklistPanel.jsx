@@ -17,6 +17,7 @@ const inspectionKey = (checklistId, itemId) => `${checklistId}:${itemId}`;
 function getSavedValues(entries) {
   const statuses = {};
   const notes = {};
+  const photos = {};
   for (const entry of entries) {
     const results = new Map((entry.results ?? []).map((result) => [result.checklistItemId, result]));
     for (const item of entry.items ?? []) {
@@ -24,9 +25,10 @@ function getSavedValues(entries) {
       const result = results.get(item.id);
       if (STATUS_BY_RESULT[result?.result]) statuses[key] = STATUS_BY_RESULT[result.result];
       notes[key] = result?.technicianNotes ?? "";
+      photos[key] = result?.imageBase64 ?? "";
     }
   }
-  return { statuses, notes };
+  return { statuses, notes, photos };
 }
 
 function CameraIcon() {
@@ -57,6 +59,11 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
   const [cameraKey, setCameraKey] = useState(null);
   const [cameraError, setCameraError] = useState("");
   const [cameraReady, setCameraReady] = useState(false);
+  const checklistAssignment = useMemo(() => ({
+    ...assignment,
+    serviceCatalogId: assignment?.catalogueId ?? details?.serviceCatalogId,
+    jobServiceType: details?.jobServiceType,
+  }), [assignment, details?.jobServiceType, details?.serviceCatalogId]);
 
   useEffect(() => {
     if (cameraKey == null) return undefined;
@@ -102,7 +109,7 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
     setLoading(true);
     setError("");
 
-    getTechnicianInspectionChecklists(assignment)
+    getTechnicianInspectionChecklists(checklistAssignment)
       .then((result) => {
         if (cancelled) return;
         const entries = Array.isArray(result) ? result : [];
@@ -110,6 +117,7 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
         setChecklists(entries);
         setStatuses(values.statuses);
         setNotes(values.notes);
+        setPhotos(values.photos);
       })
       .catch((failure) => {
         if (cancelled) return;
@@ -123,7 +131,7 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
     return () => {
       cancelled = true;
     };
-  }, [assignment, attempt]);
+  }, [checklistAssignment, attempt]);
 
   const items = useMemo(
     () => checklists.flatMap(({ checklist, items: checklistItems = [], results = [] }) => {
@@ -141,13 +149,15 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
     () => [...new Set(items.map((item) => item.area).filter(Boolean))],
     [items],
   );
-  const shownItems = items.filter((item) => item.area === activeArea);
-  const checklistTitle = [...new Set(checklists.map(({ checklist }) => checklist?.name).filter(Boolean))].join(" · ")
-    || details?.jobServiceType
+  const shownItems = activeArea
+    ? items.filter((item) => item.area === activeArea)
+    : items;
+  const checklistTitle = details?.jobServiceType
+    || [...new Set(checklists.map(({ checklist }) => checklist?.name).filter(Boolean))].join(" · ")
     || "Inspection Checklist";
 
   useEffect(() => {
-    if (areas.length && !areas.includes(activeArea)) setActiveArea(areas[0]);
+    if (activeArea && !areas.includes(activeArea)) setActiveArea("");
   }, [activeArea, areas]);
 
   const updateStatus = (key, value) => {
@@ -174,7 +184,8 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
     const reader = new FileReader();
     reader.onload = () => {
       setPhotos((current) => ({ ...current, [key]: reader.result }));
-      setPhotoMessage("Photo preview added. Photos are not uploaded to the server yet.");
+      setSaved(false);
+      setPhotoMessage("Photo added. Save Progress to store it.");
     };
     reader.readAsDataURL(file);
   };
@@ -194,7 +205,8 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
     canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
     const photo = canvas.toDataURL("image/jpeg", 0.9);
     setPhotos((current) => ({ ...current, [cameraKey]: photo }));
-    setPhotoMessage("Photo preview added. Photos are not uploaded to the server yet.");
+    setSaved(false);
+    setPhotoMessage("Photo added. Save Progress to store it.");
     setCameraKey(null);
   };
 
@@ -204,15 +216,17 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
     setSaveError("");
     try {
       const updated = await saveTechnicianInspectionProgress({
-        assignment,
+        assignment: checklistAssignment,
         checklists,
         statuses,
         notes,
+        images: photos,
       });
       const values = getSavedValues(updated);
       setChecklists(updated);
       setStatuses(values.statuses);
       setNotes(values.notes);
+      setPhotos(values.photos);
       setSaved(true);
     } catch (failure) {
       setSaveError(failure.message || "Unable to save checklist progress.");
@@ -266,6 +280,15 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
       ) : (
         <section className="td-card">
           <div className="td-tabs" role="tablist" aria-label="Checklist areas">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeArea === ""}
+              className={activeArea === "" ? "active" : ""}
+              onClick={() => setActiveArea("")}
+            >
+              All Tests
+            </button>
             {areas.map((area) => (
               <button
                 key={area}
@@ -284,6 +307,7 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
             <table>
               <thead>
                 <tr>
+                  {!activeArea && <th>Area</th>}
                   <th>Item</th>
                   <th>Status</th>
                   <th>Notes</th>
@@ -296,21 +320,20 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
                   const currentStatus = statuses[key] ?? "";
                   return (
                     <tr key={key}>
+                      {!activeArea && <td>{item.area || "—"}</td>}
                       <td className="td-item">{item.checkName}</td>
                       <td>
-                        <div className="td-status" aria-label={`Status for ${item.checkName}`}>
+                        <select
+                          className={`td-status-select ${currentStatus.toLowerCase()}`}
+                          value={currentStatus}
+                          onChange={(event) => updateStatus(key, event.target.value)}
+                          aria-label={`Status for ${item.checkName}`}
+                        >
+                          <option value="">Select status</option>
                           {STATUSES.map((status) => (
-                            <button
-                              key={status}
-                              type="button"
-                              aria-pressed={currentStatus === status}
-                              className={`${status.toLowerCase()} ${currentStatus === status ? "on" : ""}`}
-                              onClick={() => updateStatus(key, status)}
-                            >
-                              {status}
-                            </button>
+                            <option key={status} value={status}>{status}</option>
                           ))}
-                        </div>
+                        </select>
                       </td>
                       <td>
                         <input
