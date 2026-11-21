@@ -18,6 +18,7 @@ export const getCatalogs = () => all("/api/serviceCatalogs?status=active");
 export const getServices = () => all("/api/services?status=active");
 export const getCustomer = (id) => apiRequest(`/api/users/${id}`);
 export const createService = (body) => apiRequest("/api/services", { method: "POST", body });
+export const updateCatalog = (id, body) => apiRequest(`/api/serviceCatalogs/${id}`, { method: "PUT", body });
 export const updateService = (id, body) => apiRequest(`/api/services/${id}`, { method: "PUT", body });
 export const softDeleteService = (id) => apiRequest(`/api/services/${id}`, { method: "DELETE" });
 export const getManagedCatalogs = () => all("/api/serviceCatalogs/management");

@@ -9,6 +9,13 @@
 .cp-service-meta > span { display: flex; flex-direction: column; gap: 3px; }
 .cp-service-meta small { color: #8a96a7; font-size: 9px; }
 .cp-service-meta b { color: #1d2e45; font-size: 12px; }
+.cp-catalog-image { display:block; width:100%; height:150px; object-fit:cover; border-radius:8px; margin-bottom:12px; }
+.cp-option-image { width:100%; height:100px; object-fit:cover; border-radius:6px; }
+.cp-service-options button.selected { border-color:#ed282e; box-shadow:0 0 0 2px #fff0f0; }
+.cp-service-options button:disabled { opacity:.45; cursor:not-allowed; }
+.cp-cart-toggle { display:block; margin-top:6px; color:#ed282e; font-size:10px; font-weight:700; }
+.cp-cart-summary { display:flex; flex-direction:column; gap:5px; margin-top:12px; padding:12px 14px; border:1px solid #e1e6ee; border-radius:8px; background:#fafbfd; }
+.cp-cart-summary span { color:#748198; font-size:11px; }
 .cp-steps { display: flex; justify-content: center; margin-bottom: 28px; }
 .cp-step-wrap { display: flex; align-items: center; }
 .cp-step-wrap > button { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid #cfd7e3; border-radius: 50%; background: #fff; color: #7b8799; font-size: 11px; font-weight: 800; cursor: default; }

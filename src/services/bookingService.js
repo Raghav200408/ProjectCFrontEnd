@@ -5,7 +5,8 @@ export function rescheduleBooking(id, body) {
 }
 
 export function createBooking(body) {
-  return apiRequest("/api/bookings", { method: "POST", body });
+  return apiRequest("/api/bookings", { method: "POST", body }).then((result) =>
+    Array.isArray(result) && result.length === 1 ? result[0] : result);
 }
 
 export async function loadAssignmentOptions(managerUserId) {
