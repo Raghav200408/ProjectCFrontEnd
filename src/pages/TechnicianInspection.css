@@ -173,56 +173,32 @@
   font-size: 13px;
 }
 
-/* status: tinted idle, solid when selected */
-.td-status {
-  display: flex;
-  gap: 4px;
-}
-.td-status button {
-  padding: 4px 8px;
-  border: 0;
+/* checklist status dropdown */
+.td-status-select {
+  width: 120px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
   border-radius: 5px;
-  font-size: 11px;
+  font: inherit;
+  font-size: 12px;
   font-weight: 600;
-  transition:
-    background 0.15s,
-    color 0.15s;
+  cursor: pointer;
 }
-.td-status .pass {
+.td-status-select.pass {
   background: #dcfce7;
   color: #16a34a;
 }
-.td-status .attention {
+.td-status-select.attention {
   background: #fef3c7;
   color: #d97706;
 }
-.td-status .fail {
+.td-status-select.fail {
   background: #fee2e2;
   color: #dc2626;
 }
-.td-status .not-applicable {
-  background: #e5e7eb;
-  color: #4b5563;
-}
-.td-status .pass.on {
-  background: #16a34a;
-  color: #fff;
-}
-.td-status .attention.on {
-  background: #d97706;
-  color: #fff;
-}
-.td-status .fail.on {
-  background: #dc2626;
-  color: #fff;
-}
-.td-status .not-applicable.on {
-  background: #4b5563;
-  color: #fff;
-}
-.td-status button:disabled {
-  opacity: 1;
-  cursor: default;
+.td-status-select:not(.pass, .attention, .fail) {
+  background: var(--card);
+  color: var(--muted);
 }
 
 .td-note {

@@ -71,24 +71,6 @@ const NAV_ITEMS = [
   { id: "profile", label: "Profile", icon: <FaUser />, role: "customer" },
   { id: "profile", label: "Profile", icon: <FaUser />, role: "manager" },
   {
-    id: "inspections",
-    label: "Inspections",
-    icon: <FaClipboardCheck />,
-    role: "technician",
-  },
-  {
-    id: "workbench",
-    label: "My Workbench",
-    icon: <FaWrench />,
-    role: "technician",
-  },
-  {
-    id: "jobs",
-    label: "Assigned Jobs",
-    icon: <FaCalendarCheck />,
-    role: "technician",
-  },
-  {
     id: "parts",
     label: "Parts Requests",
     icon: <FaFileInvoiceDollar />,

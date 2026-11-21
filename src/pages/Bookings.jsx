@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FaPlus } from "react-icons/fa";
 import AddBookingModal from "../components/AddBookingModal.jsx";
 import AssignTechnicianModal from "../components/AssignTechnicianModal.jsx";
@@ -6,6 +6,10 @@ import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
 import RescheduleBookingModal from "../components/RescheduleBookingModal.jsx";
 import { cancelBooking, confirmBooking, listBookings } from "../services/bookingService.js";
 import "../styles/Bookings.css";
+
+const BookingInspectionResultsModal = lazy(
+  () => import("../components/BookingInspectionResultsModal.jsx"),
+);
 
 const TABS = [
   { label: "All", status: "" },
@@ -20,6 +24,7 @@ const statusLabel = (status) =>
 
 function Bookings({ user }) {
   const isCustomer = user.role === "customer";
+  const isManager = user.role === "manager";
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
@@ -30,6 +35,7 @@ function Bookings({ user }) {
   const [adding, setAdding] = useState(false);
   const [assigningBooking, setAssigningBooking] = useState(null);
   const [detailsBookingId, setDetailsBookingId] = useState(null);
+  const [resultBooking, setResultBooking] = useState(null);
   const [rescheduling, setRescheduling] = useState(null);
   const [success, setSuccess] = useState("");
   const [confirmingId, setConfirmingId] = useState(null);
@@ -95,6 +101,11 @@ function Bookings({ user }) {
         setRescheduling(null); setLoading(true); setPage(0); setRetry((value) => value + 1);
       }} />}
       {detailsBookingId !== null && <BookingDetailsModal bookingId={detailsBookingId} onClose={() => setDetailsBookingId(null)} />}
+      {resultBooking && (
+        <Suspense fallback={<p role="status">Opening inspection results…</p>}>
+          <BookingInspectionResultsModal booking={resultBooking} onClose={() => setResultBooking(null)} />
+        </Suspense>
+      )}
       {!isCustomer && assigningBooking && <AssignTechnicianModal booking={assigningBooking}
         managerUserId={user.userId ?? user.id}
         onClose={() => setAssigningBooking(null)} onAssigned={() => {
@@ -170,6 +181,7 @@ function Bookings({ user }) {
                       "Service",
                       "Status",
                       "Technician",
+                      ...(isManager ? ["View Result"] : []),
                       "Actions",
                     ].map((heading) => (
                       <th key={heading} scope="col">
@@ -239,6 +251,18 @@ function Bookings({ user }) {
                       <td>{booking.technicians === null
                         ? "Unavailable"
                         : booking.technicians.length ? booking.technicians.join(", ") : "Unassigned"}</td>
+                      {isManager && (
+                        <td>
+                          <button
+                            type="button"
+                            className="booking-view-result-button"
+                            disabled={!booking.completedTechnicianProfileIds?.length}
+                            onClick={() => setResultBooking(booking)}
+                          >
+                            View Result
+                          </button>
+                        </td>
+                      )}
                       <td>
                         <select className="booking-action-select" value=""
                           aria-label={`Actions for booking ${booking.bookingReference}`}
