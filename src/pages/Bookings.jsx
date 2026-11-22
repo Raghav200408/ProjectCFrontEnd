@@ -5,6 +5,7 @@ import AssignTechnicianModal from "../components/AssignTechnicianModal.jsx";
 import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
 import RescheduleBookingModal from "../components/RescheduleBookingModal.jsx";
 import { cancelBooking, confirmBooking, listBookings } from "../services/bookingService.js";
+import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
 
 const BookingInspectionResultsModal = lazy(
@@ -22,7 +23,8 @@ const TABS = [
 const statusLabel = (status) =>
   status === "requested" ? "Pending" : status?.replaceAll("_", " ");
 
-function Bookings({ user }) {
+function Bookings() {
+  const user = useSessionUser();
   const isCustomer = user.role === "customer";
   const isManager = user.role === "manager";
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;

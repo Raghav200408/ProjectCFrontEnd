@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getJobHistory } from "../services/jobHistoryService.js";
+import { useSessionUser } from "../services/session.js";
 import "./Jobhistory.css";
 
 const MONTHS = [
@@ -120,7 +121,8 @@ function JobModal({ job, onClose }) {
   );
 }
 
-export default function JobHistory({ user }) {
+export default function JobHistory() {
+  const user = useSessionUser();
   const [range, setRange] = useState({ from: "", to: "" });
   const [status, setStatus] = useState("All Status");
   const [data, setData] = useState([]);

@@ -15,6 +15,8 @@ import {
 import { MdSpeed } from "react-icons/md";
 import { PiCarSimple } from "react-icons/pi";
 import { CiCalendar } from "react-icons/ci";
+import { NavLink } from "react-router-dom";
+import { getRole } from "./services/session.js";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: <MdSpeed /> },
@@ -85,7 +87,9 @@ const NAV_ITEMS = [
   { id: "profile", label: "Profile", icon: <FaUser />, role: "technician" },
 ];
 
-function Sidebar({ activeItem, onSelect, mobileOpen, onClose, role }) {
+function Sidebar({ mobileOpen, onClose }) {
+  const role = getRole();
+
   return (
     <>
       <div
@@ -101,27 +105,22 @@ function Sidebar({ activeItem, onSelect, mobileOpen, onClose, role }) {
       >
         <ul className="sidebar-list">
           {NAV_ITEMS.filter((item) => !item.role || item.role === role).map(
-            (item) => {
-              const isActive = item.id === activeItem;
-
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className={`sidebar-link ${isActive ? "is-active" : ""}`}
-                    aria-current={isActive ? "page" : undefined}
-                    title={item.label}
-                    onClick={() => {
-                      onSelect(item.id);
-                      onClose();
-                    }}
-                  >
-                    <span className="sidebar-icon">{item.icon}</span>
-                    <span className="sidebar-label">{item.label}</span>
-                  </button>
-                </li>
-              );
-            },
+            (item) => (
+              <li key={`${role}-${item.id}`}>
+                <NavLink
+                  to={`/${item.id}`}
+                  end
+                  className={({ isActive }) =>
+                    `sidebar-link ${isActive ? "is-active" : ""}`
+                  }
+                  onClick={onClose}
+                  title={item.label}
+                >
+                  <span className="sidebar-icon">{item.icon}</span>
+                  <span className="sidebar-label">{item.label}</span>
+                </NavLink>
+              </li>
+            ),
           )}
         </ul>
       </nav>

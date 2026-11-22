@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   FaArrowLeft,
   FaCalendarAlt,
@@ -10,7 +11,11 @@ import {
 } from "react-icons/fa";
 import { getBookingJobDetails } from "../services/bookingService.js";
 import { getTechnicianInspectionChecklists } from "../services/inspectionChecklistService.js";
-import { updateTechnicianAssignmentStatus } from "../services/technicianService.js";
+import {
+  getTechnicianDashboardAssignments,
+  updateTechnicianAssignmentStatus,
+} from "../services/technicianService.js";
+import { useSessionUser } from "../services/session.js";
 import TechnicianChecklistPanel from "./TechnicianChecklistPanel.jsx";
 import VehicleReportPanel from "./VehicleReportPanel.jsx";
 import "../styles/TechnicianJobDetails.css";
@@ -55,13 +60,13 @@ function formatPrice(price, currency) {
   }
 }
 
-export default function TechnicianJobDetails({
-  bookingId,
-  assignment,
-  onAssignmentUpdated,
-  onBack,
-}) {
+export default function TechnicianJobDetails() {
+  const { bookingId } = useParams();
+  const navigate = useNavigate();
+  const user = useSessionUser();
+  const userId = user?.id ?? user?.userId;
   const [details, setDetails] = useState(null);
+  const [assignment, setAssignment] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -86,8 +91,19 @@ export default function TechnicianJobDetails({
     setLoading(true);
     setError("");
     try {
+      const assignments = await getTechnicianDashboardAssignments(userId);
+      const currentAssignment = assignments.find(
+        (item) => String(item.bookingId) === String(bookingId),
+      );
+      if (!currentAssignment) {
+        throw new Error("This booking is not assigned to your technician account.");
+      }
+      setAssignment(currentAssignment);
+      setAssignmentStatus(
+        currentAssignment.assignmentStatus || currentAssignment.status || "assigned",
+      );
       setDetails(
-        await getBookingJobDetails(bookingId, assignment?.assignmentId),
+        await getBookingJobDetails(bookingId, currentAssignment.assignmentId),
       );
     } catch (failure) {
       setError(failure.message || "Unable to load job details.");
@@ -95,15 +111,11 @@ export default function TechnicianJobDetails({
     } finally {
       setLoading(false);
     }
-  }, [assignment?.assignmentId, bookingId]);
+  }, [bookingId, userId]);
 
   useEffect(() => {
     loadDetails();
   }, [loadDetails, attempt]);
-
-  useEffect(() => {
-    setAssignmentStatus(assignment?.assignmentStatus || "assigned");
-  }, [assignment?.assignmentId, assignment?.assignmentStatus]);
 
   const completeJob = async () => {
     if (!assignment || assignmentStatus !== "in_progress") return;
@@ -152,7 +164,9 @@ export default function TechnicianJobDetails({
     try {
       const updated = await updateTechnicianAssignmentStatus(assignment, "completed");
       setAssignmentStatus(updated.status);
-      onAssignmentUpdated?.({ ...assignment, assignmentStatus: updated.status });
+      setAssignment((current) => current
+        ? { ...current, status: updated.status, assignmentStatus: updated.status }
+        : current);
       setCompletionReviewItems(null);
     } catch (failure) {
       setActionError(failure.message || "Could not complete this job.");
@@ -173,7 +187,7 @@ export default function TechnicianJobDetails({
       className="technician-job-details"
       aria-labelledby="job-details-heading"
     >
-      <button type="button" className="tjd-back" onClick={onBack}>
+      <button type="button" className="tjd-back" onClick={() => navigate("/dashboard")}>
         <FaArrowLeft /> Back to Jobs
       </button>
 
