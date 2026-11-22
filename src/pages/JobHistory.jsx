@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getJobHistory } from "../services/jobHistoryService.js";
 import { useSessionUser } from "../services/session.js";
-import "./Jobhistory.css";
+import "./JobHistory.css";
 
 const MONTHS = [
   "Jan",

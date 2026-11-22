@@ -2,30 +2,31 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import AuthPage from "./AuthPage.jsx";
 import Header from "./components/Header.jsx";
-import JobHistory from "./components/Jobhistory.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
-import Unauthorized from "./components/Unauthorized.jsx";
 import DashboardLayout from "./DashboardLayout.jsx";
 import Contact from "./pages/Contact.jsx";
 import Home from "./pages/Home.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
+import Book from "./pages/Book.jsx";
 import Bookings from "./pages/Bookings.jsx";
 import Customers from "./pages/Customers.jsx";
+import History from "./pages/History.jsx";
+import Invoices from "./pages/Invoices.jsx";
 import JobBoard from "./pages/JobBoard.jsx";
-import ManagerDashboard from "./pages/ManagerDashboard.jsx";
-import ManagerServices from "./pages/ManagerServices.jsx";
-import CustomerPortal from "./pages/CustomerPortal.jsx";
-import TechnicianDashboard from "./pages/TechnicianDashboard.jsx";
+import JobHistory from "./pages/JobHistory.jsx";
+import PartsRequests from "./pages/PartsRequests.jsx";
+import Profile from "./pages/Profile.jsx";
+import Services from "./pages/Services.jsx";
+import Support from "./pages/Support.jsx";
 import TechnicianJobDetails from "./pages/TechnicianJobDetails.jsx";
 import Technicians from "./pages/Technicians.jsx";
+import Unauthorized from "./pages/Unauthorized.jsx";
+import Vehicles from "./pages/Vehicles.jsx";
+import LearnMore from "./pages/learnmore.jsx";
 import { ApiError, getToken } from "./services/apiClient.js";
 import { getCurrentUser } from "./services/authService.js";
-import {
-  clearSession,
-  setSessionUser,
-  useSessionUser,
-} from "./services/session.js";
+import { clearSession, setSessionUser } from "./services/session.js";
 import "./styles/Site.css";
-import LearnMore from "./pages/learnmore.jsx";
 
 function SitePage() {
   return (
@@ -50,34 +51,6 @@ function DashboardShell({ authStatus }) {
     <ProtectedRoute>
       <DashboardLayout />
     </ProtectedRoute>
-  );
-}
-
-function RoleHome() {
-  const user = useSessionUser();
-  switch (user?.role) {
-    case "customer":
-      return <CustomerPortal />;
-    case "manager":
-      return <ManagerDashboard />;
-    case "technician":
-      return <TechnicianDashboard />;
-    default:
-      return <Unauthorized />;
-  }
-}
-
-function ServicesRoute() {
-  const user = useSessionUser();
-  return user?.role === "manager" ? <ManagerServices /> : <CustomerPortal />;
-}
-
-function PlaceholderPage({ title }) {
-  return (
-    <div className="form-heading">
-      <h2>{title}</h2>
-      <p>This section is not available yet.</p>
-    </div>
   );
 }
 
@@ -134,7 +107,7 @@ function App() {
           path="/dashboard"
           element={
             <ProtectedRoute allowedRoles={["customer", "manager", "technician"]}>
-              <RoleHome />
+              <Dashboard />
             </ProtectedRoute>
           }
         />
@@ -142,7 +115,7 @@ function App() {
           path="/book"
           element={
             <ProtectedRoute allowedRoles={["customer", "manager"]}>
-              <CustomerPortal />
+              <Book />
             </ProtectedRoute>
           }
         />
@@ -182,7 +155,7 @@ function App() {
           path="/vehicles"
           element={
             <ProtectedRoute allowedRoles={["customer", "manager"]}>
-              <CustomerPortal />
+              <Vehicles />
             </ProtectedRoute>
           }
         />
@@ -190,7 +163,7 @@ function App() {
           path="/history"
           element={
             <ProtectedRoute allowedRoles={["customer", "manager"]}>
-              <CustomerPortal />
+              <History />
             </ProtectedRoute>
           }
         />
@@ -198,7 +171,7 @@ function App() {
           path="/services"
           element={
             <ProtectedRoute allowedRoles={["customer", "manager"]}>
-              <ServicesRoute />
+              <Services />
             </ProtectedRoute>
           }
         />
@@ -206,7 +179,7 @@ function App() {
           path="/invoices"
           element={
             <ProtectedRoute allowedRoles={["customer"]}>
-              <CustomerPortal />
+              <Invoices />
             </ProtectedRoute>
           }
         />
@@ -214,7 +187,7 @@ function App() {
           path="/support"
           element={
             <ProtectedRoute allowedRoles={["customer"]}>
-              <CustomerPortal />
+              <Support />
             </ProtectedRoute>
           }
         />
@@ -222,7 +195,7 @@ function App() {
           path="/profile"
           element={
             <ProtectedRoute allowedRoles={["customer", "manager", "technician"]}>
-              <CustomerPortal />
+              <Profile />
             </ProtectedRoute>
           }
         />
@@ -230,7 +203,7 @@ function App() {
           path="/parts"
           element={
             <ProtectedRoute allowedRoles={["technician"]}>
-              <PlaceholderPage title="Parts Requests" />
+              <PartsRequests />
             </ProtectedRoute>
           }
         />
