@@ -1,0 +1,38 @@
+.unauthorized-page {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  text-align: center;
+}
+
+.unauthorized-page section {
+  max-width: 520px;
+}
+
+.unauthorized-code {
+  margin: 0;
+  color: #f04b52;
+  font-size: 3rem;
+  font-weight: 800;
+}
+
+.unauthorized-page h1 {
+  margin: 8px 0;
+  color: #172033;
+  font-size: 1.6rem;
+}
+
+.unauthorized-page section > p:not(.unauthorized-code) {
+  color: #667085;
+}
+
+.unauthorized-page a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #f04b52;
+  color: #fff;
+  text-decoration: none;
+}

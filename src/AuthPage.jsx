@@ -11,6 +11,7 @@ import OtpVerification from "./otp.jsx";
 import Register from "./register.jsx";
 import { ApiError } from "./services/apiClient.js";
 import { login } from "./services/authService.js";
+import { setSessionUser } from "./services/session.js";
 import { registerCustomer } from "./services/userService.js";
 import "./App.css";
 
@@ -35,7 +36,7 @@ const PATH_BY_PAGE = {
   forgot: "/forgot-password",
 };
 
-function AuthPage({ onLogin }) {
+function AuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const page = PAGE_BY_PATH[location.pathname] ?? "login";
@@ -185,7 +186,7 @@ function AuthPage({ onLogin }) {
     setSubmitting(true);
 
     try {
-      onLogin(await login(form.email.trim(), form.password));
+      setSessionUser(await login(form.email.trim(), form.password));
       setForm(initialForm);
       navigate("/dashboard");
     } catch (error) {

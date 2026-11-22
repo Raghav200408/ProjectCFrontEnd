@@ -1,15 +1,32 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import AuthPage from "./AuthPage.jsx";
 import Header from "./components/Header.jsx";
+import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
 import DashboardLayout from "./DashboardLayout.jsx";
 import Contact from "./pages/Contact.jsx";
 import Home from "./pages/Home.jsx";
-import { ApiError, clearToken, getToken } from "./services/apiClient.js";
-import { getCurrentUser } from "./services/authService.js";
-import "./styles/Site.css"
+import Dashboard from "./pages/Dashboard.jsx";
+import Book from "./pages/Book.jsx";
+import Bookings from "./pages/Bookings.jsx";
+import Customers from "./pages/Customers.jsx";
+import History from "./pages/History.jsx";
+import Invoices from "./pages/Invoices.jsx";
+import JobBoard from "./pages/JobBoard.jsx";
+import JobHistory from "./pages/JobHistory.jsx";
+import PartsRequests from "./pages/PartsRequests.jsx";
+import Profile from "./pages/Profile.jsx";
+import Services from "./pages/Services.jsx";
+import Support from "./pages/Support.jsx";
+import TechnicianJobDetails from "./pages/TechnicianJobDetails.jsx";
+import Technicians from "./pages/Technicians.jsx";
+import Unauthorized from "./pages/Unauthorized.jsx";
+import Vehicles from "./pages/Vehicles.jsx";
 import LearnMore from "./pages/learnmore.jsx";
-
+import { ApiError, getToken } from "./services/apiClient.js";
+import { getCurrentUser } from "./services/authService.js";
+import { clearSession, setSessionUser } from "./services/session.js";
+import "./styles/Site.css";
 
 function SitePage() {
   return (
@@ -21,29 +38,42 @@ function SitePage() {
   );
 }
 
+function DashboardShell({ authStatus }) {
+  if (authStatus === "checking") {
+    return (
+      <div className="app-loading" role="status">
+        Loading your account…
+      </div>
+    );
+  }
+
+  return (
+    <ProtectedRoute>
+      <DashboardLayout />
+    </ProtectedRoute>
+  );
+}
+
 function App() {
-  const [user, setUser] = useState(null);
-  // "checking" while a stored token is verified with the backend, then "ready".
   const [authStatus, setAuthStatus] = useState(() =>
     getToken() ? "checking" : "ready",
   );
-  const navigate = useNavigate();
 
-  // After a refresh, use the stored token to get the user again.
   useEffect(() => {
-    if (authStatus !== "checking") return undefined;
+    if (!getToken()) return undefined;
 
     let cancelled = false;
-
     getCurrentUser()
       .then((currentUser) => {
-        if (!cancelled) setUser(currentUser);
+        if (!cancelled) setSessionUser(currentUser);
       })
       .catch((error) => {
-        // 401/403: the token expired or is not valid. Other errors (for example,
-        // the backend is down) keep the token, so the next refresh can try again.
-        if (error instanceof ApiError && [401, 403].includes(error.status)) {
-          clearToken();
+        if (
+          !cancelled &&
+          error instanceof ApiError &&
+          [401, 403].includes(error.status)
+        ) {
+          clearSession();
         }
       })
       .finally(() => {
@@ -53,45 +83,148 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [authStatus]);
-
-  const handleLogout = () => {
-    clearToken();
-    setUser(null);
-    navigate("/login");
-  };
-
-  const authPage = <AuthPage onLogin={setUser} />;
+  }, []);
 
   return (
     <Routes>
       <Route path="/" element={<SitePage />} />
-        <Route path="/learn-more" element={
-      <div className="site-page">
-        <Header />
-        <LearnMore />
-       
-        
-      </div>
-    }
-  />
-      <Route path="/login" element={authPage} />
-      <Route path="/register" element={authPage} />
-      <Route path="/forgot-password" element={authPage} />
       <Route
-        path="/dashboard"
+        path="/learn-more"
         element={
-          authStatus === "checking" ? (
-            <div className="app-loading" role="status">
-              Loading your account…
-            </div>
-          ) : user ? (
-            <DashboardLayout user={user} onLogout={handleLogout} onUserChange={setUser} />
-          ) : (
-            <Navigate to="/login" replace />
-          )
+          <div className="site-page">
+            <Header />
+            <LearnMore />
+          </div>
         }
       />
+      <Route path="/login" element={<AuthPage />} />
+      <Route path="/register" element={<AuthPage />} />
+      <Route path="/forgot-password" element={<AuthPage />} />
+      <Route path="/unauthorized" element={<Unauthorized />} />
+
+      <Route element={<DashboardShell authStatus={authStatus} />}>
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute allowedRoles={["customer", "manager", "technician"]}>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/book"
+          element={
+            <ProtectedRoute allowedRoles={["customer", "manager"]}>
+              <Book />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/bookings"
+          element={
+            <ProtectedRoute allowedRoles={["customer", "manager"]}>
+              <Bookings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/job-board"
+          element={
+            <ProtectedRoute allowedRoles={["manager"]}>
+              <JobBoard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/customers"
+          element={
+            <ProtectedRoute allowedRoles={["manager"]}>
+              <Customers />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/technicians"
+          element={
+            <ProtectedRoute allowedRoles={["manager"]}>
+              <Technicians />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/vehicles"
+          element={
+            <ProtectedRoute allowedRoles={["customer", "manager"]}>
+              <Vehicles />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/history"
+          element={
+            <ProtectedRoute allowedRoles={["customer", "manager"]}>
+              <History />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/services"
+          element={
+            <ProtectedRoute allowedRoles={["customer", "manager"]}>
+              <Services />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/invoices"
+          element={
+            <ProtectedRoute allowedRoles={["customer"]}>
+              <Invoices />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/support"
+          element={
+            <ProtectedRoute allowedRoles={["customer"]}>
+              <Support />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute allowedRoles={["customer", "manager", "technician"]}>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/parts"
+          element={
+            <ProtectedRoute allowedRoles={["technician"]}>
+              <PartsRequests />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/job-history"
+          element={
+            <ProtectedRoute allowedRoles={["technician"]}>
+              <JobHistory />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/jobs/:bookingId"
+          element={
+            <ProtectedRoute allowedRoles={["technician"]}>
+              <TechnicianJobDetails />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

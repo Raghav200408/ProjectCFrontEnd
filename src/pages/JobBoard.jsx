@@ -3,6 +3,7 @@ import { FaColumns, FaCarSide, FaSyncAlt, FaPlus } from "react-icons/fa";
 import CreateWorkshopJobModal from "../components/CreateWorkshopJobModal.jsx";
 import WorkshopJobDetailsModal from "../components/WorkshopJobDetailsModal.jsx";
 import { getJobBoard, getStageJobs } from "../services/workshopJobService.js";
+import { useSessionUser } from "../services/session.js";
 import "../styles/JobBoard.css";
 
 const STAGES = [
@@ -14,7 +15,8 @@ const STAGES = [
   { id: "ready_for_pickup", label: "Ready for Pickup", description: "Vehicles awaiting customer collection" },
 ];
 
-function JobBoard({ user }) {
+function JobBoard() {
+  const user = useSessionUser();
   const [columns, setColumns] = useState({});
   const [activeStage, setActiveStage] = useState("assigned");
   const [loading, setLoading] = useState(true);

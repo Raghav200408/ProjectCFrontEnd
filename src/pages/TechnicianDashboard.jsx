@@ -8,10 +8,12 @@ import {
   FaPlayCircle,
   FaPlus,
 } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 import {
   getTechnicianDashboardAssignments,
   updateTechnicianAssignmentStatus,
 } from "../services/technicianService.js";
+import { useSessionUser } from "../services/session.js";
 import "../styles/TechnicianDashboard.css";
 
 function statusLabel(status = "") {
@@ -44,7 +46,9 @@ function isOverdue(job, now = new Date()) {
   return now >= due;
 }
 
-export default function TechnicianDashboard({ user, onOpenJob }) {
+export default function TechnicianDashboard() {
+  const user = useSessionUser();
+  const navigate = useNavigate();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -129,7 +133,7 @@ export default function TechnicianDashboard({ user, onOpenJob }) {
           job,
           "in_progress",
         );
-        onOpenJob({ ...job, assignmentStatus: updated.status });
+        navigate(`/jobs/${job.bookingId}`);
       } catch (failure) {
         setActionError(failure.message || "Could not start this job.");
       } finally {
@@ -137,7 +141,7 @@ export default function TechnicianDashboard({ user, onOpenJob }) {
       }
       return;
     }
-    onOpenJob(job);
+    navigate(`/jobs/${job.bookingId}`);
   };
 
   return (

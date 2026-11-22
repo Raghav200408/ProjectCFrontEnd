@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   FaArrowRight,
   FaCalendarCheck,
@@ -9,6 +10,7 @@ import {
   FaTools,
 } from "react-icons/fa";
 import "../styles/ManagerDashboard.css";
+import { useSessionUser } from "../services/session.js";
 
 const today = new Date();
 const TODAY = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
@@ -105,7 +107,9 @@ const SCHEDULE = [
   },
 ];
 
-function ManagerDashboard({ user, onSelect }) {
+function ManagerDashboard() {
+  const user = useSessionUser();
+  const navigate = useNavigate();
   const [activityDate, setActivityDate] = useState(TODAY);
 
   return (
@@ -115,7 +119,7 @@ function ManagerDashboard({ user, onSelect }) {
           <p className="manager-dashboard-eyebrow">
             <FaMapMarkerAlt /> Hyderabad Central
           </p>
-          <h1>Welcome, {user.firstName || "Manager"}</h1>
+          <h1>Welcome, {user?.firstName || "Manager"}</h1>
           <p>Here&apos;s what&apos;s happening at your workshop today.</p>
         </div>
         <div className="manager-dashboard-date">Today&apos;s overview</div>
@@ -127,7 +131,7 @@ function ManagerDashboard({ user, onSelect }) {
             type="button"
             className="manager-metric-card"
             key={metric.label}
-            onClick={() => onSelect(metric.section)}
+            onClick={() => navigate(`/${metric.section}`)}
             aria-label={`${metric.label}: ${metric.value}. Open ${metric.section === "bookings" ? "bookings" : "workshop jobs"}`}
           >
             <span
@@ -200,7 +204,7 @@ function ManagerDashboard({ user, onSelect }) {
             <button
               type="button"
               className="manager-text-link"
-              onClick={() => onSelect("job-board")}
+              onClick={() => navigate("/job-board")}
             >
               Job board <FaArrowRight />
             </button>
@@ -228,7 +232,7 @@ function ManagerDashboard({ user, onSelect }) {
           <button
             type="button"
             className="manager-add-booking"
-            onClick={() => onSelect("bookings")}
+            onClick={() => navigate("/bookings")}
           >
             <FaPlus /> View bookings
           </button>

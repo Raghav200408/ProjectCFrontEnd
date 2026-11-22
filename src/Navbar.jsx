@@ -1,7 +1,16 @@
 import { FaBars, FaSignOutAlt, FaTimes } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
+import { clearSession, useSessionUser } from "./services/session.js";
 
-function Navbar({ user, menuOpen, onMenuToggle, onLogout }) {
-  const initials = `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`;
+function Navbar({ menuOpen, onMenuToggle }) {
+  const user = useSessionUser();
+  const navigate = useNavigate();
+  const initials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`;
+
+  const handleLogout = () => {
+    clearSession();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <header className="navbar">
@@ -27,13 +36,13 @@ function Navbar({ user, menuOpen, onMenuToggle, onLogout }) {
           </span>
           <span className="navbar-user-text">
             <strong>
-              {user.firstName} {user.lastName}
+              {user?.firstName} {user?.lastName}
             </strong>
-            <small>{user.role}</small>
+            <small>{user?.role}</small>
           </span>
         </div>
 
-        <button type="button" className="navbar-logout" onClick={onLogout}>
+        <button type="button" className="navbar-logout" onClick={handleLogout}>
           <FaSignOutAlt />
           <span>Logout</span>
         </button>
