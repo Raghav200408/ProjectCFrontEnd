@@ -1,4 +1,6 @@
 const TOKEN_KEY = "authTokenCar";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD ? "https://projectcar-d07c.onrender.com" : "");
 
 export class ApiError extends Error {
   constructor(status, message, fieldErrors = {}) {
@@ -25,7 +27,7 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
   let response;
 
   try {
-    response = await fetch(path, {
+    response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
