@@ -8,39 +8,9 @@ export async function getInspectionChecklistsForAssignment(assignment) {
 
   const activeChecklists = allChecklists.filter(({ checklist }) =>
     checklist?.status?.toLowerCase() === "active");
-  const serviceId = assignment?.serviceId;
-  const catalogueId = assignment?.catalogueId
-    ?? assignment?.serviceCatalogId
-    ?? assignment?.serviceCatalogueId;
-  const serviceName = assignment?.service ?? assignment?.jobServiceType;
-  const catalogueName = assignment?.catalogue ?? assignment?.serviceCatalogName;
-  const sameId = (left, right) => left != null && right != null && String(left) === String(right);
-  const sameName = (left, right) => left && right
-    && left.trim().toLocaleLowerCase() === right.trim().toLocaleLowerCase();
-
-  // A booking uses a service from its catalogue, so include every active
-  // checklist in that catalogue instead of stopping at one service-specific
-  // checklist. This keeps the other inspection tests for the same booking visible.
-  const byCatalogue = activeChecklists.filter(({ checklist }) =>
-    sameId(checklist.serviceCatalogId, catalogueId));
-  if (byCatalogue.length) return byCatalogue;
-
-  // Fall back to the direct service association when assignment details do not
-  // include the service's catalogue ID.
-  if (serviceId != null) {
-    const byService = activeChecklists.filter(({ checklist }) => sameId(checklist.serviceId, serviceId));
-    if (byService.length) return byService;
-  }
-
-  const byName = activeChecklists.filter(({ checklist }) =>
-    sameName(checklist.serviceName, serviceName)
-      || sameName(checklist.serviceCatalogName, catalogueName));
-  if (byName.length) return byName;
-
-  if (serviceId == null && catalogueId == null && activeChecklists.length === 1) {
-    return activeChecklists;
-  }
-  return [];
+  // The current schema has no service/catalogue foreign key on checklists,
+  // so return the active checklists without pretending they can be service-filtered.
+  return activeChecklists;
 }
 
 export async function getTechnicianInspectionChecklists(assignment) {
@@ -50,40 +20,27 @@ export async function getTechnicianInspectionChecklists(assignment) {
   );
   const checklistIds = new Set(templates.map(({ checklist }) => checklist.id));
   const matchingInspections = inspections.filter((inspection) => checklistIds.has(inspection.checklistId));
-  const legacyInspections = matchingInspections.filter((inspection) => inspection.checklistItemId == null);
-  const legacyResultsByInspection = Object.fromEntries(await Promise.all(
-    legacyInspections.map(async (inspection) => [
-      inspection.id,
-      await loadAll(`/api/bookingInspectionResults?bookingInspectionId=${encodeURIComponent(inspection.id)}`),
-    ]),
-  ));
 
   return templates.map((template) => {
     const checklistInspections = matchingInspections.filter(
       (record) => record.checklistId === template.checklist.id,
     );
     const itemInspections = checklistInspections.filter((record) => record.checklistItemId != null);
-    const legacyInspection = checklistInspections.find((record) => record.checklistItemId == null) ?? null;
     const itemResults = itemInspections.map((inspection) => ({
       id: inspection.id,
-      bookingInspectionId: inspection.id,
+      bookingInspectionId: inspection.bookingInspectionId ?? inspection.id,
       checklistItemId: inspection.checklistItemId,
       result: inspection.result,
       technicianNotes: inspection.technicianNotes,
       imageBase64: inspection.imageBase64,
+      measurementValue: inspection.measurementValue,
+      measurementUnit: inspection.measurementUnit,
       inspectionStatus: inspection.status,
     }));
-    const legacyResults = legacyInspection
-      ? (legacyResultsByInspection[legacyInspection.id] ?? []).map((result) => ({
-          ...result,
-          bookingInspectionId: null,
-          inspectionStatus: legacyInspection.status,
-        }))
-      : [];
     return {
       ...template,
-      inspection: itemInspections[0] ?? legacyInspection,
-      results: [...legacyResults, ...itemResults],
+      inspection: itemInspections[0] ?? checklistInspections[0] ?? null,
+      results: itemResults,
     };
   });
 }

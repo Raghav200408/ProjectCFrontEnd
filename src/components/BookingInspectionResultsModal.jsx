@@ -98,7 +98,6 @@ function BookingInspectionResultsModal({ booking, onClose }) {
               <thead>
                 <tr>
                   <th scope="col">Checklist</th>
-                  <th scope="col">Area</th>
                   <th scope="col">Item</th>
                   <th scope="col">Result</th>
                   <th scope="col">Technician Notes</th>
@@ -113,7 +112,6 @@ function BookingInspectionResultsModal({ booking, onClose }) {
                   return (
                     <tr key={`${row.technicianProfileId ?? "tech"}:${row.bookingInspectionId ?? "saved"}:${row.id}`}>
                       <td>{row.checklistName || "Inspection Checklist"}</td>
-                      <td>{row.area || "—"}</td>
                       <td>{row.checkName || `Checklist item #${row.checklistItemId ?? "—"}`}</td>
                       <td><span className={`booking-result-status booking-result-status--${String(row.result ?? "not_checked").toLowerCase()}`}>{label}</span></td>
                       <td className="booking-result-notes">{row.technicianNotes || "—"}</td>

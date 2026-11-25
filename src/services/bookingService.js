@@ -145,23 +145,9 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
     completedTechnicians.has(String(inspection.technicianProfileId)));
   const itemDetails = new Map((Array.isArray(checklistTemplates) ? checklistTemplates : [])
     .flatMap(({ checklist, items = [] }) => items.map((item) => [item.id, {
-      area: item.area,
       checkName: item.checkName,
       checklistName: checklist?.name,
     }])));
-  const legacyInspections = relevantInspections.filter((inspection) => inspection.checklistItemId == null);
-  const legacyResults = await Promise.all(legacyInspections.map(async (inspection) => {
-    const results = await loadBookingOptions(
-      `/api/bookingInspectionResults?bookingInspectionId=${encodeURIComponent(inspection.id)}`,
-    );
-    return results.map((result) => ({
-      ...result,
-      checklistName: inspection.checklistName,
-      technicianProfileId: inspection.technicianProfileId,
-      technicianEmployeeCode: inspection.technicianEmployeeCode,
-      imageBase64: inspection.imageBase64,
-    }));
-  }));
   const itemResults = relevantInspections
     .filter((inspection) => inspection.checklistItemId != null)
     .map((inspection) => ({
@@ -174,11 +160,12 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
       imageBase64: inspection.imageBase64,
       technicianProfileId: inspection.technicianProfileId,
       technicianEmployeeCode: inspection.technicianEmployeeCode,
+      measurementValue: inspection.measurementValue,
+      measurementUnit: inspection.measurementUnit,
     }));
 
-  return [...legacyResults.flat(), ...itemResults]
+  return itemResults
     .filter((row) => ["good", "attention_required", "critical"].includes(row.result))
     .sort((left, right) => (left.checklistName ?? "").localeCompare(right.checklistName ?? "")
-      || (left.area ?? "").localeCompare(right.area ?? "")
       || (left.checkName ?? "").localeCompare(right.checkName ?? ""));
 }
