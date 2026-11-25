@@ -142,8 +142,7 @@ export default function TechnicianJobDetails() {
           if (!result || !Object.hasOwn(statusLabels, result.result)) return [];
           return [{
             key: `${entry.checklist.id}:${item.id}`,
-            area: item.area || entry.checklist.name || "Inspection",
-            name: item.checkName || item.description || "Checklist item",
+                        name: item.checkName || item.description || "Checklist item",
             status: statusLabels[result.result] || formatStatus(result.result),
             notes: result.technicianNotes,
           }];
@@ -438,7 +437,6 @@ export default function TechnicianJobDetails() {
                         <li key={item.key}>
                           <div>
                             <strong>{item.name}</strong>
-                            <small>{item.area}</small>
                             {item.notes && <p>{item.notes}</p>}
                           </div>
                           <span className={`tjd-review-status ${item.status.toLowerCase().replaceAll(" ", "-")}`}>

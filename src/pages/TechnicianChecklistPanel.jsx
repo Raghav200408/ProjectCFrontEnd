@@ -44,7 +44,6 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
   const uploadTargetKeyRef = useRef(null);
   const videoRef = useRef(null);
   const [checklists, setChecklists] = useState([]);
-  const [activeArea, setActiveArea] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -145,20 +144,10 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
     }).sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0)),
     [checklists],
   );
-  const areas = useMemo(
-    () => [...new Set(items.map((item) => item.area).filter(Boolean))],
-    [items],
-  );
-  const shownItems = activeArea
-    ? items.filter((item) => item.area === activeArea)
-    : items;
+  const shownItems = items;
   const checklistTitle = details?.jobServiceType
     || [...new Set(checklists.map(({ checklist }) => checklist?.name).filter(Boolean))].join(" · ")
     || "Inspection Checklist";
-
-  useEffect(() => {
-    if (activeArea && !areas.includes(activeArea)) setActiveArea("");
-  }, [activeArea, areas]);
 
   const updateStatus = (key, value) => {
     setStatuses((current) => ({ ...current, [key]: value }));
@@ -279,35 +268,10 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
         <div role="status">No inspection checklist items were found for this booking.</div>
       ) : (
         <section className="td-card">
-          <div className="td-tabs" role="tablist" aria-label="Checklist areas">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeArea === ""}
-              className={activeArea === "" ? "active" : ""}
-              onClick={() => setActiveArea("")}
-            >
-              All Tests
-            </button>
-            {areas.map((area) => (
-              <button
-                key={area}
-                type="button"
-                role="tab"
-                aria-selected={activeArea === area}
-                className={activeArea === area ? "active" : ""}
-                onClick={() => setActiveArea(area)}
-              >
-                {area}
-              </button>
-            ))}
-          </div>
-
           <div className="td-table-wrap">
             <table>
               <thead>
                 <tr>
-                  {!activeArea && <th>Area</th>}
                   <th>Item</th>
                   <th>Status</th>
                   <th>Notes</th>
@@ -320,7 +284,6 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
                   const currentStatus = statuses[key] ?? "";
                   return (
                     <tr key={key}>
-                      {!activeArea && <td>{item.area || "—"}</td>}
                       <td className="td-item">{item.checkName}</td>
                       <td>
                         <select
