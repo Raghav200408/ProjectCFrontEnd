@@ -14,10 +14,32 @@ export default function ManagerBook() {
   const portal = usePortalData();
   const [vehicleModal, setVehicleModal] = useState(false);
   const customerId = user?.id ?? user?.userId;
-  return <PortalPageState {...portal}><div className="customer-portal">
-    <ManagerBookForm user={user} data={portal.data} refresh={portal.refresh} setVehicleModal={setVehicleModal} />
-    {vehicleModal && <AddVehicleModal customer={{ id: customerId, firstName: user.firstName, lastName: user.lastName }} onClose={() => setVehicleModal(false)} onCreated={() => { setVehicleModal(false); portal.refresh(); }} />}
-  </div></PortalPageState>;
+  return (
+    <PortalPageState {...portal}>
+      <div className="customer-portal">
+        <ManagerBookForm
+          user={user}
+          data={portal.data}
+          refresh={portal.refresh}
+          setVehicleModal={setVehicleModal}
+        />
+        {vehicleModal && (
+          <AddVehicleModal
+            customer={{
+              id: customerId,
+              firstName: user.firstName,
+              lastName: user.lastName,
+            }}
+            onClose={() => setVehicleModal(false)}
+            onCreated={() => {
+              setVehicleModal(false);
+              portal.refresh();
+            }}
+          />
+        )}
+      </div>
+    </PortalPageState>
+  );
 }
 
 function ManagerBookForm({ user, data, refresh, setVehicleModal }) {

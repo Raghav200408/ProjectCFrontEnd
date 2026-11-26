@@ -96,11 +96,15 @@ export default function TechnicianJobDetails() {
         (item) => String(item.bookingId) === String(bookingId),
       );
       if (!currentAssignment) {
-        throw new Error("This booking is not assigned to your technician account.");
+        throw new Error(
+          "This booking is not assigned to your technician account.",
+        );
       }
       setAssignment(currentAssignment);
       setAssignmentStatus(
-        currentAssignment.assignmentStatus || currentAssignment.status || "assigned",
+        currentAssignment.assignmentStatus ||
+          currentAssignment.status ||
+          "assigned",
       );
       setDetails(
         await getBookingJobDetails(bookingId, currentAssignment.assignmentId),
@@ -135,23 +139,31 @@ export default function TechnicianJobDetails() {
       };
       const reviewItems = savedChecklists.flatMap((entry) => {
         const resultByItem = new Map(
-          (entry.results ?? []).map((result) => [result.checklistItemId, result]),
+          (entry.results ?? []).map((result) => [
+            result.checklistItemId,
+            result,
+          ]),
         );
         return (entry.items ?? []).flatMap((item) => {
           const result = resultByItem.get(item.id);
           if (!result || !Object.hasOwn(statusLabels, result.result)) return [];
-          return [{
-            key: `${entry.checklist.id}:${item.id}`,
-            area: item.area || entry.checklist.name || "Inspection",
-            name: item.checkName || item.description || "Checklist item",
-            status: statusLabels[result.result] || formatStatus(result.result),
-            notes: result.technicianNotes,
-          }];
+          return [
+            {
+              key: `${entry.checklist.id}:${item.id}`,
+              area: item.area || entry.checklist.name || "Inspection",
+              name: item.checkName || item.description || "Checklist item",
+              status:
+                statusLabels[result.result] || formatStatus(result.result),
+              notes: result.technicianNotes,
+            },
+          ];
         });
       });
       setCompletionReviewItems(reviewItems);
     } catch (failure) {
-      setActionError(failure.message || "Could not load saved checklist results.");
+      setActionError(
+        failure.message || "Could not load saved checklist results.",
+      );
     } finally {
       setLoadingCompletionReview(false);
     }
@@ -162,11 +174,20 @@ export default function TechnicianJobDetails() {
     setCompleting(true);
     setActionError("");
     try {
-      const updated = await updateTechnicianAssignmentStatus(assignment, "completed");
+      const updated = await updateTechnicianAssignmentStatus(
+        assignment,
+        "completed",
+      );
       setAssignmentStatus(updated.status);
-      setAssignment((current) => current
-        ? { ...current, status: updated.status, assignmentStatus: updated.status }
-        : current);
+      setAssignment((current) =>
+        current
+          ? {
+              ...current,
+              status: updated.status,
+              assignmentStatus: updated.status,
+            }
+          : current,
+      );
       setCompletionReviewItems(null);
     } catch (failure) {
       setActionError(failure.message || "Could not complete this job.");
@@ -187,7 +208,11 @@ export default function TechnicianJobDetails() {
       className="technician-job-details"
       aria-labelledby="job-details-heading"
     >
-      <button type="button" className="tjd-back" onClick={() => navigate("/dashboard")}>
+      <button
+        type="button"
+        className="tjd-back"
+        onClick={() => navigate("/dashboard")}
+      >
         <FaArrowLeft /> Back to Jobs
       </button>
 
@@ -248,10 +273,10 @@ export default function TechnicianJobDetails() {
                   {loadingCompletionReview
                     ? "Loading checklist…"
                     : completing
-                    ? "Completing…"
-                    : assignmentStatus === "completed"
-                      ? "Job Completed"
-                      : "Complete Job"}
+                      ? "Completing…"
+                      : assignmentStatus === "completed"
+                        ? "Job Completed"
+                        : "Complete Job"}
                 </button>
               </div>
             </header>
@@ -268,6 +293,16 @@ export default function TechnicianJobDetails() {
               </button>
               <button
                 type="button"
+                className={activeTab === "vehicle-report" ? "active" : ""}
+                onClick={() => {
+                  setVehicleReportOpened(true);
+                  setActiveTab("vehicle-report");
+                }}
+              >
+                Vehicle Details
+              </button>
+              <button
+                type="button"
                 className={activeTab === "inspection" ? "active" : ""}
                 onClick={() => {
                   setChecklistOpened(true);
@@ -275,16 +310,6 @@ export default function TechnicianJobDetails() {
                 }}
               >
                 Inspection Checklist
-              </button>
-              <button
-                type="button"
-                className={activeTab === "vehicle-report" ? "active" : ""}
-                onClick={() => {
-                  setVehicleReportOpened(true);
-                  setActiveTab("vehicle-report");
-                }}
-              >
-                Vehicle Report
               </button>
               <button type="button">Repair Tasks</button>
               <button type="button">Parts</button>
@@ -441,7 +466,9 @@ export default function TechnicianJobDetails() {
                             <small>{item.area}</small>
                             {item.notes && <p>{item.notes}</p>}
                           </div>
-                          <span className={`tjd-review-status ${item.status.toLowerCase().replaceAll(" ", "-")}`}>
+                          <span
+                            className={`tjd-review-status ${item.status.toLowerCase().replaceAll(" ", "-")}`}
+                          >
                             {item.status}
                           </span>
                         </li>
