@@ -129,10 +129,7 @@ export default function TechnicianDashboard() {
       setStartingId(job.assignmentId);
       setActionError("");
       try {
-        await updateTechnicianBookingStatus(
-          job,
-          "in_progress",
-        );
+        await updateTechnicianBookingStatus(job, "in_progress");
         navigate(`/jobs/${job.bookingId}`);
       } catch (failure) {
         setActionError(failure.message || "Could not start this job.");
@@ -249,11 +246,16 @@ export default function TechnicianDashboard() {
                       <div className="technician-job-notes">
                         <div>
                           <strong>Client notes</strong>
-                          <span>{job.customerNotes?.trim() || "No client notes provided."}</span>
+                          <span>
+                            {job.customerNotes?.trim() ||
+                              "No client notes provided."}
+                          </span>
                         </div>
                         <div>
                           <strong>Manager notes</strong>
-                          <span>{job.managerNotes?.trim() || "No manager notes."}</span>
+                          <span>
+                            {job.managerNotes?.trim() || "No manager notes."}
+                          </span>
                         </div>
                       </div>
                     </td>
