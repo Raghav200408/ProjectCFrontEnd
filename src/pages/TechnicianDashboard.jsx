@@ -11,7 +11,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import {
   getTechnicianDashboardAssignments,
-  updateTechnicianAssignmentStatus,
+  updateTechnicianBookingStatus,
 } from "../services/technicianService.js";
 import { useSessionUser } from "../services/session.js";
 import "../styles/TechnicianDashboard.css";
@@ -27,7 +27,7 @@ function statusLabel(status = "") {
 function statusTone(status = "") {
   if (status === "in_progress") return "progress";
   if (status === "completed") return "scheduled";
-  if (["assigned", "accepted"].includes(status)) return "pending";
+  if (["assigned", "accepted", "paused"].includes(status)) return "pending";
   return "scheduled";
 }
 
@@ -129,7 +129,7 @@ export default function TechnicianDashboard() {
       setStartingId(job.assignmentId);
       setActionError("");
       try {
-        const updated = await updateTechnicianAssignmentStatus(
+        await updateTechnicianBookingStatus(
           job,
           "in_progress",
         );
@@ -225,6 +225,7 @@ export default function TechnicianDashboard() {
                   <th>Time</th>
                   <th>Vehicle</th>
                   <th>Service</th>
+                  <th>Job Notes</th>
                   <th>Status</th>
                   <th aria-label="More options" />
                   <th>Actions</th>
@@ -244,6 +245,18 @@ export default function TechnicianDashboard() {
                       </div>
                     </td>
                     <td>{job.service}</td>
+                    <td className="technician-notes-cell">
+                      <div className="technician-job-notes">
+                        <div>
+                          <strong>Client notes</strong>
+                          <span>{job.customerNotes?.trim() || "No client notes provided."}</span>
+                        </div>
+                        <div>
+                          <strong>Manager notes</strong>
+                          <span>{job.managerNotes?.trim() || "No manager notes."}</span>
+                        </div>
+                      </div>
+                    </td>
                     <td>
                       <span
                         className={`technician-status ${statusTone(job.assignmentStatus)}`}

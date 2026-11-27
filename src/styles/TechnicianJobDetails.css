@@ -7,3 +7,4 @@
 .tjd-review-dialog{display:flex;flex-direction:column;overflow:hidden}.tjd-review-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 3px 0 0}.tjd-review-actions{position:sticky;bottom:0;flex:none;padding:12px 0 0;margin-top:12px;background:#fff}
 
 .tjd-report-actions .tjd-complete{min-height:46px;padding:0 20px;border-radius:9px;font-size:13px}
+.tjd-review-status.urgent-upgrade{background:#ffe5e7;color:#b51f2b}.tjd-review-status.suggest-upgrade{background:#fff2d8;color:#a46100}.tjd-review-status.client-concern{background:#dbeafe;color:#245eaa}.tjd-review-status.not-applicable{background:#eef2f6;color:#61728a}

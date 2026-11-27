@@ -1,4 +1,8 @@
 import { apiRequest } from "./apiClient.js";
+import {
+  getInspectionDefinition,
+  getInspectionTypes,
+} from "./inspectionChecklistService.js";
 
 export function rescheduleBooking(id, body) {
   return apiRequest(`/api/bookings/${id}/reschedule`, { method: "PUT", body });
@@ -119,7 +123,8 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
       completedTechnicianProfileIds: assignments[index] === null
         ? []
         : [...new Set(assignments[index]
-            .filter((assignment) => assignment.status === "completed")
+            .filter((assignment) => assignment.status === "completed"
+              || ["completed", "waiting_for_parts"].includes(booking.status))
             .map((assignment) => assignment.technicianProfileId))],
       technicians: assignments[index] === null ? null : [...new Map(assignments[index].map((assignment) => {
         const technician = details[`/api/users/${assignment.technicianUserId}`];
@@ -137,17 +142,41 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
 
 export async function getBookingInspectionResults(bookingId, technicianProfileIds = []) {
   const completedTechnicians = new Set(technicianProfileIds.map(String));
-  const [inspections, checklistTemplates] = await Promise.all([
+  const [inspections, inspectionTypes] = await Promise.all([
     loadBookingOptions(`/api/bookingInspections?bookingId=${encodeURIComponent(bookingId)}`),
-    apiRequest("/api/inspectionChecklists/checklist"),
+    getInspectionTypes(),
   ]);
   const relevantInspections = inspections.filter((inspection) =>
     completedTechnicians.has(String(inspection.technicianProfileId)));
-  const itemDetails = new Map((Array.isArray(checklistTemplates) ? checklistTemplates : [])
-    .flatMap(({ checklist, items = [] }) => items.map((item) => [item.id, {
-      checkName: item.checkName,
-      checklistName: checklist?.name,
-    }])));
+  const definitions = await Promise.all(
+    inspectionTypes.map((inspection) => getInspectionDefinition(inspection.id)),
+  );
+  const itemDetails = new Map();
+  definitions.forEach((definition) => {
+    Object.entries(definition).forEach(([checklistName, items]) => {
+      Object.entries(items ?? {}).forEach(([checkName, item]) => {
+        itemDetails.set(item.checklistItemId, {
+          area: checklistName,
+          checkName,
+          checklistName,
+        });
+      });
+    });
+  });
+  const legacyInspections = relevantInspections.filter((inspection) => inspection.checklistItemId == null);
+  const legacyResults = await Promise.all(legacyInspections.map(async (inspection) => {
+    const results = await loadBookingOptions(
+      `/api/bookingInspectionResults?bookingInspectionId=${encodeURIComponent(inspection.id)}`,
+    );
+    return results.map((result) => ({
+      ...result,
+      checklistName: inspection.checklistName,
+      technicianProfileId: inspection.technicianProfileId,
+      technicianEmployeeCode: inspection.technicianEmployeeCode,
+      imageBase64: inspection.imageBase64,
+      measurements: inspection.measurements ?? [],
+    }));
+  }));
   const itemResults = relevantInspections
     .filter((inspection) => inspection.checklistItemId != null)
     .map((inspection) => ({
@@ -158,14 +187,23 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
       result: inspection.result,
       technicianNotes: inspection.technicianNotes,
       imageBase64: inspection.imageBase64,
+      measurements: inspection.measurements ?? [],
       technicianProfileId: inspection.technicianProfileId,
       technicianEmployeeCode: inspection.technicianEmployeeCode,
       measurementValue: inspection.measurementValue,
       measurementUnit: inspection.measurementUnit,
     }));
 
-  return itemResults
-    .filter((row) => ["good", "attention_required", "critical"].includes(row.result))
+  return [...legacyResults.flat(), ...itemResults]
+    .filter((row) => [
+      "good",
+      "attention_required",
+      "critical",
+      "suggest_upgrade",
+      "urgent_upgrade",
+      "client_concern",
+      "not_applicable",
+    ].includes(row.result))
     .sort((left, right) => (left.checklistName ?? "").localeCompare(right.checklistName ?? "")
       || (left.checkName ?? "").localeCompare(right.checkName ?? ""));
 }

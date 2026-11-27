@@ -20,8 +20,11 @@ const TABS = [
   { label: "Cancelled", status: "cancelled" },
 ];
 
-const statusLabel = (status) =>
-  status === "requested" ? "Pending" : status?.replaceAll("_", " ");
+const statusLabel = (status) => status === "requested"
+  ? "Pending"
+  : status === "waiting_for_parts"
+    ? "Waiting for Parts"
+    : status?.replaceAll("_", " ");
 
 function CustomerBookings() {
   const user = useSessionUser();

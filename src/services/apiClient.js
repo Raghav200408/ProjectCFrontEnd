@@ -38,14 +38,21 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
   }
 
   const text = await response.text();
-  const data = text ? JSON.parse(text) : null;
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
+  }
 
   if (!response.ok) {
     // The backend sends { message, errors: { field: text } }.
     throw new ApiError(
       response.status,
-      data?.message ?? "Request failed.",
-      data?.errors ?? {},
+      typeof data === "string" ? data : data?.message ?? "Request failed.",
+      typeof data === "string" ? {} : data?.errors ?? {},
     );
   }
 
