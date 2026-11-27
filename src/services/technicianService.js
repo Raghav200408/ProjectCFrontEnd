@@ -79,7 +79,7 @@ export function updateTechnicianAssignmentStatus(assignment, status) {
     );
   }
 
-  return apiRequest(` }`, {
+  return apiRequest(`/api/bookingAssignments/${assignment.assignmentId}`, {
     method: "PUT",
     body: {
       bookingId: assignment.bookingId,
@@ -91,6 +91,9 @@ export function updateTechnicianAssignmentStatus(assignment, status) {
   });
 }
 
+export function updateTechnicianBookingStatus(assignment, status) {
+  return updateTechnicianAssignmentStatus(assignment, status);
+}
 export function saveTechnician(id, fields) {
   const body = {
     firstName: fields.firstName.trim(),
