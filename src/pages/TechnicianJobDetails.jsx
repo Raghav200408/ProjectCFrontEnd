@@ -462,7 +462,6 @@ export default function TechnicianJobDetails() {
                         <li key={item.key}>
                           <div>
                             <strong>{item.name}</strong>
-                            <small>{item.area}</small>
                             {item.notes && <p>{item.notes}</p>}
                           </div>
                           <span

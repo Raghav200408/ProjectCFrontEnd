@@ -190,6 +190,8 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
       measurements: inspection.measurements ?? [],
       technicianProfileId: inspection.technicianProfileId,
       technicianEmployeeCode: inspection.technicianEmployeeCode,
+      measurementValue: inspection.measurementValue,
+      measurementUnit: inspection.measurementUnit,
     }));
 
   return [...legacyResults.flat(), ...itemResults]
@@ -203,6 +205,5 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
       "not_applicable",
     ].includes(row.result))
     .sort((left, right) => (left.checklistName ?? "").localeCompare(right.checklistName ?? "")
-      || (left.area ?? "").localeCompare(right.area ?? "")
       || (left.checkName ?? "").localeCompare(right.checkName ?? ""));
 }
