@@ -103,6 +103,111 @@
   border-color: var(--ink);
 }
 
+.td-autosave-note {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.td-inspection-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.td-inspection-picker button {
+  min-width: 190px;
+  max-width: 320px;
+  min-height: 72px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.td-inspection-picker button.active {
+  border-color: var(--red);
+  background: var(--tab-on);
+  color: var(--red);
+}
+
+.td-checklist-picker {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.td-checklist-picker button {
+  flex: none;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.td-checklist-picker button.active {
+  border-bottom-color: var(--red);
+  color: var(--red);
+  font-weight: 600;
+}
+
+.td-checklist-content {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.td-checklist-content h2 {
+  margin: 0;
+  padding: 16px 18px;
+  font-size: 17px;
+}
+
+.td-checklist-content .td-table-wrap table {
+  min-width: 760px;
+}
+
+.td-measurements {
+  display: grid;
+  gap: 10px;
+  min-width: 220px;
+}
+
+.td-measurement {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) 90px;
+  gap: 8px;
+}
+
+.td-measurement label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.td-measurement input {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
 /* card: tabs left, table right */
 .td-card {
   display: flex;
@@ -188,34 +293,29 @@
   background: #dcfce7;
   color: #16a34a;
 }
-.td-status-select.attention {
-  background: #fef3c7;
-  color: #d97706;
-}
 .td-status-select.fail {
   background: #fee2e2;
   color: #dc2626;
 }
-.td-status-select:not(.pass, .attention, .fail) {
+.td-status-select.suggest-upgrade {
+  background: #fef3c7;
+  color: #b77900;
+}
+.td-status-select.urgent-upgrade {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.td-status-select.client-concern {
+  background: #dbeafe;
+  color: #2563eb;
+}
+.td-status-select.not-applicable {
+  background: #e5e7eb;
+  color: #4b5563;
+}
+.td-status-select:not(.pass, .fail, .suggest-upgrade, .urgent-upgrade, .client-concern, .not-applicable) {
   background: var(--card);
   color: var(--muted);
-}
-
-.td-note {
-  width: 100%;
-  min-width: 140px;
-  padding: 7px 9px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  outline: none;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-}
-.td-note:focus {
-  border-color: var(--line);
-  background: var(--card);
 }
 
 /* photo */
@@ -323,6 +423,9 @@
   }
   .td-tabs button.active {
     border-bottom-color: var(--red);
+  }
+  .td-autosave-note {
+    white-space: normal;
   }
 }
 

@@ -79,10 +79,14 @@ export function updateTechnicianAssignmentStatus(assignment, status) {
     );
   }
 
-  return apiRequest(`/api/bookings/${assignment.assignmentId}/status`, {
+  return apiRequest(` }`, {
     method: "PUT",
     body: {
+      bookingId: assignment.bookingId,
+      technicianProfileId: assignment.technicianProfileId,
+      assignedByManagerId: assignment.assignedByManagerId,
       status,
+      notes: assignment.notes ?? null,
     },
   });
 }

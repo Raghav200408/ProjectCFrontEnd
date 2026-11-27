@@ -16,12 +16,16 @@ const TABS = [
   { label: "All", status: "" },
   { label: "Pending", status: "requested" },
   { label: "Confirmed", status: "confirmed" },
+  { label: "Waiting for Parts", status: "waiting_for_parts" },
   { label: "Rescheduled", status: "rescheduled" },
   { label: "Cancelled", status: "cancelled" },
 ];
 
-const statusLabel = (status) =>
-  status === "requested" ? "Pending" : status?.replaceAll("_", " ");
+const statusLabel = (status) => status === "requested"
+  ? "Pending"
+  : status === "waiting_for_parts"
+    ? "Waiting for Parts"
+    : status?.replaceAll("_", " ");
 
 function ManagerBookings() {
   const user = useSessionUser();
@@ -105,7 +109,17 @@ function ManagerBookings() {
       {detailsBookingId !== null && <BookingDetailsModal bookingId={detailsBookingId} onClose={() => setDetailsBookingId(null)} />}
       {resultBooking && (
         <Suspense fallback={<p role="status">Opening inspection results…</p>}>
-          <BookingInspectionResultsModal booking={resultBooking} onClose={() => setResultBooking(null)} />
+          <BookingInspectionResultsModal
+            booking={resultBooking}
+            canAddParts
+            onPartsAdded={() => {
+              setStatus("waiting_for_parts");
+              setPage(0);
+              setLoading(true);
+              setRetry((value) => value + 1);
+            }}
+            onClose={() => setResultBooking(null)}
+          />
         </Suspense>
       )}
       {!isCustomer && assigningBooking && <AssignTechnicianModal booking={assigningBooking}

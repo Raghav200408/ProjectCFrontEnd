@@ -1,144 +1,160 @@
 import { apiRequest } from "./apiClient.js";
 
-export async function getInspectionChecklistsForAssignment(assignment) {
-  const allChecklists = await apiRequest("/api/inspectionChecklists/checklist");
-  if (!Array.isArray(allChecklists)) {
-    throw new Error("The inspection checklist API returned an unexpected response.");
-  }
-
-  const activeChecklists = allChecklists.filter(({ checklist }) =>
-    checklist?.status?.toLowerCase() === "active");
-  const serviceId = assignment?.serviceId;
-  const catalogueId = assignment?.catalogueId
-    ?? assignment?.serviceCatalogId
-    ?? assignment?.serviceCatalogueId;
-  const serviceName = assignment?.service ?? assignment?.jobServiceType;
-  const catalogueName = assignment?.catalogue ?? assignment?.serviceCatalogName;
-  const sameId = (left, right) => left != null && right != null && String(left) === String(right);
-  const sameName = (left, right) => left && right
-    && left.trim().toLocaleLowerCase() === right.trim().toLocaleLowerCase();
-
-  // A booking uses a service from its catalogue, so include every active
-  // checklist in that catalogue instead of stopping at one service-specific
-  // checklist. This keeps the other inspection tests for the same booking visible.
-  const byCatalogue = activeChecklists.filter(({ checklist }) =>
-    sameId(checklist.serviceCatalogId, catalogueId));
-  if (byCatalogue.length) return byCatalogue;
-
-  // Fall back to the direct service association when assignment details do not
-  // include the service's catalogue ID.
-  if (serviceId != null) {
-    const byService = activeChecklists.filter(({ checklist }) => sameId(checklist.serviceId, serviceId));
-    if (byService.length) return byService;
-  }
-
-  const byName = activeChecklists.filter(({ checklist }) =>
-    sameName(checklist.serviceName, serviceName)
-      || sameName(checklist.serviceCatalogName, catalogueName));
-  if (byName.length) return byName;
-
-  if (serviceId == null && catalogueId == null && activeChecklists.length === 1) {
-    return activeChecklists;
-  }
-  return [];
-}
-
-export async function getTechnicianInspectionChecklists(assignment) {
-  const templates = await getInspectionChecklistsForAssignment(assignment);
-  const inspections = await loadAll(
-    `/api/bookingInspections?bookingId=${encodeURIComponent(assignment.bookingId)}&technicianProfileId=${encodeURIComponent(assignment.technicianProfileId)}`,
-  );
-  const checklistIds = new Set(templates.map(({ checklist }) => checklist.id));
-  const matchingInspections = inspections.filter((inspection) => checklistIds.has(inspection.checklistId));
-  const legacyInspections = matchingInspections.filter((inspection) => inspection.checklistItemId == null);
-  const legacyResultsByInspection = Object.fromEntries(await Promise.all(
-    legacyInspections.map(async (inspection) => [
-      inspection.id,
-      await loadAll(`/api/bookingInspectionResults?bookingInspectionId=${encodeURIComponent(inspection.id)}`),
-    ]),
-  ));
-
-  return templates.map((template) => {
-    const checklistInspections = matchingInspections.filter(
-      (record) => record.checklistId === template.checklist.id,
-    );
-    const itemInspections = checklistInspections.filter((record) => record.checklistItemId != null);
-    const legacyInspection = checklistInspections.find((record) => record.checklistItemId == null) ?? null;
-    const itemResults = itemInspections.map((inspection) => ({
-      id: inspection.id,
-      bookingInspectionId: inspection.id,
-      checklistItemId: inspection.checklistItemId,
-      result: inspection.result,
-      technicianNotes: inspection.technicianNotes,
-      imageBase64: inspection.imageBase64,
-      inspectionStatus: inspection.status,
-    }));
-    const legacyResults = legacyInspection
-      ? (legacyResultsByInspection[legacyInspection.id] ?? []).map((result) => ({
-          ...result,
-          bookingInspectionId: null,
-          inspectionStatus: legacyInspection.status,
-        }))
-      : [];
-    return {
-      ...template,
-      inspection: itemInspections[0] ?? legacyInspection,
-      results: [...legacyResults, ...itemResults],
-    };
-  });
-}
-
-const resultForStatus = {
+const STATUS_TO_RESULT = {
   Pass: "good",
-  Attention: "attention_required",
   Fail: "critical",
-  "N/A": "not_applicable",
+  "Suggest Upgrade": "suggest_upgrade",
+  "Urgent Upgrade": "urgent_upgrade",
+  "Client Concern": "client_concern",
+  "Not applicable": "not_applicable",
 };
 
-export async function saveTechnicianInspectionProgress({
+export async function getInspectionTypes() {
+  const inspections = await apiRequest("/api/inspections");
+  if (!Array.isArray(inspections)) {
+    throw new Error("The inspections API returned an unexpected response.");
+  }
+  return inspections;
+}
+
+export async function getInspectionDefinition(inspectionId) {
+  const definition = await apiRequest(`/api/inspections/${inspectionId}`);
+  if (!definition || typeof definition !== "object" || Array.isArray(definition)) {
+    throw new Error("The inspection checklist API returned an unexpected response.");
+  }
+  return definition;
+}
+
+export function technicianInspectionDraftKey(assignment) {
+  return [
+    "technician-inspection-draft",
+    assignment?.bookingId ?? "booking",
+    assignment?.assignmentId ?? "assignment",
+    assignment?.technicianProfileId ?? "technician",
+  ].join(":");
+}
+
+export function readTechnicianInspectionDraft(assignment) {
+  try {
+    const saved = sessionStorage.getItem(technicianInspectionDraftKey(assignment));
+    if (!saved) return { selectedInspectionId: null, selectedChecklistName: null, entries: {} };
+    const draft = JSON.parse(saved);
+    return {
+      selectedInspectionId: draft.selectedInspectionId ?? null,
+      selectedChecklistName: draft.selectedChecklistName ?? null,
+      entries: draft.entries && typeof draft.entries === "object" ? draft.entries : {},
+    };
+  } catch {
+    return { selectedInspectionId: null, selectedChecklistName: null, entries: {} };
+  }
+}
+
+export function clearTechnicianInspectionDraft(assignment) {
+  try {
+    sessionStorage.removeItem(technicianInspectionDraftKey(assignment));
+  } catch {
+    // The backend save remains authoritative if browser storage is unavailable.
+  }
+}
+
+export function getTechnicianCompletionReviewItems(assignment) {
+  const draft = readTechnicianInspectionDraft(assignment);
+  return Object.values(draft.entries)
+    .filter((entry) => entry?.touched
+      && ["Fail", "Suggest Upgrade", "Urgent Upgrade"].includes(entry.status))
+    .map((entry) => ({
+      key: `${entry.checklistId}:${entry.checklistItemId}`,
+      area: entry.checklistName || "Inspection",
+      name: entry.itemName || "Checklist item",
+      status: entry.status,
+      notes: Array.isArray(entry.selectedOptions) && entry.selectedOptions.length
+        ? `Selected: ${entry.selectedOptions.map((option) => typeof option === "string" ? option : option.reason).join(", ")}`
+        : "",
+    }));
+}
+
+export async function saveTechnicianInspectionProgress(
   assignment,
-  checklists,
-  statuses,
-  notes,
-  images,
-}) {
-  if (assignment?.bookingId == null || assignment.technicianProfileId == null) {
-    throw new Error("Booking and technician IDs are required to save checklist progress.");
+  { inspectionStatus = "in_progress" } = {},
+) {
+  if (assignment?.bookingId == null || assignment?.technicianProfileId == null) {
+    throw new Error("Booking and technician IDs are required to save checklist results.");
   }
 
-  // Refresh existing item rows so repeated saves update the same BookingInspection.
-  const savedChecklists = await getTechnicianInspectionChecklists(assignment);
-  const savedByChecklist = new Map(savedChecklists.map((entry) => [entry.checklist.id, entry]));
+  const draft = readTechnicianInspectionDraft(assignment);
+  const entries = Object.values(draft.entries).filter((entry) => entry?.touched);
+  if (entries.length === 0) return [];
 
-  for (const entry of checklists) {
-    const checklistId = entry.checklist.id;
-    const current = savedByChecklist.get(checklistId) ?? entry;
-    const inspectionByItem = new Map(
-      (current.results ?? [])
-        .filter((result) => result.bookingInspectionId != null)
-        .map((result) => [result.checklistItemId, result]),
-    );
-    const writes = entry.items.map((item) => {
-      const key = `${checklistId}:${item.id}`;
-      const existing = inspectionByItem.get(item.id);
-      const body = {
-        bookingId: assignment.bookingId,
-        checklistId,
-        checklistItemId: item.id,
-        technicianProfileId: assignment.technicianProfileId,
-        status: existing?.inspectionStatus === "completed" ? "completed" : "in_progress",
-        result: resultForStatus[statuses[key]] ?? "not_checked",
-        technicianNotes: notes[key] ?? "",
-        imageBase64: images[key] ?? null,
-      };
-      return existing
-        ? apiRequest(`/api/bookingInspections/${existing.bookingInspectionId}`, { method: "PUT", body })
-        : apiRequest("/api/bookingInspections", { method: "POST", body });
-    });
-    await Promise.all(writes);
+  const existingRows = await loadAll(
+    `/api/bookingInspections?bookingId=${encodeURIComponent(assignment.bookingId)}&technicianProfileId=${encodeURIComponent(assignment.technicianProfileId)}`,
+  );
+  const existingByItem = new Map(
+    existingRows
+      .filter((row) => row.checklistItemId != null)
+      .map((row) => [`${row.checklistId}:${row.checklistItemId}`, row]),
+  );
+
+  for (const entry of entries) {
+    if (entry.checklistId == null || entry.checklistItemId == null) {
+      throw new Error(`Checklist item identifiers are missing for ${entry.itemName || "an item"}.`);
+    }
+    const key = `${entry.checklistId}:${entry.checklistItemId}`;
+    const existing = existingByItem.get(key);
+    const measurements = (Array.isArray(entry.measurements) ? entry.measurements : [])
+      .filter((measurement) => measurement.value !== "" && measurement.value != null)
+      .map((measurement) => {
+        if (measurement.checklistItemReasonId == null) {
+          throw new Error(`Measurement reason is missing for ${measurement.reason || entry.itemName}.`);
+        }
+        if (!measurement.unit?.trim()) {
+          throw new Error(`Enter a unit for ${measurement.reason || entry.itemName}.`);
+        }
+        const value = Number(measurement.value);
+        if (!Number.isFinite(value)) {
+          throw new Error(`Enter a valid number for ${measurement.reason || entry.itemName}.`);
+        }
+        return {
+          checklistItemReasonId: measurement.checklistItemReasonId,
+          measurementValue: value,
+          measurementUnit: measurement.unit.trim(),
+        };
+      });
+    const selectedOptions = Array.isArray(entry.selectedOptions)
+      ? entry.selectedOptions
+      : [];
+    const technicianNotes = [
+      selectedOptions.length
+        ? `Selected: ${selectedOptions.map((option) => typeof option === "string" ? option : option.reason).join(", ")}`
+        : "",
+    ].filter(Boolean).join("\n");
+
+    const body = {
+      bookingId: assignment.bookingId,
+      checklistId: entry.checklistId,
+      checklistItemId: entry.checklistItemId,
+      technicianProfileId: assignment.technicianProfileId,
+      status: inspectionStatus,
+      result: STATUS_TO_RESULT[entry.status] ?? "not_checked",
+      technicianNotes,
+      imageBase64: entry.photo || "",
+      measurements,
+    };
+
+    if (existing) {
+      await apiRequest(`/api/bookingInspections/${existing.id}`, {
+        method: "PUT",
+        body,
+      });
+    } else {
+      const created = await apiRequest("/api/bookingInspections", {
+        method: "POST",
+        body,
+      });
+      existingByItem.set(key, created);
+    }
   }
 
-  return getTechnicianInspectionChecklists(assignment);
+  return getTechnicianCompletionReviewItems(assignment);
 }
 
 async function loadAll(path) {
@@ -146,7 +162,7 @@ async function loadAll(path) {
   for (let page = 0; ; page += 1) {
     const separator = path.includes("?") ? "&" : "?";
     const result = await apiRequest(`${path}${separator}page=${page}&size=100`);
-    records.push(...result.content);
-    if (page + 1 >= result.totalPages) return records;
+    records.push(...(result.content ?? []));
+    if (page + 1 >= (result.totalPages ?? 1)) return records;
   }
 }
