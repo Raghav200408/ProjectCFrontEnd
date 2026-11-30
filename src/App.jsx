@@ -14,6 +14,7 @@ import History from "./pages/History.jsx";
 import Invoices from "./pages/Invoices.jsx";
 import JobBoard from "./pages/JobBoard.jsx";
 import JobHistory from "./pages/JobHistory.jsx";
+import ManagerChecklists from "./pages/ManagerChecklists.jsx";
 import PartsRequests from "./pages/PartsRequests.jsx";
 import Profile from "./pages/Profile.jsx";
 import Services from "./pages/Services.jsx";
@@ -106,7 +107,9 @@ function App() {
         <Route
           path="/dashboard"
           element={
-            <ProtectedRoute allowedRoles={["customer", "manager", "technician"]}>
+            <ProtectedRoute
+              allowedRoles={["customer", "manager", "technician"]}
+            >
               <Dashboard />
             </ProtectedRoute>
           }
@@ -148,6 +151,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["manager"]}>
               <Technicians />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/inspection-checklists"
+          element={
+            <ProtectedRoute allowedRoles={["manager"]}>
+              <ManagerChecklists />
             </ProtectedRoute>
           }
         />
@@ -194,7 +205,9 @@ function App() {
         <Route
           path="/profile"
           element={
-            <ProtectedRoute allowedRoles={["customer", "manager", "technician"]}>
+            <ProtectedRoute
+              allowedRoles={["customer", "manager", "technician"]}
+            >
               <Profile />
             </ProtectedRoute>
           }
