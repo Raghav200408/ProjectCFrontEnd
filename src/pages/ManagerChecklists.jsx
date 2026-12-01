@@ -20,7 +20,19 @@ const blankItem = {
   displayOrder: "",
   required: true,
   status: "active",
+  reasons: [],
 };
+
+function itemReasons(item) {
+  if (Array.isArray(item.reasons)) return item.reasons;
+  const options = Array.isArray(item.options) ? item.options : [];
+  const measurable = Array.isArray(item.measure) ? item.measure : [];
+  const units = Array.isArray(item.units) ? item.units : [];
+  return [
+    ...options.map((reason) => ({ reason, measurable: false, units: "" })),
+    ...measurable.map((reason, index) => ({ reason, measurable: true, units: units[index] ?? "" })),
+  ];
+}
 
 export default function ManagerChecklists() {
   const [inspections, setInspections] = useState([]);
@@ -136,6 +148,10 @@ export default function ManagerChecklists() {
           displayOrder: Number(dialog.value.displayOrder),
           required: Boolean(dialog.value.required),
           status: dialog.value.status,
+          reasons: (dialog.value.reasons ?? []).filter((reason) => reason.reason?.trim()).map((reason) => ({
+            reason: reason.reason.trim(), measurable: Boolean(reason.measurable),
+            units: reason.measurable ? (reason.units ?? "").trim() || null : null,
+          })),
         };
         if (dialog.value.id) {
           await updateChecklistItem(dialog.value.id, body);
@@ -390,6 +406,7 @@ export default function ManagerChecklists() {
                           value: {
                             ...item,
                             displayOrder: String(item.displayOrder),
+                            reasons: itemReasons(item),
                           },
                         })
                       }
@@ -531,6 +548,16 @@ export default function ManagerChecklists() {
                   />{" "}
                   Required inspection item
                 </label>
+                <div className="mc-reasons-editor">
+                  <div className="mc-panel-heading"><div><h3>Response reasons & measurements</h3><p>Choose options technicians can record, or mark a reason measurable and define its unit.</p></div>
+                    <button type="button" className="mc-icon-button" aria-label="Add reason" onClick={() => setDialog(current => ({...current, value: {...current.value, reasons: [...(current.value.reasons ?? []), {reason:"", measurable:false, units:""}]}}))}><FaPlus /></button></div>
+                  {(dialog.value.reasons ?? []).map((reason, index) => <div className="mc-reason-row" key={reason.id ?? index}>
+                    <input aria-label="Reason" placeholder="e.g. Worn, replace required" value={reason.reason ?? ""} onChange={event => setDialog(current => ({...current, value:{...current.value, reasons:current.value.reasons.map((row,i)=>i===index?{...row,reason:event.target.value}:row)}}))} />
+                    <label><input type="checkbox" checked={Boolean(reason.measurable)} onChange={event => setDialog(current => ({...current, value:{...current.value, reasons:current.value.reasons.map((row,i)=>i===index?{...row,measurable:event.target.checked}:row)}}))} /> Measurable</label>
+                    {reason.measurable && <input aria-label="Measurement unit" placeholder="Unit (mm, volts…)" value={reason.units ?? ""} onChange={event => setDialog(current => ({...current, value:{...current.value, reasons:current.value.reasons.map((row,i)=>i===index?{...row,units:event.target.value}:row)}}))} />}
+                    <button type="button" aria-label="Remove reason" onClick={() => setDialog(current => ({...current, value:{...current.value, reasons:current.value.reasons.filter((_,i)=>i!==index)}}))}>Remove</button>
+                  </div>)}
+                </div>
               </>
             )}
             {dialog.kind === "checklist" && (
