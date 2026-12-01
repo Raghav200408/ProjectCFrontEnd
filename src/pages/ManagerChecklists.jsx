@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FaClipboardList, FaEdit, FaPlus, FaTrash } from "react-icons/fa";
+import { FaClipboardList, FaEdit, FaPlus, FaToggleOff, FaToggleOn } from "react-icons/fa";
 import {
   createChecklistItem,
   createInspectionChecklist,
-  deactivateInspectionChecklist,
-  deactivateChecklistItem,
   getChecklistItems,
   getInspectionChecklists,
   getInspectionTypes,
@@ -149,6 +147,7 @@ export default function ManagerChecklists() {
           required: Boolean(dialog.value.required),
           status: dialog.value.status,
           reasons: (dialog.value.reasons ?? []).filter((reason) => reason.reason?.trim()).map((reason) => ({
+            id: reason.id ?? null,
             reason: reason.reason.trim(), measurable: Boolean(reason.measurable),
             units: reason.measurable ? (reason.units ?? "").trim() || null : null,
           })),
@@ -170,16 +169,12 @@ export default function ManagerChecklists() {
 
   const toggleChecklistStatus = async (checklist) => {
     try {
-      if (checklist.status === "active") {
-        if (!window.confirm(`Deactivate “${checklist.name}”?`)) return;
-        await deactivateInspectionChecklist(checklist.id);
-      } else {
-        await updateInspectionChecklist(checklist.id, {
-          inspectionId: Number(inspectionId),
-          name: checklist.name,
-          status: "active",
-        });
-      }
+      if (checklist.status === "active" && !window.confirm(`Deactivate “${checklist.name}”?`)) return;
+      await updateInspectionChecklist(checklist.id, {
+        inspectionId: Number(inspectionId),
+        name: checklist.name,
+        status: checklist.status === "active" ? "inactive" : "active",
+      });
       await loadChecklists();
     } catch (failure) {
       setError(failure.message || "Could not update the checklist.");
@@ -188,19 +183,15 @@ export default function ManagerChecklists() {
 
   const toggleItemStatus = async (item) => {
     try {
-      if (item.status === "active") {
-        if (!window.confirm(`Deactivate “${item.checkName}”?`)) return;
-        await deactivateChecklistItem(item.id);
-      } else {
-        await updateChecklistItem(item.id, {
-          checklistId: item.checklistId,
-          checkName: item.checkName,
-          description: item.description ?? null,
-          displayOrder: item.displayOrder,
-          required: item.required,
-          status: "active",
-        });
-      }
+      if (item.status === "active" && !window.confirm(`Deactivate “${item.checkName}”?`)) return;
+      await updateChecklistItem(item.id, {
+        checklistId: item.checklistId,
+        checkName: item.checkName,
+        description: item.description ?? null,
+        displayOrder: item.displayOrder,
+        required: item.required,
+        status: item.status === "active" ? "inactive" : "active",
+      });
       await loadItems();
     } catch (failure) {
       setError(failure.message || "Could not update the checklist item.");
@@ -319,7 +310,7 @@ export default function ManagerChecklists() {
                       aria-label={`${checklist.status === "active" ? "Deactivate" : "Activate"} ${checklist.name}`}
                       onClick={() => toggleChecklistStatus(checklist)}
                     >
-                      {checklist.status === "active" ? <FaTrash /> : <FaPlus />}
+                      {checklist.status === "active" ? <FaToggleOn /> : <FaToggleOff />}
                     </button>
                   </div>
                 </article>
@@ -418,7 +409,7 @@ export default function ManagerChecklists() {
                       aria-label={`${item.status === "active" ? "Deactivate" : "Activate"} ${item.checkName}`}
                       onClick={() => toggleItemStatus(item)}
                     >
-                      {item.status === "active" ? <FaTrash /> : <FaPlus />}
+                      {item.status === "active" ? <FaToggleOn /> : <FaToggleOff />}
                     </button>
                   </div>
                 </article>
