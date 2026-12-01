@@ -36,10 +36,6 @@ export function updateInspectionChecklist(id, body) {
   return apiRequest(`/api/inspectionChecklists/${id}`, { method: "PUT", body });
 }
 
-export function deactivateInspectionChecklist(id) {
-  return apiRequest(`/api/inspectionChecklists/${id}`, { method: "DELETE" });
-}
-
 export function createChecklistItem(body) {
   return apiRequest("/api/inspectionChecklistItems", { method: "POST", body });
 }
@@ -48,11 +44,5 @@ export function updateChecklistItem(id, body) {
   return apiRequest(`/api/inspectionChecklistItems/${id}`, {
     method: "PUT",
     body,
-  });
-}
-
-export function deactivateChecklistItem(id) {
-  return apiRequest(`/api/inspectionChecklistItems/${id}`, {
-    method: "DELETE",
   });
 }
