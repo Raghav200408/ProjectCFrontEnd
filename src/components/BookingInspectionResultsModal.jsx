@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
 import { getBookingInspectionResults } from "../services/bookingService.js";
 import {
   addBookingParts,
@@ -125,7 +126,7 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
   }, [activeTab, canAddParts, partOptions.length, partsOptionsAttempt]);
 
   useEffect(() => {
-    if (!canAddParts || activeTab !== "parts") return undefined;
+    if (!canAddParts || !["parts", "invoice"].includes(activeTab)) return undefined;
     let cancelled = false;
     setLinkedPartsLoading(true);
     setLinkedPartsError("");
@@ -230,6 +231,7 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
             >
               Add Parts
             </button>
+            <button type="button" role="tab" aria-selected={activeTab === "invoice"} className={activeTab === "invoice" ? "is-active" : ""} onClick={() => setActiveTab("invoice")}>Invoice</button>
           </div>
         )}
 
@@ -295,7 +297,7 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
               </table>
             </div>
           )
-        ) : (
+        ) : activeTab === "parts" ? (
           <form className="booking-parts-form" onSubmit={submitParts}>
             <section className="booking-linked-parts" aria-labelledby="booking-linked-parts-heading">
               <h3 id="booking-linked-parts-heading">Parts already linked to this booking</h3>
@@ -421,6 +423,8 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
               </button>
             </div>
           </form>
+        ) : (
+          <ManagerInvoiceEditor booking={booking} parts={linkedParts} />
         )}
         {activeTab === "checklist" && (
           <div className="booking-modal-actions">
