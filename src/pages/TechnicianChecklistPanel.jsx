@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import CreatableSelect from "react-select/creatable";
+import { components as selectComponents } from "react-select";
 import {
   getInspectionDefinition,
   getInspectionTypes,
+  inspectionTypeOf,
   readTechnicianInspectionDraft,
   technicianInspectionDraftKey,
 } from "../services/inspectionChecklistService.js";
 import "./TechnicianInspection.css";
 
-const STATUSES = [
+const INSPECTION_STATUSES = [
   "Pass",
   "Fail",
   "Suggest Upgrade",
@@ -17,12 +19,80 @@ const STATUSES = [
   "Not applicable",
 ];
 
+const SERVICE_STATUSES = ["Done", "Replaced", "Suggest Upgrade", "Not Applicable"];
+
 function itemKey(item) {
   return `${item.checklistId}:${item.id}`;
 }
 
 function optionLabel(option) {
   return typeof option === "string" ? option : option?.reason ?? "";
+}
+
+// A selected option chip whose text the technician can click and change.
+// The change is sent to selectProps.onEditOption(option, newText).
+function EditableMultiValueLabel(props) {
+  const { data, selectProps } = props;
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const finishedRef = useRef(false);
+
+  // Keep react-select from opening the menu or removing chips while the chip is edited.
+  const stop = (event) => event.stopPropagation();
+
+  if (!editing) {
+    return (
+      <selectComponents.MultiValueLabel {...props}>
+        <span
+          className="td-option-label"
+          title={`${data.label} (click to edit)`}
+          onMouseDown={(event) => {
+            event.stopPropagation();
+            event.preventDefault();
+          }}
+          onClick={() => {
+            finishedRef.current = false;
+            setText(data.label);
+            setEditing(true);
+          }}
+        >
+          {props.children}
+        </span>
+      </selectComponents.MultiValueLabel>
+    );
+  }
+
+  const finish = (save) => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    setEditing(false);
+    if (save) selectProps.onEditOption?.(data, text);
+  };
+
+  return (
+    <input
+      className="td-option-edit"
+      autoFocus
+      value={text}
+      size={1}
+      maxLength={200}
+      onChange={(event) => setText(event.target.value)}
+      onMouseDown={stop}
+      onClick={stop}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === "Enter") {
+          event.preventDefault();
+          finish(true);
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          finish(false);
+        }
+      }}
+      onBlur={() => finish(true)}
+      aria-label={`Edit option ${data.label}`}
+    />
+  );
 }
 
 function CameraIcon() {
@@ -50,18 +120,38 @@ function resizeImage(dataUrl) {
   });
 }
 
-export default function TechnicianChecklistPanel({ assignment, details }) {
+const PANEL_TEXT = {
+  inspection: {
+    title: "Inspection Checklist",
+    kind: "inspection",
+    loading: "Loading inspection types…",
+    empty: "No inspection types are available.",
+    select: "Select an inspection type to view its checklists.",
+    statuses: INSPECTION_STATUSES,
+  },
+  service: {
+    title: "Service Checklist",
+    kind: "service",
+    loading: "Loading service checklists…",
+    empty: "No service checklists are available.",
+    select: "Select a service to view its checklists.",
+    statuses: SERVICE_STATUSES,
+  },
+};
+
+export default function TechnicianChecklistPanel({ assignment, details, type = "inspection" }) {
+  const text = PANEL_TEXT[type] ?? PANEL_TEXT.inspection;
   const uploadInputRef = useRef(null);
   const uploadTargetKeyRef = useRef(null);
   const videoRef = useRef(null);
-  const draftKey = technicianInspectionDraftKey(assignment);
-  const [draft, setDraft] = useState(() => readTechnicianInspectionDraft(assignment));
+  const draftKey = technicianInspectionDraftKey(assignment, type);
+  const [draft, setDraft] = useState(() => readTechnicianInspectionDraft(assignment, type));
   const draftRef = useRef(draft);
   const [inspections, setInspections] = useState([]);
   const [inspectionLoading, setInspectionLoading] = useState(true);
   const [inspectionError, setInspectionError] = useState("");
   const [inspectionAttempt, setInspectionAttempt] = useState(0);
-  const [selectedInspectionId, setSelectedInspectionId] = useState(draft.selectedInspectionId);
+  const [chosenInspectionId, setSelectedInspectionId] = useState(draft.selectedInspectionId);
   const [definition, setDefinition] = useState(null);
   const [definitionLoading, setDefinitionLoading] = useState(false);
   const [definitionError, setDefinitionError] = useState("");
@@ -74,7 +164,7 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
   const [cameraReady, setCameraReady] = useState(false);
 
   useEffect(() => {
-    const restored = readTechnicianInspectionDraft(assignment);
+    const restored = readTechnicianInspectionDraft(assignment, type);
     draftRef.current = restored;
     setDraft(restored);
     setSelectedInspectionId(restored.selectedInspectionId);
@@ -100,7 +190,9 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
     setInspectionError("");
     getInspectionTypes()
       .then((result) => {
-        if (!cancelled) setInspections(result);
+        if (!cancelled) {
+          setInspections(result.filter((inspection) => inspectionTypeOf(inspection) === type));
+        }
       })
       .catch((failure) => {
         if (!cancelled) setInspectionError(failure.message || "Unable to load inspections.");
@@ -109,7 +201,16 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
         if (!cancelled) setInspectionLoading(false);
       });
     return () => { cancelled = true; };
-  }, [inspectionAttempt]);
+  }, [inspectionAttempt, type]);
+
+  // Use the saved choice only if it belongs to this tab. With one option, select it automatically.
+  const selectedInspectionId = inspections.some(
+    (inspection) => String(inspection.id) === String(chosenInspectionId),
+  )
+    ? chosenInspectionId
+    : inspections.length === 1
+      ? inspections[0].id
+      : null;
 
   useEffect(() => {
     if (selectedInspectionId == null) {
@@ -148,7 +249,10 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
     }));
   }, [definition]);
 
-  const selectedChecklist = checklistGroups.find((group) => group.name === selectedChecklistName) ?? null;
+  // Open the selected checklist; if none is selected yet, open the first one.
+  const selectedChecklist = checklistGroups.find((group) => group.name === selectedChecklistName)
+    ?? checklistGroups[0]
+    ?? null;
 
   const updateItem = (item, patch) => {
     const key = itemKey(item);
@@ -281,7 +385,7 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
 
       <div className="td-head">
         <div>
-          <h1>Inspection Checklist</h1>
+          <h1>{text.title}</h1>
           <p>
             <strong>{details?.vehicleMakeModel || "Vehicle"}</strong>
             <span>•</span>
@@ -295,17 +399,18 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
       {photoMessage && <p role="status">{photoMessage}</p>}
 
       {inspectionLoading ? (
-        <div role="status">Loading inspection types…</div>
+        <div role="status">{text.loading}</div>
       ) : inspectionError ? (
         <div role="alert">
           <p>{inspectionError}</p>
           <button type="button" className="btn-ghost" onClick={() => setInspectionAttempt((current) => current + 1)}>Try again</button>
         </div>
       ) : inspections.length === 0 ? (
-        <div role="status">No inspection types are available.</div>
+        <div role="status">{text.empty}</div>
       ) : (
         <>
-          <div className="td-inspection-picker" aria-label="Inspection types">
+          {inspections.length > 1 && (
+          <div className="td-inspection-picker" aria-label={`${text.title} types`}>
             {inspections.map((inspection) => (
               <button
                 key={inspection.id}
@@ -317,15 +422,16 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
               </button>
             ))}
           </div>
+          )}
 
           {definitionLoading ? (
             <div role="status">Loading checklists…</div>
           ) : definitionError ? (
             <div role="alert">{definitionError}</div>
           ) : selectedInspectionId == null ? (
-            <div role="status">Select an inspection type to view its checklists.</div>
+            <div role="status">{text.select}</div>
           ) : checklistGroups.length === 0 ? (
-            <div role="status">No checklists were found for this inspection.</div>
+            <div role="status">No checklists were found for this {text.kind}.</div>
           ) : (
             <>
               <nav className="td-checklist-picker" aria-label="Checklists">
@@ -333,7 +439,7 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
                   <button
                     key={group.name}
                     type="button"
-                    className={selectedChecklistName === group.name ? "active" : ""}
+                    className={selectedChecklist?.name === group.name ? "active" : ""}
                     onClick={() => selectChecklist(group.name)}
                   >
                     {group.name}
@@ -353,8 +459,8 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
                       <thead>
                         <tr>
                           <th>Item</th>
-                          <th>Measurement or options</th>
                           <th>Status</th>
+                          <th>Options</th>
                           <th>Photo</th>
                         </tr>
                       </thead>
@@ -388,6 +494,17 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
                             <tr key={key}>
                               <td className="td-item">{item.checkName}</td>
                               <td>
+                                <select
+                                  className={`td-status-select ${(entry.status ?? "").toLowerCase().replaceAll(" ", "-")}`}
+                                  value={entry.status ?? ""}
+                                  onChange={(event) => updateItem(item, { status: event.target.value })}
+                                  aria-label={`Status for ${item.checkName}`}
+                                >
+                                  <option value="">Select status</option>
+                                  {text.statuses.map((status) => <option key={status} value={status}>{status}</option>)}
+                                </select>
+                              </td>
+                              <td className="td-options">
                                 {item.measurable.length > 0 ? (
                                   <div className="td-measurements">
                                     {measurementValues.map((measurement, index) => (
@@ -453,25 +570,43 @@ export default function TechnicianChecklistPanel({ assignment, details }) {
                                         });
                                       }
                                     }}
+                                    components={{ MultiValueLabel: EditableMultiValueLabel }}
+                                    onEditOption={(option, newText) => {
+                                      const value = newText.trim();
+                                      const existing = draftRef.current.entries[key]?.selectedOptions ?? [];
+                                      const isEdited = (selected) =>
+                                        optionLabel(selected) === option.reason
+                                        && (typeof selected === "string" ? null : selected?.checklistItemReasonId ?? null)
+                                          === (option.checklistItemReasonId ?? null);
+                                      if (value === option.reason) return;
+                                      const duplicate = existing.some((selected) => !isEdited(selected)
+                                        && optionLabel(selected).toLocaleLowerCase() === value.toLocaleLowerCase());
+                                      updateItem(item, {
+                                        // An empty or duplicate text removes the chip.
+                                        // Changed text is no longer the stored reason, so it becomes a custom option.
+                                        selectedOptions: !value || duplicate
+                                          ? existing.filter((selected) => !isEdited(selected))
+                                          : existing.map((selected) => isEdited(selected)
+                                            ? { checklistItemReasonId: null, reason: value }
+                                            : selected),
+                                      });
+                                    }}
                                     formatCreateLabel={(inputValue) => `Create "${inputValue}"`}
                                     placeholder="Select options…"
                                     menuPortalTarget={document.body}
                                     styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
                                   />
                                 ) : (
-                                  <span>—</span>
+                                  <input
+                                    type="text"
+                                    className="td-notes-input"
+                                    maxLength={500}
+                                    value={entry.notes ?? ""}
+                                    onChange={(event) => updateItem(item, { notes: event.target.value })}
+                                    placeholder="Enter notes…"
+                                    aria-label={`Notes for ${item.checkName}`}
+                                  />
                                 )}
-                              </td>
-                              <td>
-                                <select
-                                  className={`td-status-select ${(entry.status ?? "").toLowerCase().replaceAll(" ", "-")}`}
-                                  value={entry.status ?? ""}
-                                  onChange={(event) => updateItem(item, { status: event.target.value })}
-                                  aria-label={`Status for ${item.checkName}`}
-                                >
-                                  <option value="">Select status</option>
-                                  {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
-                                </select>
                               </td>
                               <td>
                                 <div className="td-photo">

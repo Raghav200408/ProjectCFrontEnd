@@ -40,6 +40,7 @@ function ManagerBookings() {
   const [retry, setRetry] = useState(0);
   const [adding, setAdding] = useState(false);
   const [assigningBooking, setAssigningBooking] = useState(null);
+  const [reassigning, setReassigning] = useState(false);
   const [detailsBookingId, setDetailsBookingId] = useState(null);
   const [resultBooking, setResultBooking] = useState(null);
   const [rescheduling, setRescheduling] = useState(null);
@@ -123,9 +124,10 @@ function ManagerBookings() {
         </Suspense>
       )}
       {!isCustomer && assigningBooking && <AssignTechnicianModal booking={assigningBooking}
+        reassign={reassigning}
         managerUserId={user.userId ?? user.id}
         onClose={() => setAssigningBooking(null)} onAssigned={() => {
-          setSuccess(`Technician assigned to booking ${assigningBooking.bookingReference}.`);
+          setSuccess(`Technician ${reassigning ? "reassigned" : "assigned"} for booking ${assigningBooking.bookingReference}.`);
           setAssigningBooking(null);
           setStatus("");
           setPage(0);
@@ -287,13 +289,16 @@ function ManagerBookings() {
                             const action = event.target.value;
                             if (action === "view") setDetailsBookingId(booking.id);
                             else if (action === "reschedule") { setSuccess(""); setActionError(""); setRescheduling(booking); }
-                            else if (action === "assign") {
-                              setActionError(""); setSuccess(""); setAssigningBooking(booking);
+                            else if (action === "assign" || action === "reassign") {
+                              setActionError(""); setSuccess("");
+                              setReassigning(action === "reassign");
+                              setAssigningBooking(booking);
                             } else if (action) handleStatusAction(booking, action);
                           }}>
                           <option value="" disabled>{confirmingId === booking.id ? "Updating…" : "Actions"}</option>
                           {!isCustomer && <option value="confirm" disabled={booking.status !== "requested"}>Confirm</option>}
                           {!isCustomer && <option value="assign" disabled={booking.status !== "confirmed" || booking.technicians?.length !== 0}>Assign Technician</option>}
+                          {!isCustomer && <option value="reassign" disabled={!booking.currentTechnicians?.length || ["completed", "cancelled", "rejected"].includes(booking.status)}>Reassign Technician</option>}
                           <option value="view">View Details</option>
                           <option value="reschedule" disabled={!["requested", "confirmed", "assigned"].includes(booking.status)}>Reschedule</option>
                           <option value="cancel" disabled={["completed", "cancelled", "rejected"].includes(booking.status)}>Cancel Booking</option>

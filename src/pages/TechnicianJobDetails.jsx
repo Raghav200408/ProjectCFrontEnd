@@ -6,14 +6,21 @@ import {
   FaCheckCircle,
   FaMapMarkerAlt,
   FaPause,
+  FaSave,
   FaPlay,
+  FaRedo,
   FaTools,
   FaUser,
 } from "react-icons/fa";
 import { getBookingJobDetails } from "../services/bookingService.js";
 import {
+  COMPLETION_RESULTS,
   clearTechnicianInspectionDraft,
+  getJobCompletionChecklist,
+  loadSavedCompletionAnswers,
+  restoreSavedChecklistDrafts,
   getTechnicianCompletionReviewItems,
+  saveJobCompletionResults,
   saveTechnicianInspectionProgress,
 } from "../services/inspectionChecklistService.js";
 import {
@@ -82,9 +89,15 @@ export default function TechnicianJobDetails() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [loadingCompletionReview, setLoadingCompletionReview] = useState(false);
   const [completionReviewItems, setCompletionReviewItems] = useState(null);
+  const [completionItems, setCompletionItems] = useState([]);
+  const [completionAnswers, setCompletionAnswers] = useState({});
+  const [savingProgress, setSavingProgress] = useState(false);
+  const [progressMessage, setProgressMessage] = useState("");
+  const [restoreError, setRestoreError] = useState("");
   const [actionError, setActionError] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
   const [checklistOpened, setChecklistOpened] = useState(false);
+  const [serviceChecklistOpened, setServiceChecklistOpened] = useState(false);
   const [vehicleReportOpened, setVehicleReportOpened] = useState(false);
 
   const loadDetails = useCallback(async () => {
@@ -104,6 +117,15 @@ export default function TechnicianJobDetails() {
       if (!currentAssignment) {
         throw new Error(
           "This booking is not assigned to your technician account.",
+        );
+      }
+      // Show answers saved earlier (another tab, browser, or day) before the panels open.
+      setRestoreError("");
+      try {
+        await restoreSavedChecklistDrafts(currentAssignment);
+      } catch (failure) {
+        setRestoreError(
+          `Your saved checklist answers could not be loaded: ${failure.message || "unknown error"}`,
         );
       }
       setAssignment(currentAssignment);
@@ -133,6 +155,10 @@ export default function TechnicianJobDetails() {
     try {
       setLoadingCompletionReview(true);
       const reviewItems = getTechnicianCompletionReviewItems(assignment);
+      const jobCompletionItems = await getJobCompletionChecklist();
+      const savedAnswers = await loadSavedCompletionAnswers(assignment, jobCompletionItems);
+      setCompletionItems(jobCompletionItems);
+      setCompletionAnswers(savedAnswers);
       setCompletionReviewItems(reviewItems);
     } catch (failure) {
       setActionError(
@@ -143,9 +169,32 @@ export default function TechnicianJobDetails() {
     }
   };
 
+  const canSaveProgress = Boolean(assignment)
+    && !["completed", "cancelled", "rejected"].includes(assignmentStatus);
+
+  const saveProgress = async () => {
+    if (!canSaveProgress) return;
+    setSavingProgress(true);
+    setActionError("");
+    setProgressMessage("");
+    try {
+      const saved = await saveTechnicianInspectionProgress(assignment);
+      setProgressMessage(
+        saved === null
+          ? "There are no checklist answers to save yet."
+          : `Progress saved at ${new Date().toLocaleTimeString("en-IN", { timeStyle: "short" })}.`,
+      );
+    } catch (failure) {
+      setActionError(failure.message || "Could not save your progress.");
+    } finally {
+      setSavingProgress(false);
+    }
+  };
+
+  // Pause <-> Resume, and Completed -> In Progress (Reopen) so the technician can change answers and complete again.
   const togglePause = async () => {
-    if (!assignment || !["in_progress", "paused"].includes(assignmentStatus)) return;
-    const nextStatus = assignmentStatus === "paused" ? "in_progress" : "paused";
+    if (!assignment || !["in_progress", "paused", "completed"].includes(assignmentStatus)) return;
+    const nextStatus = assignmentStatus === "in_progress" ? "paused" : "in_progress";
     setUpdatingStatus(true);
     setActionError("");
     try {
@@ -155,6 +204,13 @@ export default function TechnicianJobDetails() {
         ? { ...current, status: nextStatus, bookingStatus: nextStatus, assignmentStatus: nextStatus }
         : current);
       setCompletionReviewItems(null);
+      setProgressMessage(assignmentStatus === "completed"
+        ? "Job reopened. Change your answers, then select Complete Job again."
+        : "");
+      // The drafts were cleared at completion: load the saved answers again.
+      if (assignmentStatus === "completed") {
+        await restoreSavedChecklistDrafts({ ...assignment, assignmentStatus: nextStatus }).catch(() => {});
+      }
     } catch (failure) {
       setActionError(failure.message || "Could not update this job's status.");
     } finally {
@@ -170,6 +226,7 @@ export default function TechnicianJobDetails() {
       await saveTechnicianInspectionProgress(assignment, {
         inspectionStatus: "completed",
       });
+      await saveJobCompletionResults(assignment, completionItems, completionAnswers);
       const updated = await updateTechnicianBookingStatus(assignment, "completed");
       clearTechnicianInspectionDraft(assignment);
       setAssignmentStatus(updated.status);
@@ -190,6 +247,8 @@ export default function TechnicianJobDetails() {
       setCompleting(false);
     }
   };
+
+  const completionAnswered = completionItems.every((item) => completionAnswers[item.key]);
 
   const progress =
     assignmentStatus === "completed"
@@ -247,14 +306,24 @@ export default function TechnicianJobDetails() {
               <div className="tjd-header-actions">
                 <button
                   type="button"
+                  className="tjd-pause tjd-save-progress"
+                  onClick={saveProgress}
+                  disabled={savingProgress || completing || updatingStatus || !canSaveProgress}
+                >
+                  <FaSave />
+                  {savingProgress ? "Saving…" : "Save Progress"}
+                </button>
+                <button
+                  type="button"
                   className="tjd-pause"
                   onClick={togglePause}
-                  disabled={updatingStatus || completing || !["in_progress", "paused"].includes(assignmentStatus)}
+                  disabled={updatingStatus || completing || !["in_progress", "paused", "completed"].includes(assignmentStatus)}
                 >
-                  {assignmentStatus === "paused" ? <FaPlay /> : <FaPause />}
+                  {assignmentStatus === "completed" ? <FaRedo /> : assignmentStatus === "paused" ? <FaPlay /> : <FaPause />}
                   {updatingStatus
                     ? "Updating…"
-                    : assignmentStatus === "paused" ? "Resume Job" : "Pause Job"}
+                    : assignmentStatus === "completed" ? "Reopen Job"
+                      : assignmentStatus === "paused" ? "Resume Job" : "Pause Job"}
                 </button>
                 <button
                   type="button"
@@ -281,6 +350,8 @@ export default function TechnicianJobDetails() {
             </header>
 
             {actionError && <p role="alert">{actionError}</p>}
+            {restoreError && <p role="alert">{restoreError}</p>}
+            {progressMessage && <p role="status" className="tjd-progress-message">{progressMessage}</p>}
 
             <nav className="tjd-tabs" aria-label="Job detail sections">
               <button
@@ -309,6 +380,16 @@ export default function TechnicianJobDetails() {
                 }}
               >
                 Inspection Checklist
+              </button>
+              <button
+                type="button"
+                className={activeTab === "service" ? "active" : ""}
+                onClick={() => {
+                  setServiceChecklistOpened(true);
+                  setActiveTab("service");
+                }}
+              >
+                Service Checklist
               </button>
               <button type="button">Repair Tasks</button>
               <button type="button">Parts</button>
@@ -437,6 +518,15 @@ export default function TechnicianJobDetails() {
                 />
               </div>
             )}
+            {serviceChecklistOpened && (
+              <div hidden={activeTab !== "service"}>
+                <TechnicianChecklistPanel
+                  assignment={assignment}
+                  details={details}
+                  type="service"
+                />
+              </div>
+            )}
             {vehicleReportOpened && (
               <div hidden={activeTab !== "vehicle-report"}>
                 <VehicleReportPanel vehicleId={details.vehicleId} />
@@ -473,6 +563,41 @@ export default function TechnicianJobDetails() {
                       ))}
                     </ul>
                   )}
+                  {completionItems.length > 0 && (
+                    <fieldset className="tjd-completion">
+                      <legend>Job Completion</legend>
+                      <p>Select Done or Not Applicable for each item before you complete the job.</p>
+                      <ul className="tjd-completion-list">
+                        {completionItems.map((item) => (
+                          <li key={item.key}>
+                            <span id={`tjd-completion-${item.key}`}>{item.itemName}</span>
+                            <div
+                              className="tjd-completion-options"
+                              role="radiogroup"
+                              aria-labelledby={`tjd-completion-${item.key}`}
+                            >
+                              {COMPLETION_RESULTS.map((option) => (
+                                <label key={option.value}>
+                                  <input
+                                    type="radio"
+                                    name={`tjd-completion-${item.key}`}
+                                    value={option.value}
+                                    checked={completionAnswers[item.key] === option.value}
+                                    onChange={() => setCompletionAnswers((current) => ({
+                                      ...current,
+                                      [item.key]: option.value,
+                                    }))}
+                                    disabled={completing}
+                                  />
+                                  {option.label}
+                                </label>
+                              ))}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </fieldset>
+                  )}
                   {actionError && <p role="alert">{actionError}</p>}
                   <div className="tjd-review-actions">
                     <button
@@ -486,7 +611,8 @@ export default function TechnicianJobDetails() {
                       type="button"
                       className="tjd-review-confirm"
                       onClick={confirmJobCompletion}
-                      disabled={completing}
+                      disabled={completing || !completionAnswered}
+                      title={completionAnswered ? undefined : "Answer every Job Completion item first."}
                     >
                       {completing ? "Completing…" : "Complete Job"}
                     </button>

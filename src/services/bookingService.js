@@ -2,6 +2,7 @@ import { apiRequest } from "./apiClient.js";
 import {
   getInspectionDefinition,
   getInspectionTypes,
+  inspectionTypeOf,
 } from "./inspectionChecklistService.js";
 
 export function rescheduleBooking(id, body) {
@@ -126,6 +127,16 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
             .filter((assignment) => assignment.status === "completed"
               || ["completed", "waiting_for_parts"].includes(booking.status))
             .map((assignment) => assignment.technicianProfileId))],
+      currentTechnicians: assignments[index] === null ? [] : assignments[index]
+        .filter((assignment) => ["assigned", "accepted", "in_progress", "paused"].includes(assignment.status))
+        .map((assignment) => {
+          const technician = details[`/api/users/${assignment.technicianUserId}`];
+          const name = technician && [technician.firstName, technician.lastName].filter(Boolean).join(" ");
+          return {
+            profileId: assignment.technicianProfileId,
+            name: name || assignment.technicianEmployeeCode || `Technician #${assignment.technicianUserId}`,
+          };
+        }),
       technicians: assignments[index] === null ? null : [...new Map(assignments[index].map((assignment) => {
         const technician = details[`/api/users/${assignment.technicianUserId}`];
         const name = technician && [technician.firstName, technician.lastName].filter(Boolean).join(" ");
@@ -152,10 +163,12 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
     inspectionTypes.map((inspection) => getInspectionDefinition(inspection.id)),
   );
   const itemDetails = new Map();
-  definitions.forEach((definition) => {
+  definitions.forEach((definition, index) => {
+    const inspectionType = inspectionTypeOf(inspectionTypes[index]);
     Object.entries(definition).forEach(([checklistName, items]) => {
       Object.entries(items ?? {}).forEach(([checkName, item]) => {
         itemDetails.set(item.checklistItemId, {
+          inspectionType,
           area: checklistName,
           checkName,
           checklistName,
@@ -170,6 +183,7 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
     );
     return results.map((result) => ({
       ...result,
+      inspectionType: "inspection",
       checklistName: inspection.checklistName,
       technicianProfileId: inspection.technicianProfileId,
       technicianEmployeeCode: inspection.technicianEmployeeCode,
@@ -203,6 +217,8 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
       "urgent_upgrade",
       "client_concern",
       "not_applicable",
+      "done",
+      "replaced",
     ].includes(row.result))
     .sort((left, right) => (left.checklistName ?? "").localeCompare(right.checklistName ?? "")
       || (left.checkName ?? "").localeCompare(right.checkName ?? ""));
