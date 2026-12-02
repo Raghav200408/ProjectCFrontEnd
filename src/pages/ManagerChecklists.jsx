@@ -32,6 +32,12 @@ function itemReasons(item) {
   ];
 }
 
+const INSPECTION_TYPE_LABELS = {
+  inspection: "Inspection",
+  service: "Service",
+  completion: "Job completion",
+};
+
 export default function ManagerChecklists() {
   const [inspections, setInspections] = useState([]);
   const [inspectionId, setInspectionId] = useState("");
@@ -218,6 +224,7 @@ export default function ManagerChecklists() {
             {inspections.map((inspection) => (
               <option key={inspection.id} value={inspection.id}>
                 {inspection.name}
+                {inspection.type ? ` (${INSPECTION_TYPE_LABELS[inspection.type] ?? inspection.type})` : ""}
               </option>
             ))}
           </select>

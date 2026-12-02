@@ -17,6 +17,8 @@ const resultLabels = {
   client_concern: "Client Concern",
   not_checked: "Not checked",
   not_applicable: "Not applicable",
+  done: "Done",
+  replaced: "Replaced",
 };
 
 const imageSource = (value) => {
@@ -39,6 +41,14 @@ const newPartRow = () => ({
   unitPrice: "",
 });
 
+// One tab for each inspections.type. Each tab shows only the columns that type uses.
+const RESULT_TABS = [
+  { key: "inspection", label: "Inspection Checklist", empty: "No inspection checklist results for this job." },
+  { key: "service", label: "Service Checklist", empty: "No service checklist results for this job." },
+  { key: "completion", label: "Job Completion", empty: "No job completion answers for this job." },
+];
+const RESULT_TAB_KEYS = RESULT_TABS.map((tab) => tab.key);
+
 function formatPartPrice(value, currency = "INR") {
   try {
     return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(value);
@@ -50,7 +60,7 @@ function formatPartPrice(value, currency = "INR") {
 function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, onPartsAdded }) {
   const dialogRef = useRef(null);
   const photoDialogRef = useRef(null);
-  const [activeTab, setActiveTab] = useState("checklist");
+  const [activeTab, setActiveTab] = useState("inspection");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -145,6 +155,13 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
 
   const closePhoto = () => setSelectedPhoto(null);
   const hasMultipleTechnicians = new Set(results.map((row) => row.technicianProfileId).filter(Boolean)).size > 1;
+  const isResultTab = RESULT_TAB_KEYS.includes(activeTab);
+  const activeResultTab = RESULT_TABS.find((tab) => tab.key === activeTab);
+  const tabRows = results.filter((row) => (row.inspectionType ?? "inspection") === activeTab);
+  const isCompletionTab = activeTab === "completion";
+  // Old rows can have an area that is not the checklist name. Show the column only then.
+  const showArea = !isCompletionTab && tabRows.some((row) => row.area && row.area !== row.checklistName);
+  const tabCount = (key) => results.filter((row) => (row.inspectionType ?? "inspection") === key).length;
 
   const updatePartRow = (rowId, field, value) => {
     setPartsDraft((current) => current.map((row) =>
@@ -205,23 +222,27 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
       >
         <div className="booking-modal-header">
           <div>
-            <h2 id="booking-results-title">Inspection Checklist Results</h2>
+            <h2 id="booking-results-title">Booking Results</h2>
             <p>{booking.bookingReference}</p>
           </div>
           <button type="button" aria-label="Close inspection results" onClick={onClose}>×</button>
         </div>
 
-        {canAddParts && (
-          <div className="booking-results-tabs" role="tablist" aria-label="Booking result sections">
+        <div className="booking-results-tabs" role="tablist" aria-label="Booking result sections">
+          {RESULT_TABS.map((tab) => (
             <button
+              key={tab.key}
               type="button"
               role="tab"
-              aria-selected={activeTab === "checklist"}
-              className={activeTab === "checklist" ? "is-active" : ""}
-              onClick={() => setActiveTab("checklist")}
+              aria-selected={activeTab === tab.key}
+              className={activeTab === tab.key ? "is-active" : ""}
+              onClick={() => setActiveTab(tab.key)}
             >
-              Checklist Result
+              {tab.label}
+              {!loading && !error && <span className="booking-results-tab-count">{tabCount(tab.key)}</span>}
             </button>
+          ))}
+          {canAddParts && (<>
             <button
               type="button"
               role="tab"
@@ -232,10 +253,10 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
               Add Parts
             </button>
             <button type="button" role="tab" aria-selected={activeTab === "invoice"} className={activeTab === "invoice" ? "is-active" : ""} onClick={() => setActiveTab("invoice")}>Invoice</button>
-          </div>
-        )}
+          </>)}
+        </div>
 
-        {activeTab === "checklist" ? (
+        {isResultTab ? (
           loading ? (
             <p role="status">Loading inspection results…</p>
           ) : error ? (
@@ -243,39 +264,37 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
               <p>{error}</p>
               <button type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
             </div>
-          ) : results.length === 0 ? (
-            <p className="booking-results-empty" role="status">
-              No checklist items have a selected result for this completed job.
-            </p>
+          ) : tabRows.length === 0 ? (
+            <p className="booking-results-empty" role="status">{activeResultTab.empty}</p>
           ) : (
             <div className="booking-results-table-wrap">
               <table className="booking-results-table">
                 <thead>
                   <tr>
-                    <th scope="col">Checklist</th>
-                    <th scope="col">Area</th>
+                    {!isCompletionTab && <th scope="col">Checklist</th>}
+                    {showArea && <th scope="col">Area</th>}
                     <th scope="col">Item</th>
                     <th scope="col">Result</th>
-                    <th scope="col">Measurements</th>
-                    <th scope="col">Technician Notes</th>
-                    <th scope="col">Photo</th>
+                    {!isCompletionTab && <th scope="col">Measurements</th>}
+                    {!isCompletionTab && <th scope="col">Technician Notes</th>}
+                    {!isCompletionTab && <th scope="col">Photo</th>}
                     {hasMultipleTechnicians && <th scope="col">Technician</th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {results.map((row) => {
+                  {tabRows.map((row) => {
                     const source = imageSource(row.imageBase64);
                     const label = resultLabels[row.result] ?? row.result ?? "Not checked";
                     const measurements = measurementSummary(row);
                     return (
                       <tr key={`${row.technicianProfileId ?? "tech"}:${row.bookingInspectionId ?? "saved"}:${row.id}`}>
-                        <td>{row.checklistName || "Inspection Checklist"}</td>
-                        <td>{row.area || "—"}</td>
+                        {!isCompletionTab && <td>{row.checklistName || "Inspection Checklist"}</td>}
+                        {showArea && <td>{row.area || "—"}</td>}
                         <td>{row.checkName || `Checklist item #${row.checklistItemId ?? "—"}`}</td>
                         <td><span className={`booking-result-status booking-result-status--${String(row.result ?? "not_checked").toLowerCase()}`}>{label}</span></td>
-                        <td>{measurements || "—"}</td>
-                        <td className="booking-result-notes">{row.technicianNotes || "—"}</td>
-                        <td>
+                        {!isCompletionTab && <td>{measurements || "—"}</td>}
+                        {!isCompletionTab && <td className="booking-result-notes">{row.technicianNotes || "—"}</td>}
+                        {!isCompletionTab && <td>
                           {source ? (
                             <button
                               type="button"
@@ -287,7 +306,7 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
                               <span>View photo</span>
                             </button>
                           ) : "—"}
-                        </td>
+                        </td>}
                         {hasMultipleTechnicians
                           && <td>{row.technicianEmployeeCode || `Technician #${row.technicianProfileId}`}</td>}
                       </tr>
@@ -426,7 +445,7 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
         ) : (
           <ManagerInvoiceEditor booking={booking} parts={linkedParts} />
         )}
-        {activeTab === "checklist" && (
+        {isResultTab && (
           <div className="booking-modal-actions">
             <button type="button" onClick={onClose}>Close</button>
           </div>

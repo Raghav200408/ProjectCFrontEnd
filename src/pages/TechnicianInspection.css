@@ -313,7 +313,15 @@
   background: #e5e7eb;
   color: #4b5563;
 }
-.td-status-select:not(.pass, .fail, .suggest-upgrade, .urgent-upgrade, .client-concern, .not-applicable) {
+.td-status-select.done {
+  background: #166534;
+  color: #ffffff;
+}
+.td-status-select.replaced {
+  background: #dcfce7;
+  color: #16a34a;
+}
+.td-status-select:not(.pass, .fail, .suggest-upgrade, .urgent-upgrade, .client-concern, .not-applicable, .done, .replaced) {
   background: var(--card);
   color: var(--muted);
 }
@@ -433,4 +441,61 @@
   .td-page * {
     transition: none !important;
   }
+}
+
+/* free-text notes for items without measurements or options */
+.td-notes-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 13px;
+}
+.td-notes-input:focus {
+  outline: 2px solid #ef2b33;
+  outline-offset: -1px;
+}
+
+/* editable option chips */
+.td-option-label {
+  cursor: text;
+}
+.td-option-label:hover {
+  text-decoration: underline dotted;
+}
+/* The edit field fills the free width of the select; it never grows with its text. */
+.td-option-edit {
+  box-sizing: border-box;
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  margin: 2px;
+  padding: 2px 6px;
+  border: 1px solid #ef2b33;
+  border-radius: 2px;
+  font: inherit;
+  font-size: 85%;
+}
+
+/* The Options column takes the free width of the table, but long text never makes it wider. */
+.td-table-wrap td.td-options {
+  width: 100%;
+  max-width: 0;
+}
+
+/* Long option chips are cut with "…"; the full text shows on hover. */
+.td-option-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* While a chip is edited, the chip takes the full row of the select, so the field is wide. */
+.td-options div:has(> .td-option-edit) {
+  flex: 1 1 100%;
+  max-width: 100%;
+  min-width: 0;
 }

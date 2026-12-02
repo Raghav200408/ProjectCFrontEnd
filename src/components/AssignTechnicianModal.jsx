@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { assignTechnician, loadAssignmentOptions } from "../services/bookingService.js";
 
-function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned }) {
+function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, reassign = false }) {
+  const current = reassign ? booking.currentTechnicians ?? [] : [];
+  const currentIds = new Set(current.map((technician) => String(technician.profileId)));
+  const title = reassign ? "Reassign Technician" : "Assign Technician";
   const dialog = useRef(null);
   const busy = useRef(false);
   const [options, setOptions] = useState(null);
@@ -41,7 +44,7 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned }) 
       await assignTechnician({ bookingId: booking.id,
         technicianProfileId: Number(technicianId),
         assignedByManagerId: options.managerProfileId,
-        status: "assigned", notes: notes.trim() });
+        status: "assigned", notes: notes.trim(), replaceExisting: reassign });
       onAssigned();
     } catch (failure) {
       setError(failure.message || "Unable to assign technician.");
@@ -54,19 +57,25 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned }) 
     <dialog ref={dialog} className="booking-modal" aria-labelledby="assign-technician-title"
       onCancel={(event) => { event.preventDefault(); if (!busy.current) onClose(); }}>
       <div className="booking-modal-header">
-        <div><h2 id="assign-technician-title">Assign Technician</h2><p>{booking.bookingReference}</p></div>
+        <div><h2 id="assign-technician-title">{title}</h2><p>{booking.bookingReference}</p></div>
         <button type="button" aria-label="Close assignment form" disabled={submitting} onClick={onClose}>×</button>
       </div>
       {error && <p className="booking-form-error" role="alert">{error}</p>}
+      {reassign && (
+        <p className="booking-reassign-current">
+          Current technician: <strong>{current.map((technician) => technician.name).join(", ") || "—"}</strong>.
+          The current assignment will be cancelled, and the new technician starts the job.
+        </p>
+      )}
       {loading ? <p role="status">Loading available technicians…</p> : !options ? (
         <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt((value) => value + 1); }}>Try again</button>
-      ) : options.technicians.length === 0 ? <p role="status">No available technicians. Update technician availability and try again.</p> : (
+      ) : options.technicians.filter((technician) => !currentIds.has(String(technician.profileId))).length === 0 ? <p role="status">No other available technicians. Update technician availability and try again.</p> : (
         <form onSubmit={submit}>
           <fieldset className="booking-form-fields" disabled={submitting}>
             <label className="booking-form-wide">Technician *
               <select required value={technicianId} onChange={(event) => setTechnicianId(event.target.value)} autoFocus>
                 <option value="">Select available technician</option>
-                {options.technicians.map((technician) => <option key={technician.profileId} value={technician.profileId}>
+                {options.technicians.filter((technician) => !currentIds.has(String(technician.profileId))).map((technician) => <option key={technician.profileId} value={technician.profileId}>
                   {technician.firstName} {technician.lastName} — {technician.employeeCode}{technician.specialization ? ` (${technician.specialization})` : ""}
                 </option>)}
               </select>
@@ -77,7 +86,7 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned }) 
           </fieldset>
           <div className="booking-modal-actions">
             <button type="button" disabled={submitting} onClick={onClose}>Cancel</button>
-            <button type="submit" className="bookings-add-button" disabled={submitting}>{submitting ? "Assigning…" : "Assign Technician"}</button>
+            <button type="submit" className="bookings-add-button" disabled={submitting}>{submitting ? (reassign ? "Reassigning…" : "Assigning…") : title}</button>
           </div>
         </form>
       )}
