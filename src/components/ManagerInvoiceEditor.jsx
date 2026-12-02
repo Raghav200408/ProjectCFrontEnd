@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createOrLoadInvoice, saveInvoice, finalizeInvoice } from "../services/invoiceService.js";
 
 const field = (label, value, onChange, type = "text") => (
   <label className="mi-field">
@@ -17,8 +18,20 @@ const money = (value, currency) =>
   }).format(Number(value) || 0);
 
 export default function ManagerInvoiceEditor({ booking, parts = [] }) {
-  const customer = booking.customer || {};
-  const vehicle = booking.vehicle || {};
+  const [invoice, setInvoice] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [workshopName, setWorkshopName] = useState("AutoCare");
+  const [phoneEmail, setPhoneEmail] = useState("");
+  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().slice(0, 10));
+  const [serviceType, setServiceType] = useState("Paid");
+  const [vin, setVin] = useState("");
+  const [customerAddress, setCustomerAddress] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [vehicleName, setVehicleName] = useState("");
+  const [vehicleRegistration, setVehicleRegistration] = useState("");
+  const [terms, setTerms] = useState("Warranty applies as per manufacturer/workshop terms. Vehicles are tested/driven at owner's risk.");
   const service = booking.service || {};
   const [invoiceNo, setInvoiceNo] = useState(
     `INV-${booking.bookingReference?.replace(/\W/g, "") || booking.id}`,
@@ -45,13 +58,59 @@ export default function ManagerInvoiceEditor({ booking, parts = [] }) {
       discount: "0",
     })),
   ]);
+  useEffect(() => {
+    let active = true;
+    setError("");
+    createOrLoadInvoice(booking.id).then((saved) => {
+      if (!active) return;
+      setInvoice(saved);
+      const d = saved.document;
+      setInvoiceNo(saved.invoiceNumber);
+      setWorkshopName(d.workshopName ?? "AutoCare");
+      setAddress(d.address ?? "");
+      setPhoneEmail(d.phoneEmail ?? "");
+      setGstin(d.gstin ?? "");
+      setInvoiceDate(d.invoiceDate ?? "");
+      setServiceType(d.serviceType ?? "Paid");
+      setVin(d.vin ?? "");
+      setCustomerAddress(d.customerAddress ?? "");
+      setCustomerName(d.customerName ?? "");
+      setCustomerPhone(d.customerPhone ?? "");
+      setVehicleName(d.vehicleName ?? "");
+      setVehicleRegistration(d.vehicleRegistration ?? "");
+      setOdometer(d.odometer ?? "");
+      setNextDue(d.nextDue ?? "");
+      setPaymentStatus(d.paymentStatus ?? "Pending");
+      setPaymentMode(d.paymentMode ?? "UPI");
+      setCgst(String(d.cgst ?? 9));
+      setSgst(String(d.sgst ?? 9));
+      setTerms(d.terms ?? "");
+      setLines(d.lines ?? []);
+    }).catch((failure) => { if (active) setError(failure.message || "Unable to load invoice."); });
+    return () => { active = false; };
+  }, [booking.id]);
+  const document = () => ({ ...invoice.document, workshopName, address, phoneEmail, gstin,
+    invoiceDate, serviceType, vin, customerAddress, customerName, customerPhone,
+    vehicleName, vehicleRegistration, odometer, nextDue, paymentStatus,
+    paymentMode, cgst: Number(cgst), sgst: Number(sgst), terms, lines });
+  const persist = async (finalize = false) => {
+    if (!invoice || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      let saved = await saveInvoice(invoice.id, document());
+      if (finalize) saved = await finalizeInvoice(saved.id);
+      setInvoice(saved);
+      setLines(saved.document.lines ?? []);
+    } catch (failure) {
+      setError(failure.message || "Unable to save invoice.");
+    } finally { setBusy(false); }
+  };
   const subtotal = useMemo(
     () =>
       lines.reduce(
         (s, l) =>
-          s +
-          Math.max(0, Number(l.qty) || 0) * Math.max(0, Number(l.rate) || 0) -
-          Math.max(0, Number(l.discount) || 0),
+          s + Math.max(0, Math.max(0, Number(l.qty) || 0) * Math.max(0, Number(l.rate) || 0) - Math.max(0, Number(l.discount) || 0)),
         0,
       ),
     [lines],
@@ -66,10 +125,15 @@ export default function ManagerInvoiceEditor({ booking, parts = [] }) {
     );
   return (
     <div className="mi-wrap">
+      {error && <p role="alert" className="booking-form-error">{error}</p>}
+      {!invoice && !error && <p role="status">Loading invoice…</p>}
       <div className="mi-toolbar">
-        <strong>Editable invoice preview</strong>
+        <strong>{invoice?.status === "final" ? "Final invoice" : "Editable invoice draft"}</strong>
+        <button type="button" disabled={!invoice || busy || invoice.status === "final"} onClick={() => persist(false)}>Save draft</button>
+        <button type="button" disabled={!invoice || busy || invoice.status === "final"} onClick={() => persist(true)}>Finalize invoice</button>
         <button
           type="button"
+          disabled={!invoice || invoice.status === "final"}
           onClick={() =>
             setLines((current) => [
               ...current,
@@ -79,48 +143,42 @@ export default function ManagerInvoiceEditor({ booking, parts = [] }) {
         >
           Add line
         </button>
-        <button type="button" onClick={() => window.print()}>
+        <button type="button" disabled={invoice?.status !== "final"} onClick={() => window.print()}>
           Print invoice
         </button>
       </div>
-      <article className="mi-paper">
-        <h2>{field("Workshop / service center", "AutoCare", () => {})}</h2>
+      <article className="mi-paper" inert={invoice?.status === "final"}>
+        <h2>{field("Workshop / service center", workshopName, setWorkshopName)}</h2>
         <div className="mi-grid">
           {field("Address", address, setAddress)}
-          {field("Phone / Email", "", () => {})}
+          {field("Phone / Email", phoneEmail, setPhoneEmail)}
           {field("GSTIN / Tax ID", gstin, setGstin)}
         </div>
         <hr />
         <div className="mi-grid">
-          {field("Invoice No.", invoiceNo, setInvoiceNo)}
+          <p>Invoice No. {invoiceNo}</p>
           {field(
             "Invoice Date",
-            new Date().toISOString().slice(0, 10),
-            () => {},
+            invoiceDate,
+            setInvoiceDate,
             "date",
           )}
           {field("RO / Job Card No.", booking.bookingReference, () => {})}
-          {field("Service Type", "Paid", () => {})}
+          {field("Service Type", serviceType, setServiceType)}
         </div>
         <hr />
         <div className="mi-grid">
           <section>
             <h3>Customer details</h3>
-            <p>
-              {[customer.firstName, customer.lastName]
-                .filter(Boolean)
-                .join(" ")}
-            </p>
-            <p>{customer.phone || "Phone not recorded"}</p>
-            {field("Customer address", address, setAddress)}
+            {field("Customer name", customerName, setCustomerName)}
+            {field("Customer phone", customerPhone, setCustomerPhone)}
+            {field("Customer address", customerAddress, setCustomerAddress)}
           </section>
           <section>
             <h3>Vehicle details</h3>
-            <p>{vehicle.registrationNumber || "Registration not recorded"}</p>
-            <p>
-              {vehicle.make} {vehicle.model} {vehicle.manufacturingYear || ""}
-            </p>
-            {field("VIN / Chassis No.", vehicle.vin || "", () => {})}
+            {field("Registration number", vehicleRegistration, setVehicleRegistration)}
+            {field("Vehicle", vehicleName, setVehicleName)}
+            {field("VIN / Chassis No.", vin, setVin)}
             {field("Odometer (km)", odometer, setOdometer, "number")}
           </section>
         </div>
@@ -253,7 +311,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [] }) {
         </div>
         <label className="mi-field">
           Terms & notes
-          <textarea defaultValue="Warranty applies as per manufacturer/workshop terms. Vehicles are tested/driven at owner's risk." />
+          <textarea value={terms} onChange={(event) => setTerms(event.target.value)} />
         </label>
         <div className="mi-signatures">
           <span>Authorized signatory</span>

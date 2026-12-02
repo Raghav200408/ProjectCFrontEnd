@@ -105,6 +105,7 @@
 .booking-part-rows { display: flex; flex-direction: column; gap: 12px; }
 .booking-part-row { display: grid; grid-template-columns: minmax(220px, 1fr) 110px 150px auto; align-items: end; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; }
 .booking-part-row label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; }
+.booking-part-finding { width: fit-content; color: #a33b17; font-size: 11px; font-weight: 600; }
 .booking-part-row select, .booking-part-row input { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: 6px; padding: 9px; background: #fff; color: #142237; font: inherit; }
 .booking-part-remove, .booking-part-add { width: fit-content; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #142237; font-weight: 600; }
 .booking-part-add { color: var(--accent); }

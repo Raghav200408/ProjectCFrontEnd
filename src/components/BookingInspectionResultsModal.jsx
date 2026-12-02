@@ -19,6 +19,16 @@ const resultLabels = {
   not_applicable: "Not applicable",
 };
 
+const partFindingStatuses = new Set([
+  "attention_required",
+  "critical",
+  "suggest_upgrade",
+  "urgent_upgrade",
+  "client_concern",
+]);
+
+const normalizedPartName = (name) => String(name ?? "").trim().toLocaleLowerCase();
+
 const imageSource = (value) => {
   if (!value) return "";
   return value.startsWith("data:") ? value : `data:image/jpeg;base64,${value}`;
@@ -32,11 +42,12 @@ function measurementSummary(row) {
 }
 
 let nextPartRowId = 1;
-const newPartRow = () => ({
+const newPartRow = (checklistItemId = "", result = "") => ({
   rowId: nextPartRowId++,
-  checklistItemId: "",
+  checklistItemId: String(checklistItemId),
   quantity: "1",
   unitPrice: "",
+  result,
 });
 
 function formatPartPrice(value, currency = "INR") {
@@ -57,8 +68,10 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
   const [attempt, setAttempt] = useState(0);
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [partOptions, setPartOptions] = useState([]);
+  const [partOptionsLoaded, setPartOptionsLoaded] = useState(false);
   const [partsOptionsAttempt, setPartsOptionsAttempt] = useState(0);
   const [linkedParts, setLinkedParts] = useState([]);
+  const [linkedPartsLoaded, setLinkedPartsLoaded] = useState(false);
   const [linkedPartsLoading, setLinkedPartsLoading] = useState(false);
   const [linkedPartsError, setLinkedPartsError] = useState("");
   const [linkedPartsAttempt, setLinkedPartsAttempt] = useState(0);
@@ -70,6 +83,7 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
   const [partsSubmitting, setPartsSubmitting] = useState(false);
   const [partsSaved, setPartsSaved] = useState(false);
   const [partsSubmitted, setPartsSubmitted] = useState(false);
+  const [partsAutofilled, setPartsAutofilled] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -108,13 +122,16 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
   }, [booking.completedTechnicianProfileIds, booking.id, attempt]);
 
   useEffect(() => {
-    if (!canAddParts || activeTab !== "parts" || partOptions.length > 0) return undefined;
+    if (!canAddParts || activeTab !== "parts" || partOptionsLoaded) return undefined;
     let cancelled = false;
     setPartsLoading(true);
     setPartsLoadError("");
     getBookingPartOptions()
       .then((options) => {
-        if (!cancelled) setPartOptions(options);
+        if (!cancelled) {
+          setPartOptions(options);
+          setPartOptionsLoaded(true);
+        }
       })
       .catch((failure) => {
         if (!cancelled) setPartsLoadError(failure.message || "Unable to load inspection items.");
@@ -123,7 +140,7 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
         if (!cancelled) setPartsLoading(false);
       });
     return () => { cancelled = true; };
-  }, [activeTab, canAddParts, partOptions.length, partsOptionsAttempt]);
+  }, [activeTab, canAddParts, partOptionsLoaded, partsOptionsAttempt]);
 
   useEffect(() => {
     if (!canAddParts || !["parts", "invoice"].includes(activeTab)) return undefined;
@@ -132,7 +149,10 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
     setLinkedPartsError("");
     getBookingParts(booking.id)
       .then((parts) => {
-        if (!cancelled) setLinkedParts(parts);
+        if (!cancelled) {
+          setLinkedParts(parts);
+          setLinkedPartsLoaded(true);
+        }
       })
       .catch((failure) => {
         if (!cancelled) setLinkedPartsError(failure.message || "Unable to load parts linked to this booking.");
@@ -143,12 +163,40 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
     return () => { cancelled = true; };
   }, [activeTab, booking.id, canAddParts, linkedPartsAttempt]);
 
+  useEffect(() => {
+    if (!canAddParts || activeTab !== "parts" || partsAutofilled || loading || error
+      || !partOptionsLoaded || !linkedPartsLoaded || linkedPartsError) return;
+
+    const optionsById = new Map(partOptions.map((option) => [String(option.id), option]));
+    const linkedNames = new Set(linkedParts.map((part) => normalizedPartName(part.name)));
+    const foundIds = new Set();
+    const suggestedRows = results.flatMap((result) => {
+      const itemId = String(result.checklistItemId ?? "");
+      const option = optionsById.get(itemId);
+      if (!partFindingStatuses.has(result.result) || !option || foundIds.has(itemId)
+        || linkedNames.has(normalizedPartName(option.name))) return [];
+      foundIds.add(itemId);
+      return [newPartRow(itemId, result.result)];
+    });
+
+    if (suggestedRows.length > 0) {
+      setPartsDraft((current) => [
+        ...suggestedRows.filter((suggestion) => !current.some((row) => row.checklistItemId === suggestion.checklistItemId)),
+        ...current.filter((row) => row.checklistItemId || row.unitPrice || row.quantity !== "1"),
+      ]);
+    }
+    setPartsAutofilled(true);
+  }, [activeTab, canAddParts, error, linkedParts, linkedPartsError, linkedPartsLoaded,
+    loading, partOptions, partOptionsLoaded, partsAutofilled, results]);
+
   const closePhoto = () => setSelectedPhoto(null);
   const hasMultipleTechnicians = new Set(results.map((row) => row.technicianProfileId).filter(Boolean)).size > 1;
 
   const updatePartRow = (rowId, field, value) => {
     setPartsDraft((current) => current.map((row) =>
-      row.rowId === rowId ? { ...row, [field]: value } : row,
+      row.rowId === rowId
+        ? { ...row, [field]: value, ...(field === "checklistItemId" ? { result: "" } : {}) }
+        : row,
     ));
   };
 
@@ -181,7 +229,8 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
 
       await markBookingWaitingForParts(booking.id);
       setPartsSubmitted(true);
-      setPartsSuccess("Parts added and booking moved to waiting for parts.");
+      setPartsSuccess("Parts added to the booking and invoice draft.");
+      setActiveTab("invoice");
       onPartsAdded?.();
     } catch (failure) {
       setPartsError(savedParts
@@ -331,8 +380,8 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
               )}
             </section>
             <div>
-              <h3>Add failed parts</h3>
-              <p>Select inspection items to add to this booking.</p>
+              <h3>Add parts from inspection findings</h3>
+              <p>Items needing attention, marked failed, or flagged for an upgrade or customer concern are selected automatically. Review the list and enter each price before saving.</p>
             </div>
             {partsLoading ? (
               <p role="status">Loading inspection items…</p>
@@ -349,7 +398,7 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
                   {partsDraft.map((part, index) => (
                     <div className="booking-part-row" key={part.rowId}>
                       <label>
-                        Part
+                        Part {part.result && <span className="booking-part-finding">{resultLabels[part.result] || part.result}</span>}
                         <select
                           required
                           value={part.checklistItemId}
@@ -419,12 +468,15 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
                     ? "Parts Added"
                     : partsSaved
                       ? "Retry Status Update"
-                      : "Add Failed Parts"}
+                      : "Add Parts"}
               </button>
             </div>
           </form>
         ) : (
-          <ManagerInvoiceEditor booking={booking} parts={linkedParts} />
+          <>
+            {partsSuccess && <p className="booking-success" role="status">{partsSuccess}</p>}
+            <ManagerInvoiceEditor booking={booking} parts={linkedParts} />
+          </>
         )}
         {activeTab === "checklist" && (
           <div className="booking-modal-actions">
