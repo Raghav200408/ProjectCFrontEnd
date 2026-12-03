@@ -26,7 +26,12 @@ function RescheduleBookingModal({ booking, onClose, onRescheduled }) {
     if (!reason.trim()) { setError("Enter a reason for rescheduling."); return; }
     busy.current = true; setSubmitting(true); setError("");
     try {
-      await rescheduleBooking(booking.id, { scheduledAt: appointment.toISOString(), reason: reason.trim() });
+      const bookingIds = booking.bookingIds ?? [booking.id];
+      await Promise.all(bookingIds.map((bookingId) =>
+        rescheduleBooking(bookingId, {
+          scheduledAt: appointment.toISOString(),
+          reason: reason.trim(),
+        })));
       onRescheduled();
     } catch (failure) {
       setError(failure.message || "Unable to reschedule booking.");

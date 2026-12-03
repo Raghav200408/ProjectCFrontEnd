@@ -1,0 +1,11 @@
+.tjd-report-field select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #d9e1ea;
+  border-radius: 6px;
+  background: #fff;
+  color: #233650;
+  font: inherit;
+  font-size: 12px;
+}

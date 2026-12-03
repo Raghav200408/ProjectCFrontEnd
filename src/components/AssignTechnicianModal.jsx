@@ -41,10 +41,11 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
     setSubmitting(true);
     setError("");
     try {
-      await assignTechnician({ bookingId: booking.id,
+      const bookingIds = booking.bookingIds ?? [booking.id];
+      await Promise.all(bookingIds.map((bookingId) => assignTechnician({ bookingId,
         technicianProfileId: Number(technicianId),
         assignedByManagerId: options.managerProfileId,
-        status: "assigned", notes: notes.trim(), replaceExisting: reassign });
+        status: "assigned", notes: notes.trim(), replaceExisting: reassign })));
       onAssigned();
     } catch (failure) {
       setError(failure.message || "Unable to assign technician.");

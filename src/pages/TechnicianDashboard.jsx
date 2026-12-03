@@ -37,6 +37,21 @@ function isOverdue(job, now = new Date()) {
   if (job.scheduledAt)
     return new Date(job.scheduledAt).getTime() < now.getTime();
 
+  if (job.preferredDate) {
+    const due = new Date(`${job.preferredDate}T23:59:59`);
+    const timeMatch = String(job.time ?? "").match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (timeMatch) {
+      let hour = Number(timeMatch[1]) % 12;
+      if (timeMatch[3].toUpperCase() === "PM") hour += 12;
+      due.setHours(hour, Number(timeMatch[2]), 0, 0);
+    } else if (job.time === "morning") {
+      due.setHours(12, 0, 0, 0);
+    } else if (job.time === "afternoon") {
+      due.setHours(17, 0, 0, 0);
+    }
+    return due.getTime() < now.getTime();
+  }
+
   // Preferred-time bookings have no exact time, so use the end of the selected slot.
   const dueHour =
     job.time === "morning" ? 12 : job.time === "afternoon" ? 17 : null;
@@ -44,6 +59,15 @@ function isOverdue(job, now = new Date()) {
   const due = new Date(now);
   due.setHours(dueHour, 0, 0, 0);
   return now >= due;
+}
+
+function formatDate(value) {
+  if (!value) return "Date not set";
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 export default function TechnicianDashboard() {
@@ -79,7 +103,7 @@ export default function TechnicianDashboard() {
   const overview = useMemo(
     () => [
       {
-        label: "Today's Jobs",
+        label: "Assigned Jobs",
         value: jobs.length,
         icon: <FaCalendarAlt />,
         tone: "red",
@@ -92,9 +116,10 @@ export default function TechnicianDashboard() {
         tone: "orange",
       },
       {
-        label: "Completed",
-        value: jobs.filter((job) => job.assignmentStatus === "completed")
-          .length,
+        label: "Pending",
+        value: jobs.filter((job) =>
+          ["assigned", "accepted", "paused"].includes(job.assignmentStatus),
+        ).length,
         icon: <FaCheck />,
         tone: "green",
       },
@@ -110,17 +135,23 @@ export default function TechnicianDashboard() {
 
   const visibleJobs = useMemo(
     () =>
-      jobs.filter((job) => {
-        if (statusFilter === "in-progress")
-          return job.assignmentStatus === "in_progress";
-        if (statusFilter === "pending")
-          return ["assigned", "accepted"].includes(job.assignmentStatus);
-        if (statusFilter === "scheduled")
-          return !["in_progress", "completed", "assigned", "accepted"].includes(
-            job.assignmentStatus,
-          );
-        return true;
-      }),
+      jobs
+        .filter((job) => {
+          if (statusFilter === "in-progress")
+            return job.assignmentStatus === "in_progress";
+          if (statusFilter === "pending")
+            return ["assigned", "accepted", "paused"].includes(job.assignmentStatus);
+          if (statusFilter === "scheduled")
+            return !["in_progress", "assigned", "accepted", "paused"].includes(
+              job.assignmentStatus,
+            );
+          return true;
+        })
+        .sort((left, right) =>
+          String(left.preferredDate ?? "9999-12-31").localeCompare(
+            String(right.preferredDate ?? "9999-12-31"),
+          ),
+        ),
     [jobs, statusFilter],
   );
 
@@ -150,11 +181,11 @@ export default function TechnicianDashboard() {
         <div>
           <p className="technician-kicker">Technician workspace</p>
           <h1 id="technician-dashboard-heading">Good morning, {name}!</h1>
-          <p>Here are your assigned jobs for today.</p>
+          <p>Here are all your assigned jobs that are not completed.</p>
         </div>
       </header>
 
-      <div className="technician-overview" aria-label="Today's job summary">
+      <div className="technician-overview" aria-label="Outstanding job summary">
         {overview.map((item) => (
           <article className="technician-stat-card" key={item.label}>
             <span className={`technician-stat-icon ${item.tone}`}>
@@ -174,10 +205,10 @@ export default function TechnicianDashboard() {
 
       <section
         className="technician-jobs-card"
-        aria-labelledby="today-jobs-heading"
+        aria-labelledby="assigned-jobs-heading"
       >
         <header className="technician-jobs-header">
-          <h2 id="today-jobs-heading">My Jobs Today</h2>
+          <h2 id="assigned-jobs-heading">My Assigned Jobs</h2>
           <div>
             <select
               aria-label="Filter jobs by status"
@@ -209,17 +240,17 @@ export default function TechnicianDashboard() {
           <div className="text-center mb-4" role="status">
             {jobs.length
               ? "No jobs match this status."
-              : "No jobs are assigned to you for today."}
+              : "You have no incomplete assigned jobs."}
           </div>
         ) : (
           <div className="technician-table-wrap">
             <table className="technician-jobs-table">
               <caption className="sr-only">
-                Technician jobs assigned for today
+                Incomplete jobs assigned to this technician
               </caption>
               <thead>
                 <tr>
-                  <th>Time</th>
+                  <th>Date &amp; Time</th>
                   <th>Vehicle</th>
                   <th>Service</th>
                   <th>Job Notes</th>
@@ -231,7 +262,10 @@ export default function TechnicianDashboard() {
               <tbody>
                 {visibleJobs.map((job) => (
                   <tr key={job.assignmentId}>
-                    <td className="technician-time">{statusLabel(job.time)}</td>
+                    <td className="technician-time">
+                      <strong>{formatDate(job.preferredDate)}</strong>
+                      <small>{statusLabel(job.time)}</small>
+                    </td>
                     <td>
                       <div className="technician-vehicle">
                         <span aria-hidden="true"></span>

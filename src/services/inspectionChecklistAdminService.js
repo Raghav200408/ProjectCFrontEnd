@@ -46,3 +46,37 @@ export function updateChecklistItem(id, body) {
     body,
   });
 }
+
+export function getServiceChecklists(status) {
+  const params = new URLSearchParams({ page: "0", size: "100" });
+  if (status && status !== "all") params.set("status", status);
+  return loadAll(`/api/serviceChecklists?${params}`);
+}
+
+export function getServiceChecklistItems(checklistId, status) {
+  const params = new URLSearchParams();
+  if (status && status !== "all") params.set("status", status);
+  const query = params.toString();
+  return apiRequest(
+    `/api/serviceChecklists/${checklistId}/items${query ? `?${query}` : ""}`,
+  );
+}
+
+export function createServiceChecklist(body) {
+  return apiRequest("/api/serviceChecklists", { method: "POST", body });
+}
+
+export function updateServiceChecklist(id, body) {
+  return apiRequest(`/api/serviceChecklists/${id}`, { method: "PUT", body });
+}
+
+export function createServiceChecklistItem(body) {
+  return apiRequest("/api/serviceChecklistItems", { method: "POST", body });
+}
+
+export function updateServiceChecklistItem(id, body) {
+  return apiRequest(`/api/serviceChecklistItems/${id}`, {
+    method: "PUT",
+    body,
+  });
+}

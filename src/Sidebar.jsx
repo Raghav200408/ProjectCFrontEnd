@@ -37,7 +37,7 @@ const NAV_ITEMS = [
   { id: "job-board", label: "Job Board", icon: <FaColumns />, role: "manager" },
   {
     id: "inspection-checklists",
-    label: "Inspection Checklists",
+    label: "Checklists",
     icon: <FaClipboardList />,
     role: "manager",
   },

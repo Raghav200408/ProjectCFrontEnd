@@ -3,11 +3,17 @@ import { FaClipboardList, FaEdit, FaPlus, FaToggleOff, FaToggleOn } from "react-
 import {
   createChecklistItem,
   createInspectionChecklist,
+  createServiceChecklist,
+  createServiceChecklistItem,
   getChecklistItems,
   getInspectionChecklists,
   getInspectionTypes,
+  getServiceChecklistItems,
+  getServiceChecklists,
   updateChecklistItem,
   updateInspectionChecklist,
+  updateServiceChecklist,
+  updateServiceChecklistItem,
 } from "../services/inspectionChecklistAdminService.js";
 import "../styles/ManagerChecklists.css";
 
@@ -64,6 +70,12 @@ export default function ManagerChecklists() {
       .finally(() => setLoadingInspections(false));
   }, []);
 
+  const selectedInspection = useMemo(
+    () => inspections.find((record) => String(record.id) === inspectionId),
+    [inspectionId, inspections],
+  );
+  const isServiceChecklist = selectedInspection?.type === "service";
+
   const loadChecklists = useCallback(async () => {
     if (!inspectionId) {
       setChecklists([]);
@@ -73,7 +85,9 @@ export default function ManagerChecklists() {
     setLoadingChecklists(true);
     setError("");
     try {
-      const records = await getInspectionChecklists(inspectionId, statusFilter);
+      const records = isServiceChecklist
+        ? await getServiceChecklists(statusFilter)
+        : await getInspectionChecklists(inspectionId, statusFilter);
       setChecklists(records);
       setSelectedChecklistId((current) =>
         records.some((record) => String(record.id) === current)
@@ -89,7 +103,7 @@ export default function ManagerChecklists() {
     } finally {
       setLoadingChecklists(false);
     }
-  }, [inspectionId, statusFilter]);
+  }, [inspectionId, isServiceChecklist, statusFilter]);
 
   useEffect(() => {
     loadChecklists();
@@ -107,18 +121,18 @@ export default function ManagerChecklists() {
     }
     setLoadingItems(true);
     try {
-      const records = await getChecklistItems(
-        selectedChecklistId,
-        statusFilter,
-      );
+      const records = isServiceChecklist
+        ? await getServiceChecklistItems(selectedChecklistId, statusFilter)
+        : await getChecklistItems(selectedChecklistId, statusFilter);
       setItems(records);
+      setError("");
     } catch (failure) {
       setError(failure.message || "Could not load checklist items.");
       setItems([]);
     } finally {
       setLoadingItems(false);
     }
-  }, [selectedChecklistId, statusFilter]);
+  }, [isServiceChecklist, selectedChecklistId, statusFilter]);
 
   useEffect(() => {
     loadItems();
@@ -132,14 +146,17 @@ export default function ManagerChecklists() {
     try {
       if (dialog.kind === "checklist") {
         const body = {
-          inspectionId: Number(inspectionId),
+          ...(isServiceChecklist ? {} : { inspectionId: Number(inspectionId) }),
           name: dialog.value.name.trim(),
           status: dialog.value.status,
         };
         if (dialog.value.id) {
-          await updateInspectionChecklist(dialog.value.id, body);
+          if (isServiceChecklist) await updateServiceChecklist(dialog.value.id, body);
+          else await updateInspectionChecklist(dialog.value.id, body);
         } else {
-          const created = await createInspectionChecklist(body);
+          const created = isServiceChecklist
+            ? await createServiceChecklist(body)
+            : await createInspectionChecklist(body);
           setSelectedChecklistId(String(created.id));
         }
         setDialog(null);
@@ -159,9 +176,11 @@ export default function ManagerChecklists() {
           })),
         };
         if (dialog.value.id) {
-          await updateChecklistItem(dialog.value.id, body);
+          if (isServiceChecklist) await updateServiceChecklistItem(dialog.value.id, body);
+          else await updateChecklistItem(dialog.value.id, body);
         } else {
-          await createChecklistItem(body);
+          if (isServiceChecklist) await createServiceChecklistItem(body);
+          else await createChecklistItem(body);
         }
         setDialog(null);
         await loadItems();
@@ -176,11 +195,13 @@ export default function ManagerChecklists() {
   const toggleChecklistStatus = async (checklist) => {
     try {
       if (checklist.status === "active" && !window.confirm(`Deactivate “${checklist.name}”?`)) return;
-      await updateInspectionChecklist(checklist.id, {
-        inspectionId: Number(inspectionId),
+      const body = {
+        ...(isServiceChecklist ? {} : { inspectionId: Number(inspectionId) }),
         name: checklist.name,
         status: checklist.status === "active" ? "inactive" : "active",
-      });
+      };
+      if (isServiceChecklist) await updateServiceChecklist(checklist.id, body);
+      else await updateInspectionChecklist(checklist.id, body);
       await loadChecklists();
     } catch (failure) {
       setError(failure.message || "Could not update the checklist.");
@@ -190,14 +211,22 @@ export default function ManagerChecklists() {
   const toggleItemStatus = async (item) => {
     try {
       if (item.status === "active" && !window.confirm(`Deactivate “${item.checkName}”?`)) return;
-      await updateChecklistItem(item.id, {
+      const body = {
         checklistId: item.checklistId,
         checkName: item.checkName,
         description: item.description ?? null,
         displayOrder: item.displayOrder,
         required: item.required,
         status: item.status === "active" ? "inactive" : "active",
-      });
+        reasons: itemReasons(item).map((reason) => ({
+          id: reason.id ?? null,
+          reason: reason.reason,
+          measurable: Boolean(reason.measurable),
+          units: reason.measurable ? reason.units ?? null : null,
+        })),
+      };
+      if (isServiceChecklist) await updateServiceChecklistItem(item.id, body);
+      else await updateChecklistItem(item.id, body);
       await loadItems();
     } catch (failure) {
       setError(failure.message || "Could not update the checklist item.");
@@ -218,7 +247,13 @@ export default function ManagerChecklists() {
           <span>Inspection</span>
           <select
             value={inspectionId}
-            onChange={(event) => setInspectionId(event.target.value)}
+            onChange={(event) => {
+              setSelectedChecklistId("");
+              setChecklists([]);
+              setItems([]);
+              setError("");
+              setInspectionId(event.target.value);
+            }}
             disabled={loadingInspections || !inspections.length}
           >
             {inspections.map((inspection) => (
