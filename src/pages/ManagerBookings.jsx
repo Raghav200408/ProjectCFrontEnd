@@ -4,7 +4,11 @@ import AddBookingModal from "../components/AddBookingModal.jsx";
 import AssignTechnicianModal from "../components/AssignTechnicianModal.jsx";
 import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
 import RescheduleBookingModal from "../components/RescheduleBookingModal.jsx";
-import { cancelBooking, confirmBooking, listBookings } from "../services/bookingService.js";
+import {
+  cancelBooking,
+  confirmBooking,
+  listBookings,
+} from "../services/bookingService.js";
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
 
@@ -21,11 +25,12 @@ const TABS = [
   { label: "Cancelled", status: "cancelled" },
 ];
 
-const statusLabel = (status) => status === "requested"
-  ? "Pending"
-  : status === "waiting_for_parts"
-    ? "Waiting for Parts"
-    : status?.replaceAll("_", " ");
+const statusLabel = (status) =>
+  status === "requested"
+    ? "Pending"
+    : status === "waiting_for_parts"
+      ? "Waiting for Parts"
+      : status?.replaceAll("_", " ");
 
 function ManagerBookings() {
   const user = useSessionUser();
@@ -51,20 +56,31 @@ function ManagerBookings() {
 
   const handleStatusAction = async (booking, action) => {
     if (confirmationInFlight.current) return;
-    if (action === "cancel" && !window.confirm(`Cancel booking ${booking.bookingReference}?`)) return;
+    if (
+      action === "cancel" &&
+      !window.confirm(`Cancel booking ${booking.bookingReference}?`)
+    )
+      return;
     confirmationInFlight.current = true;
     setConfirmingId(booking.id);
     setActionError("");
     setSuccess("");
     try {
-      await (action === "cancel" ? cancelBooking(booking.id) : confirmBooking(booking.id));
-      setSuccess(`Booking ${booking.bookingReference} ${action === "cancel" ? "cancelled" : "confirmed"} successfully.`);
+      const bookingIds = booking.bookingIds ?? [booking.id];
+      await (action === "cancel"
+        ? cancelBooking(bookingIds)
+        : confirmBooking(bookingIds));
+      setSuccess(
+        `Booking ${booking.bookingReference} ${action === "cancel" ? "cancelled" : "confirmed"} successfully.`,
+      );
       setLoading(true);
       // A pending row disappears after confirmation; restart pagination to avoid an empty last page.
       setPage(0);
       setRetry((value) => value + 1);
     } catch (failure) {
-      setActionError(failure.message || "Unable to update booking. Please try again.");
+      setActionError(
+        failure.message || "Unable to update booking. Please try again.",
+      );
     } finally {
       confirmationInFlight.current = false;
       setConfirmingId(null);
@@ -90,24 +106,71 @@ function ManagerBookings() {
     };
   }, [status, customerId, page, retry]);
 
+  useEffect(() => {
+    const refresh = () => setRetry((value) => value + 1);
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, 15000);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.clearInterval(timer);
+    };
+  }, []);
+
   return (
     <section className="bookings-page" aria-labelledby="bookings-heading">
       <div className="bookings-header">
         <div className="form-heading">
-        <h2 id="bookings-heading">{isCustomer ? "My Bookings" : "Bookings"}</h2>
-        <p>{isCustomer ? "Track your service requests and appointment details." : "View customer service requests and appointment details."}</p>
+          <h2 id="bookings-heading">
+            {isCustomer ? "My Bookings" : "Bookings"}
+          </h2>
+          <p>
+            {isCustomer
+              ? "Track your service requests and appointment details."
+              : "View customer service requests and appointment details."}
+          </p>
         </div>
-        {!isCustomer && <button type="button" className="bookings-add-button" onClick={() => { setSuccess(""); setAdding(true); }}>
-          <FaPlus aria-hidden="true" /> Add Booking
-        </button>}
+        {!isCustomer && (
+          <button
+            type="button"
+            className="bookings-add-button"
+            onClick={() => {
+              setSuccess("");
+              setAdding(true);
+            }}
+          >
+            <FaPlus aria-hidden="true" /> Add Booking
+          </button>
+        )}
       </div>
 
-      {success && <p className="booking-success" role="status">{success}</p>}
-      {rescheduling && <RescheduleBookingModal booking={rescheduling} onClose={() => setRescheduling(null)} onRescheduled={() => {
-        setSuccess(`Booking ${rescheduling.bookingReference} rescheduled successfully.`);
-        setRescheduling(null); setLoading(true); setPage(0); setRetry((value) => value + 1);
-      }} />}
-      {detailsBookingId !== null && <BookingDetailsModal bookingId={detailsBookingId} onClose={() => setDetailsBookingId(null)} />}
+      {success && (
+        <p className="booking-success" role="status">
+          {success}
+        </p>
+      )}
+      {rescheduling && (
+        <RescheduleBookingModal
+          booking={rescheduling}
+          onClose={() => setRescheduling(null)}
+          onRescheduled={() => {
+            setSuccess(
+              `Booking ${rescheduling.bookingReference} rescheduled successfully.`,
+            );
+            setRescheduling(null);
+            setLoading(true);
+            setPage(0);
+            setRetry((value) => value + 1);
+          }}
+        />
+      )}
+      {detailsBookingId !== null && (
+        <BookingDetailsModal
+          bookingId={detailsBookingId}
+          onClose={() => setDetailsBookingId(null)}
+        />
+      )}
       {resultBooking && (
         <Suspense fallback={<p role="status">Opening inspection results…</p>}>
           <BookingInspectionResultsModal
@@ -123,25 +186,43 @@ function ManagerBookings() {
           />
         </Suspense>
       )}
-      {!isCustomer && assigningBooking && <AssignTechnicianModal booking={assigningBooking}
-        reassign={reassigning}
-        managerUserId={user.userId ?? user.id}
-        onClose={() => setAssigningBooking(null)} onAssigned={() => {
-          setSuccess(`Technician ${reassigning ? "reassigned" : "assigned"} for booking ${assigningBooking.bookingReference}.`);
-          setAssigningBooking(null);
-          setStatus("");
-          setPage(0);
-          setLoading(true);
-          setRetry((value) => value + 1);
-        }} />}
-      {actionError && <p className="booking-form-error" role="alert">{actionError}</p>}
-      {!isCustomer && adding && <AddBookingModal onClose={() => setAdding(false)} onCreated={(booking) => {
-        setAdding(false);
-        setSuccess(`Booking ${booking.bookingReference} created successfully.`);
-        setStatus("");
-        setPage(0);
-        setRetry((value) => value + 1);
-      }} />}
+      {!isCustomer && assigningBooking && (
+        <AssignTechnicianModal
+          booking={assigningBooking}
+          reassign={reassigning}
+          managerUserId={user.userId ?? user.id}
+          onClose={() => setAssigningBooking(null)}
+          onAssigned={() => {
+            setSuccess(
+              `Technician ${reassigning ? "reassigned" : "assigned"} for booking ${assigningBooking.bookingReference}.`,
+            );
+            setAssigningBooking(null);
+            setStatus("");
+            setPage(0);
+            setLoading(true);
+            setRetry((value) => value + 1);
+          }}
+        />
+      )}
+      {actionError && (
+        <p className="booking-form-error" role="alert">
+          {actionError}
+        </p>
+      )}
+      {!isCustomer && adding && (
+        <AddBookingModal
+          onClose={() => setAdding(false)}
+          onCreated={(booking) => {
+            setAdding(false);
+            setSuccess(
+              `Booking ${booking.bookingReference} created successfully.`,
+            );
+            setStatus("");
+            setPage(0);
+            setRetry((value) => value + 1);
+          }}
+        />
+      )}
       <div className="bookings-card">
         <div className="bookings-tabs" aria-label="Filter bookings by status">
           {TABS.map((tab) => (
@@ -188,7 +269,9 @@ function ManagerBookings() {
           <>
             <div className="bookings-table-wrap">
               <table className="bookings-table">
-                <caption className="bookings-table-caption">{isCustomer ? "Your service bookings" : "Customer bookings"}</caption>
+                <caption className="bookings-table-caption">
+                  {isCustomer ? "Your service bookings" : "Customer bookings"}
+                </caption>
                 <thead>
                   <tr>
                     {[
@@ -254,10 +337,15 @@ function ManagerBookings() {
                         )}
                       </td>
                       <td>
-                        {booking.service?.name ??
-                          (booking.serviceCatalogId != null
-                            ? `Package #${booking.serviceCatalogId}`
-                            : `Service #${booking.serviceId}`)}
+                        {booking.services?.length
+                          ? booking.services.map((service) => service.name).join(", ")
+                          : booking.service?.name ??
+                            (booking.serviceCatalogId != null
+                              ? `Package #${booking.serviceCatalogId}`
+                              : `Service #${booking.serviceId}`)}
+                        {booking.bookingIds?.length > 1 && (
+                          <small>{booking.bookingIds.length} services in this booking</small>
+                        )}
                       </td>
                       <td>
                         <span
@@ -266,15 +354,21 @@ function ManagerBookings() {
                           {statusLabel(booking.status)}
                         </span>
                       </td>
-                      <td>{booking.technicians === null
-                        ? "Unavailable"
-                        : booking.technicians.length ? booking.technicians.join(", ") : "Unassigned"}</td>
+                      <td>
+                        {booking.technicians === null
+                          ? "Unavailable"
+                          : booking.technicians.length
+                            ? booking.technicians.join(", ")
+                            : "Unassigned"}
+                      </td>
                       {isManager && (
                         <td>
                           <button
                             type="button"
                             className="booking-view-result-button"
-                            disabled={!booking.completedTechnicianProfileIds?.length}
+                            disabled={
+                              !booking.completedTechnicianProfileIds?.length
+                            }
                             onClick={() => setResultBooking(booking)}
                           >
                             View Result
@@ -282,26 +376,89 @@ function ManagerBookings() {
                         </td>
                       )}
                       <td>
-                        <select className="booking-action-select" value=""
+                        <select
+                          className="booking-action-select"
+                          value=""
                           aria-label={`Actions for booking ${booking.bookingReference}`}
                           disabled={confirmingId !== null}
                           onChange={(event) => {
                             const action = event.target.value;
-                            if (action === "view") setDetailsBookingId(booking.id);
-                            else if (action === "reschedule") { setSuccess(""); setActionError(""); setRescheduling(booking); }
-                            else if (action === "assign" || action === "reassign") {
-                              setActionError(""); setSuccess("");
+                            if (action === "view")
+                              setDetailsBookingId(booking.id);
+                            else if (action === "reschedule") {
+                              setSuccess("");
+                              setActionError("");
+                              setRescheduling(booking);
+                            } else if (
+                              action === "assign" ||
+                              action === "reassign"
+                            ) {
+                              setActionError("");
+                              setSuccess("");
                               setReassigning(action === "reassign");
                               setAssigningBooking(booking);
-                            } else if (action) handleStatusAction(booking, action);
-                          }}>
-                          <option value="" disabled>{confirmingId === booking.id ? "Updating…" : "Actions"}</option>
-                          {!isCustomer && <option value="confirm" disabled={booking.status !== "requested"}>Confirm</option>}
-                          {!isCustomer && <option value="assign" disabled={booking.status !== "confirmed" || booking.technicians?.length !== 0}>Assign Technician</option>}
-                          {!isCustomer && <option value="reassign" disabled={!booking.currentTechnicians?.length || ["completed", "cancelled", "rejected"].includes(booking.status)}>Reassign Technician</option>}
+                            } else if (action)
+                              handleStatusAction(booking, action);
+                          }}
+                        >
+                          <option value="" disabled>
+                            {confirmingId === booking.id
+                              ? "Updating…"
+                              : "Actions"}
+                          </option>
+                          {!isCustomer && (
+                            <option
+                              value="confirm"
+                              disabled={booking.status !== "requested"}
+                            >
+                              Confirm
+                            </option>
+                          )}
+                          {!isCustomer && (
+                            <option
+                              value="assign"
+                              disabled={
+                                booking.status !== "confirmed" ||
+                                booking.technicians?.length !== 0
+                              }
+                            >
+                              Assign Technician
+                            </option>
+                          )}
+                          {!isCustomer && (
+                            <option
+                              value="reassign"
+                              disabled={
+                                !booking.currentTechnicians?.length ||
+                                ["completed", "cancelled", "rejected"].includes(
+                                  booking.status,
+                                )
+                              }
+                            >
+                              Reassign Technician
+                            </option>
+                          )}
                           <option value="view">View Details</option>
-                          <option value="reschedule" disabled={!["requested", "confirmed", "assigned"].includes(booking.status)}>Reschedule</option>
-                          <option value="cancel" disabled={["completed", "cancelled", "rejected"].includes(booking.status)}>Cancel Booking</option>
+                          <option
+                            value="reschedule"
+                            disabled={
+                              !["requested", "confirmed", "assigned"].includes(
+                                booking.status,
+                              )
+                            }
+                          >
+                            Reschedule
+                          </option>
+                          <option
+                            value="cancel"
+                            disabled={[
+                              "completed",
+                              "cancelled",
+                              "rejected",
+                            ].includes(booking.status)}
+                          >
+                            Cancel Booking
+                          </option>
                         </select>
                       </td>
                     </tr>

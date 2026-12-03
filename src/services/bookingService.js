@@ -38,13 +38,16 @@ export async function getBookingDetails(id) {
   const users = await Promise.allSettled(userIds.map((userId) => apiRequest(`/api/users/${userId}`)));
   const technicians = Object.fromEntries(userIds.map((userId, index) => [userId,
     users[index].status === "fulfilled" ? users[index].value : null]));
+  const selectionPaths = (booking.items ?? []).map((item) => item.serviceCatalogId != null
+    ? `/api/serviceCatalogs/${item.serviceCatalogId}` : `/api/services/${item.serviceId}`);
   const servicePath = booking.serviceCatalogId != null
     ? `/api/serviceCatalogs/${booking.serviceCatalogId}` : `/api/services/${booking.serviceId}`;
-  const [service, vehicle] = await Promise.all([
+  const [service, vehicle, ...services] = await Promise.all([
     apiRequest(servicePath).catch(() => null),
     apiRequest(`/api/vehicles/${booking.vehicleId}`).catch(() => null),
+    ...selectionPaths.map((path) => apiRequest(path).catch(() => null)),
   ]);
-  return { booking, service, vehicle, assignments: assignments.map((assignment) => ({ ...assignment,
+  return { booking, service, services: services.filter(Boolean), vehicle, assignments: assignments.map((assignment) => ({ ...assignment,
     technician: technicians[assignment.technicianUserId] })) };
 }
 
@@ -56,11 +59,13 @@ export function getBookingJobDetails(id, assignmentId) {
 }
 
 export async function confirmBooking(id) {
-  return updateBookingStatus(id, "confirmed");
+  const ids = Array.isArray(id) ? id : [id];
+  return Promise.all(ids.map((bookingId) => updateBookingStatus(bookingId, "confirmed")));
 }
 
 export async function cancelBooking(id) {
-  return updateBookingStatus(id, "cancelled");
+  const ids = Array.isArray(id) ? id : [id];
+  return Promise.all(ids.map((bookingId) => updateBookingStatus(bookingId, "cancelled")));
 }
 
 async function updateBookingStatus(id, status) {
@@ -110,6 +115,9 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
     booking.serviceCatalogId != null
       ? `/api/serviceCatalogs/${booking.serviceCatalogId}`
       : `/api/services/${booking.serviceId}`,
+    ...(booking.items ?? []).map((item) => item.serviceCatalogId != null
+      ? `/api/serviceCatalogs/${item.serviceCatalogId}`
+      : `/api/services/${item.serviceId}`),
   ]), ...assignments.flatMap((items) => (items ?? []).map((assignment) =>
     `/api/users/${assignment.technicianUserId}`))])];
   const records = await Promise.allSettled(paths.map((path) => apiRequest(path)));
@@ -117,9 +125,7 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
     path, records[index].status === "fulfilled" ? records[index].value : null,
   ]));
 
-  return {
-    ...result,
-    content: result.content.map((booking, index) => ({
+  const enriched = result.content.map((booking, index) => ({
       ...booking,
       completedTechnicianProfileIds: assignments[index] === null
         ? []
@@ -147,7 +153,21 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
       service: details[booking.serviceCatalogId != null
         ? `/api/serviceCatalogs/${booking.serviceCatalogId}`
         : `/api/services/${booking.serviceId}`],
-    })),
+      services: (booking.items ?? []).map((item) => details[item.serviceCatalogId != null
+        ? `/api/serviceCatalogs/${item.serviceCatalogId}`
+        : `/api/services/${item.serviceId}`]).filter(Boolean),
+    }));
+  const content = enriched.map((booking) => ({
+    ...booking,
+    bookingIds: [booking.id],
+    groupItems: [booking],
+    services: booking.services?.length
+      ? booking.services : [booking.service].filter(Boolean),
+  }));
+  return {
+    ...result,
+    content,
+    totalElements: result.totalElements,
   };
 }
 
@@ -158,7 +178,8 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
     getInspectionTypes(),
   ]);
   const relevantInspections = inspections.filter((inspection) =>
-    completedTechnicians.has(String(inspection.technicianProfileId)));
+    completedTechnicians.size === 0
+      || completedTechnicians.has(String(inspection.technicianProfileId)));
   const definitions = await Promise.all(
     inspectionTypes.map((inspection) => getInspectionDefinition(inspection.id)),
   );

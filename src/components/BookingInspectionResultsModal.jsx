@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
+import { money } from "./portal/portalFormat.js";
 import { getBookingInspectionResults } from "../services/bookingService.js";
 import {
   addBookingParts,
@@ -68,10 +69,20 @@ function formatPartPrice(value, currency = "INR") {
   }
 }
 
-function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, onPartsAdded }) {
+function BookingInspectionResultsModal({
+  booking,
+  onClose,
+  initialTab = "inspection",
+  canAddParts = false,
+  onPartsAdded,
+  showCustomerInvoice = false,
+  showManagerInvoice = false,
+  customerInvoice = null,
+  customerInvoiceLoading = false,
+}) {
   const dialogRef = useRef(null);
   const photoDialogRef = useRef(null);
-  const [activeTab, setActiveTab] = useState("inspection");
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -153,7 +164,8 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
   }, [activeTab, canAddParts, partOptionsLoaded, partsOptionsAttempt]);
 
   useEffect(() => {
-    if (!canAddParts || !["parts", "invoice"].includes(activeTab)) return undefined;
+    if (!(canAddParts || showManagerInvoice)
+      || !["parts", "invoice"].includes(activeTab)) return undefined;
     let cancelled = false;
     setLinkedPartsLoading(true);
     setLinkedPartsError("");
@@ -171,7 +183,7 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
         if (!cancelled) setLinkedPartsLoading(false);
       });
     return () => { cancelled = true; };
-  }, [activeTab, booking.id, canAddParts, linkedPartsAttempt]);
+  }, [activeTab, booking.id, canAddParts, linkedPartsAttempt, showManagerInvoice]);
 
   useEffect(() => {
     if (!canAddParts || activeTab !== "parts" || partsAutofilled || loading || error
@@ -291,7 +303,18 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
               {!loading && !error && <span className="booking-results-tab-count">{tabCount(tab.key)}</span>}
             </button>
           ))}
-          {canAddParts && (<>
+          {showCustomerInvoice && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "customer-invoice"}
+              className={activeTab === "customer-invoice" ? "is-active" : ""}
+              onClick={() => setActiveTab("customer-invoice")}
+            >
+              Invoice
+            </button>
+          )}
+          {canAddParts && (
             <button
               type="button"
               role="tab"
@@ -301,8 +324,10 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
             >
               Add Parts
             </button>
+          )}
+          {(canAddParts || showManagerInvoice) && (
             <button type="button" role="tab" aria-selected={activeTab === "invoice"} className={activeTab === "invoice" ? "is-active" : ""} onClick={() => setActiveTab("invoice")}>Invoice</button>
-          </>)}
+          )}
         </div>
 
         {isResultTab ? (
@@ -364,6 +389,43 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
                 </tbody>
               </table>
             </div>
+          )
+        ) : activeTab === "customer-invoice" ? (
+          customerInvoiceLoading ? (
+            <p role="status">Loading invoice…</p>
+          ) : customerInvoice ? (
+            <section className="customer-result-invoice">
+              <div className="booking-modal-actions">
+                <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
+              </div>
+              <h2>{customerInvoice.document?.workshopName || "AutoCare"}</h2>
+              <p>Invoice {customerInvoice.invoiceNumber} · Booking {customerInvoice.document?.bookingReference || booking.bookingReference}</p>
+              <p>Date: {customerInvoice.document?.invoiceDate || "—"}</p>
+              <p>Vehicle: {customerInvoice.document?.vehicleName || "—"} · {customerInvoice.document?.vehicleRegistration || "—"}</p>
+              <table className="booking-results-table">
+                <thead>
+                  <tr><th>Description</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Amount</th></tr>
+                </thead>
+                <tbody>
+                  {(customerInvoice.document?.lines || []).map((line, index) => (
+                    <tr key={index}>
+                      <td>{line.description}</td>
+                      <td>{line.qty}</td>
+                      <td>{money(line.rate, customerInvoice.currency)}</td>
+                      <td>{money(line.discount, customerInvoice.currency)}</td>
+                      <td>{money(Number(line.qty) * Number(line.rate) - Number(line.discount), customerInvoice.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p>Subtotal: {money(customerInvoice.subtotal, customerInvoice.currency)}</p>
+              <p>CGST: {money(customerInvoice.cgstAmount, customerInvoice.currency)} · SGST: {money(customerInvoice.sgstAmount, customerInvoice.currency)}</p>
+              <h3>Grand total: {money(customerInvoice.grandTotal, customerInvoice.currency)}</h3>
+              <p>Payment: {customerInvoice.document?.paymentStatus || "—"} · {customerInvoice.document?.paymentMode || "—"}</p>
+              <p>Next service due: {customerInvoice.document?.nextDue || "—"}</p>
+            </section>
+          ) : (
+            <p className="booking-results-empty" role="status">No finalized invoice is available for this booking.</p>
           )
         ) : activeTab === "parts" ? (
           <form className="booking-parts-form" onSubmit={submitParts}>
@@ -497,7 +559,7 @@ function BookingInspectionResultsModal({ booking, onClose, canAddParts = false, 
             <ManagerInvoiceEditor booking={booking} parts={linkedParts} />
           </>
         )}
-        {isResultTab && (
+        {(isResultTab || activeTab === "customer-invoice") && (
           <div className="booking-modal-actions">
             <button type="button" onClick={onClose}>Close</button>
           </div>

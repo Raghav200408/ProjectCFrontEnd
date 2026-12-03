@@ -25,7 +25,11 @@ export function Empty({ text }) {
 }
 
 export function Status({ value }) {
-  return <span className={`cp-status cp-status--${value}`}>{statusLabel(value)}</span>;
+  return (
+    <span className={`cp-status cp-status--${value}`}>
+      {statusLabel(value)}
+    </span>
+  );
 }
 
 export function Stat({ icon, label, value }) {
@@ -43,17 +47,26 @@ export function Stat({ icon, label, value }) {
 export function VehicleCard({ vehicle }) {
   return (
     <article className="cp-vehicle-card">
-      <div className="cp-car-art"><FaCar /></div>
+      <div className="cp-car-art">
+        {vehicle.imageBase64
+          ? <img src={vehicle.imageBase64} alt={`${vehicle.make} ${vehicle.model}`} />
+          : <FaCar />}
+      </div>
       <div>
-        <h3>{vehicle.make} {vehicle.model}</h3>
+        <h3>
+          {vehicle.make} {vehicle.model}
+        </h3>
         <p>{vehicle.registrationNumber || "Registration pending"}</p>
-        <span>{vehicle.manufacturingYear}{vehicle.variant ? ` · ${vehicle.variant}` : ""}</span>
+        <span>
+          {vehicle.manufacturingYear}
+          {vehicle.variant ? ` · ${vehicle.variant}` : ""}
+        </span>
       </div>
     </article>
   );
 }
 
-export function BookingTable({ rows }) {
+export function BookingTable({ rows, actionColumns = [] }) {
   if (!rows.length) return <Empty text="No bookings found" />;
 
   return (
@@ -66,16 +79,30 @@ export function BookingTable({ rows }) {
             <th>Service</th>
             <th>Date</th>
             <th>Status</th>
+            {actionColumns.map((column) => (
+              <th key={column.key}>{column.label}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((booking) => (
             <tr key={booking.id}>
-              <td><b>{booking.bookingReference}</b></td>
-              <td>{booking.vehicle ? `${booking.vehicle.make} ${booking.vehicle.model}` : `Vehicle #${booking.vehicleId}`}</td>
+              <td>
+                <b>{booking.bookingReference}</b>
+              </td>
+              <td>
+                {booking.vehicle
+                  ? `${booking.vehicle.make} ${booking.vehicle.model}`
+                  : `Vehicle #${booking.vehicleId}`}
+              </td>
               <td>{name(booking.service)}</td>
               <td>{date(booking.preferredDate)}</td>
-              <td><Status value={booking.status} /></td>
+              <td>
+                <Status value={booking.status} />
+              </td>
+              {actionColumns.map((column) => (
+                <td key={column.key}>{column.render(booking)}</td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -85,13 +112,16 @@ export function BookingTable({ rows }) {
 }
 
 export function PortalPageState({ loading, error, onRetry, children }) {
-  if (loading) return <div className="cp-loading">Loading your AutoCare account…</div>;
+  if (loading)
+    return <div className="cp-loading">Loading your AutoCare account…</div>;
   if (error) {
     return (
       <div className="cp-error">
         <strong>We could not load this page.</strong>
         <span>{error}</span>
-        <button type="button" onClick={onRetry}>Try again</button>
+        <button type="button" onClick={onRetry}>
+          Try again
+        </button>
       </div>
     );
   }

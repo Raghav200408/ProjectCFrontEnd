@@ -26,6 +26,9 @@
 .customer-form, .customer-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; border: 0; padding: 0; min-width: 0; }
 .customer-form label { display: flex; flex-direction: column; gap: 7px; font-size: 13px; font-weight: 600; }
 .customer-form input, .customer-form select { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: 6px; padding: 10px; background: #fff; color: #142237; font: inherit; }
+.vehicle-picture-field { grid-column: 1 / -1; }
+.vehicle-picture-field small { color: #718096; font-weight: 400; }
+.vehicle-picture-preview { width: min(100%, 360px); height: 180px; object-fit: cover; border: 1px solid var(--border); border-radius: 10px; }
 .customer-modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
 .customer-error, .customer-success { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; }
 .customer-error { background: #fff0f1; color: #b72a35; }

@@ -55,7 +55,8 @@ function CustomerBookings() {
     setActionError("");
     setSuccess("");
     try {
-      await (action === "cancel" ? cancelBooking(booking.id) : confirmBooking(booking.id));
+      const bookingIds = booking.bookingIds ?? [booking.id];
+      await (action === "cancel" ? cancelBooking(bookingIds) : confirmBooking(bookingIds));
       setSuccess(`Booking ${booking.bookingReference} ${action === "cancel" ? "cancelled" : "confirmed"} successfully.`);
       setLoading(true);
       // A pending row disappears after confirmation; restart pagination to avoid an empty last page.
@@ -241,10 +242,15 @@ function CustomerBookings() {
                         )}
                       </td>
                       <td>
-                        {booking.service?.name ??
-                          (booking.serviceCatalogId != null
-                            ? `Package #${booking.serviceCatalogId}`
-                            : `Service #${booking.serviceId}`)}
+                        {booking.services?.length
+                          ? booking.services.map((service) => service.name).join(", ")
+                          : booking.service?.name ??
+                            (booking.serviceCatalogId != null
+                              ? `Package #${booking.serviceCatalogId}`
+                              : `Service #${booking.serviceId}`)}
+                        {booking.bookingIds?.length > 1 && (
+                          <small>{booking.bookingIds.length} services in this booking</small>
+                        )}
                       </td>
                       <td>
                         <span
