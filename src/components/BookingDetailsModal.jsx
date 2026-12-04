@@ -47,8 +47,9 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel =
         </div>
       ) : details && <>
         {embedded && <p><strong>{details.booking.bookingReference}</strong></p>}
+        <h3 className="booking-details-subheading">Booking information</h3>
         <dl className="booking-details-grid">
-          <div><dt>Service</dt><dd>{details.service?.name ?? (details.booking.serviceCatalogId != null ? `Package #${details.booking.serviceCatalogId}` : `Service #${details.booking.serviceId}`)}</dd></div>
+          <div><dt>Services and packages</dt><dd>{details.services?.length ? details.services.map((service) => service.name).join(", ") : details.service?.name ?? "—"}</dd></div>
           <div><dt>Price</dt><dd>{details.booking.bookingPrice != null ? `${details.booking.currency} ${details.booking.bookingPrice}` : "—"}</dd></div>
           <div><dt>Vehicle</dt><dd>{details.vehicle ? `${details.vehicle.make} ${details.vehicle.model}` : `Vehicle #${details.booking.vehicleId}`}</dd></div>
           <div><dt>Registration</dt><dd>{details.vehicle?.registrationNumber || "—"}</dd></div>
@@ -58,6 +59,26 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel =
           <div><dt>Preferred time</dt><dd>{label(details.booking.preferredTime)}</dd></div>
           <div><dt>Customer notes</dt><dd>{details.booking.customerNotes || "No notes"}</dd></div>
           <div><dt>Manager notes</dt><dd>{details.booking.managerNotes || "No notes"}</dd></div>
+        </dl>
+        <h3 className="booking-details-subheading">Customer details</h3>
+        <dl className="booking-details-grid">
+          <div><dt>Name</dt><dd>{details.customer ? [details.customer.firstName, details.customer.lastName].filter(Boolean).join(" ") : "—"}</dd></div>
+          <div><dt>Email</dt><dd>{details.customer?.email || "—"}</dd></div>
+          <div><dt>Phone</dt><dd>{details.customer?.phone || "—"}</dd></div>
+          <div><dt>Customer ID</dt><dd>{details.booking.customerId}</dd></div>
+        </dl>
+        <h3 className="booking-details-subheading">Vehicle details</h3>
+        <dl className="booking-details-grid">
+          <div><dt>Make and model</dt><dd>{details.vehicle ? `${details.vehicle.make} ${details.vehicle.model}` : "—"}</dd></div>
+          <div><dt>Registration</dt><dd>{details.vehicle?.registrationNumber || "—"}</dd></div>
+          <div><dt>Manufacturing year</dt><dd>{details.vehicle?.manufacturingYear || "—"}</dd></div>
+          <div><dt>Colour</dt><dd>{details.vehicle?.colour || "—"}</dd></div>
+          <div><dt>Fuel</dt><dd>{details.vehicle?.fuel || "—"}</dd></div>
+          <div><dt>Transmission</dt><dd>{details.vehicle?.transmission || "—"}</dd></div>
+          <div><dt>Drive type</dt><dd>{details.vehicle?.driveType || "—"}</dd></div>
+          <div><dt>Body type</dt><dd>{details.vehicle?.body || "—"}</dd></div>
+          <div><dt>Engine capacity</dt><dd>{details.vehicle?.capacityCC ? `${details.vehicle.capacityCC} cc` : "—"}</dd></div>
+          {details.vehicle?.imageBase64 && <div><dt>Vehicle picture</dt><dd><img className="booking-vehicle-picture" src={details.vehicle.imageBase64} alt="Vehicle" /></dd></div>}
         </dl>
         <h3 className="booking-details-subheading">Technician assignments</h3>
         {details.booking.rescheduledAt && <section className="booking-assignment-details">
