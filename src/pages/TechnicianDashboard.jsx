@@ -15,6 +15,7 @@ import {
 } from "../services/technicianService.js";
 import { useSessionUser } from "../services/session.js";
 import "../styles/TechnicianDashboard.css";
+import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 
 function statusLabel(status = "") {
   return (
@@ -244,40 +245,25 @@ export default function TechnicianDashboard() {
           </div>
         ) : (
           <div className="technician-table-wrap">
-            <table className="technician-jobs-table">
-              <caption className="sr-only">
-                Incomplete jobs assigned to this technician
-              </caption>
-              <thead>
-                <tr>
-                  <th>Date &amp; Time</th>
-                  <th>Vehicle</th>
-                  <th>Service</th>
-                  <th>Job Notes</th>
-                  <th>Status</th>
-                  <th aria-label="More options" />
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleJobs.map((job) => (
-                  <tr key={job.assignmentId}>
-                    <td className="technician-time">
-                      <strong>{formatDate(job.preferredDate)}</strong>
-                      <small>{statusLabel(job.time)}</small>
-                    </td>
-                    <td>
-                      <div className="technician-vehicle">
+            <ReusableAgGrid
+              label="Incomplete jobs assigned to this technician"
+              captionClassName="sr-only"
+              className="technician-jobs-table"
+              headers={["Date & Time", "Vehicle", "Service", "Job Notes", "Status", "More options", "Actions"]}
+              rows={visibleJobs.map((job) => ({
+                    id: job.assignmentId,
+                    cells: [
+                      <div key="cell-0" className="technician-time"><strong>{formatDate(job.preferredDate)}</strong>
+                      <small>{statusLabel(job.time)}</small></div>,
+                      <div key="cell-1"><div className="technician-vehicle">
                         <span aria-hidden="true"></span>
                         <div>
                           <strong>{job.vehicle}</strong>
                           <small>{job.registrationNumber}</small>
                         </div>
-                      </div>
-                    </td>
-                    <td>{job.service}</td>
-                    <td className="technician-notes-cell">
-                      <div className="technician-job-notes">
+                      </div></div>,
+                      job.service,
+                      <div key="cell-3" className="technician-notes-cell"><div className="technician-job-notes">
                         <div>
                           <strong>Client notes</strong>
                           <span>
@@ -291,27 +277,21 @@ export default function TechnicianDashboard() {
                             {job.managerNotes?.trim() || "No manager notes."}
                           </span>
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span
+                      </div></div>,
+                      <div key="cell-4"><span
                         className={`technician-status ${statusTone(job.assignmentStatus)}`}
                       >
                         <i />
                         {statusLabel(job.assignmentStatus)}
-                      </span>
-                    </td>
-                    <td>
-                      <button
+                      </span></div>,
+                      <div key="cell-5"><button
                         type="button"
                         className="technician-more"
                         aria-label={`More options for ${job.vehicle}`}
                       >
                         <FaEllipsisV />
-                      </button>
-                    </td>
-                    <td>
-                      <button
+                      </button></div>,
+                      <div key="cell-6"><button
                         type="button"
                         className="technician-action"
                         disabled={startingId === job.assignmentId}
@@ -324,12 +304,10 @@ export default function TechnicianDashboard() {
                               )
                             ? "Start"
                             : "Open job"}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      </button></div>,
+                    ],
+                  }))}
+            />
           </div>
         )}
       </section>

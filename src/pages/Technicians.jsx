@@ -3,6 +3,7 @@ import { FaSearch, FaPlus, FaDownload } from "react-icons/fa";
 import TechnicianModal from "../components/TechnicianModal.jsx";
 import { listTechnicians, technicianCsv } from "../services/technicianService.js";
 import "../styles/Technicians.css";
+import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 
 const PAGE_SIZE = 20;
 const availabilityLabel = (status) => ({ available: "Available", unavailable: "Unavailable", on_leave: "On leave" })[status] ?? "Unknown";
@@ -76,23 +77,27 @@ function Technicians() {
             <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt((value) => value + 1); }}>Try again</button></div>
           : rows.length === 0 ? <div className="technicians-feedback" role="status">{query || availability ? "No technicians match your filters." : "No technicians found."}</div>
           : <>
-            <div className="technicians-table-wrap"><table className="technicians-table">
-              <caption>Technician directory</caption>
-              <thead><tr>{["Name", "Phone", "Skills", "Experience", "Active Jobs", "Availability", "Account Status", "Actions"].map((heading) =>
-                <th scope="col" key={heading}>{heading}</th>)}</tr></thead>
-              <tbody>{rows.map((technician) => <tr key={technician.id}>
-                <td><div className="technician-name"><span className="technician-avatar" aria-hidden="true">{technician.firstName?.[0]?.toUpperCase() ?? "?"}</span>
-                  <div><strong>{technician.firstName} {technician.lastName}</strong><small>{technician.employeeCode}</small></div></div></td>
-                <td>{technician.phone ? <a href={`tel:${technician.phone}`}>{technician.phone}</a> : "—"}</td>
-                <td className="technician-skills">{technician.specialization || "Not specified"}</td>
-                <td>{technician.experienceYears != null ? `${technician.experienceYears} ${technician.experienceYears === 1 ? "year" : "years"}` : "—"}</td>
-                <td className="technician-jobs">{technician.activeJobs}</td>
-                <td><span className={`technician-status technician-status--${technician.availabilityStatus}`}>{availabilityLabel(technician.availabilityStatus)}</span></td>
-                <td className="technician-account-status">{technician.status}</td>
-                <td><button type="button" className="customer-view-button" aria-label={`View details for ${technician.firstName} ${technician.lastName ?? ""}`}
-                  onClick={() => setModal({ id: technician.id })}>View Details</button></td>
-              </tr>)}</tbody>
-            </table></div>
+            <div className="technicians-table-wrap"><ReusableAgGrid
+              label="Technician directory"
+              captionClassName="customers-grid-caption"
+              className="technicians-table"
+              headers={["Name", "Phone", "Skills", "Experience", "Active Jobs", "Availability", "Account Status", "Actions"]}
+              rows={rows.map((technician) => ({
+                id: technician.id,
+                cells: [
+                  <div key="cell-0"><div className="technician-name"><span className="technician-avatar" aria-hidden="true">{technician.firstName?.[0]?.toUpperCase() ?? "?"}</span>
+                  <div><strong>{technician.firstName} {technician.lastName}</strong><small>{technician.employeeCode}</small></div></div></div>,
+                  technician.phone ? <a key="cell-1" href={`tel:${technician.phone}`}>{technician.phone}</a> : "—",
+                  <div key="cell-2" className="technician-skills">{technician.specialization || "Not specified"}</div>,
+                  technician.experienceYears != null ? `${technician.experienceYears} ${technician.experienceYears === 1 ? "year" : "years"}` : "—",
+                  <div key="cell-4" className="technician-jobs">{technician.activeJobs}</div>,
+                  <div key="cell-5"><span className={`technician-status technician-status--${technician.availabilityStatus}`}>{availabilityLabel(technician.availabilityStatus)}</span></div>,
+                  <div key="cell-6" className="technician-account-status">{technician.status}</div>,
+                  <div key="cell-7"><button type="button" className="customer-view-button" aria-label={`View details for ${technician.firstName} ${technician.lastName ?? ""}`}
+                  onClick={() => setModal({ id: technician.id })}>View Details</button></div>,
+                ],
+              }))}
+            /></div>
             <div className="technicians-footer"><span>Showing {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + rows.length} of {filtered.length}</span>
               <div><button type="button" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Previous</button>
                 <span>Page {page + 1} of {pages}</span>

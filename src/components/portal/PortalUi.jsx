@@ -1,6 +1,7 @@
 import { FaCar, FaTools } from "react-icons/fa";
 import { date, name, statusLabel } from "./portalFormat.js";
 import "../../styles/CustomerPortal.css";
+import ReusableAgGrid from "../ReusableAgGrid.jsx";
 
 export function PageHeader({ title, subtitle, action }) {
   return (
@@ -71,42 +72,25 @@ export function BookingTable({ rows, actionColumns = [] }) {
 
   return (
     <div className="cp-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Booking</th>
-            <th>Vehicle</th>
-            <th>Service</th>
-            <th>Date</th>
-            <th>Status</th>
-            {actionColumns.map((column) => (
-              <th key={column.key}>{column.label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((booking) => (
-            <tr key={booking.id}>
-              <td>
-                <b>{booking.bookingReference}</b>
-              </td>
-              <td>
-                {booking.vehicle
+      <ReusableAgGrid
+        label="Bookings"
+        headers={["Booking", "Vehicle", "Service", "Date", "Status", ...actionColumns.map((column) => column.label)]}
+        rows={rows.map((booking) => ({
+              id: booking.id,
+              cells: [
+                <div key="cell-0"><b>{booking.bookingReference}</b></div>,
+                booking.vehicle
                   ? `${booking.vehicle.make} ${booking.vehicle.model}`
-                  : `Vehicle #${booking.vehicleId}`}
-              </td>
-              <td>{name(booking.service)}</td>
-              <td>{date(booking.preferredDate)}</td>
-              <td>
-                <Status value={booking.status} />
-              </td>
-              {actionColumns.map((column) => (
-                <td key={column.key}>{column.render(booking)}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                  : `Vehicle #${booking.vehicleId}`,
+                name(booking.service),
+                date(booking.preferredDate),
+                <div key="cell-4"><Status value={booking.status} /></div>,
+                ...actionColumns.map((column) => (
+                column.render(booking)
+              )),
+              ],
+            }))}
+      />
     </div>
   );
 }
