@@ -116,16 +116,56 @@ function touchedDraftEntries(assignment) {
       .filter((entry) => entry?.touched));
 }
 
-export function getTechnicianCompletionReviewItems(assignment) {
-  return touchedDraftEntries(assignment)
-    .filter((entry) => ["Fail", "Suggest Upgrade", "Urgent Upgrade"].includes(entry.status))
-    .map((entry) => ({
-      key: `${entry.checklistId}:${entry.checklistItemId}`,
-      area: entry.checklistName || "Inspection",
-      name: entry.itemName || "Checklist item",
-      status: entry.status,
-      notes: entryNotes(entry),
-    }));
+export async function getTechnicianCompletionReviewItems(assignment) {
+  const inspections = (await getInspectionTypes())
+    .filter((inspection) => CHECKLIST_DRAFT_TYPES.includes(inspectionTypeOf(inspection)));
+  const definitions = await Promise.all(inspections.map((inspection) => getInspectionDefinition(inspection.id)));
+  return inspections.map((inspection, index) => ({
+    key: `inspection:${inspection.id}`,
+    name: inspection.name,
+    checklistId: Object.values(definitions[index]).flatMap((items) => Object.values(items ?? {}))[0]?.checklistId,
+  }));
+}
+
+const completionReviewMarker = (key) => `Checklist completion review: ${key}`;
+
+export async function loadSavedChecklistCompletionAnswers(assignment, items) {
+  requireAssignmentIds(assignment);
+  const rows = await loadSavedRows(assignment);
+  return Object.fromEntries(items.flatMap((item) => {
+    const row = rows.find((saved) => saved.checklistItemId == null
+      && saved.technicianNotes === completionReviewMarker(item.key));
+    return row && ["done", "not_applicable"].includes(row.result)
+      ? [[item.key, row.result]] : [];
+  }));
+}
+
+export async function saveChecklistCompletionAnswers(assignment, items, answers) {
+  requireAssignmentIds(assignment);
+  const rows = await loadSavedRows(assignment);
+  for (const item of items) {
+    if (!item.checklistId) throw new Error(`${item.name} has no checklist to save its completion result.`);
+    const result = answers[item.key];
+    if (!COMPLETION_RESULTS.some((option) => option.value === result))
+      throw new Error(`Select Done or Not Applicable for ${item.name}.`);
+    const marker = completionReviewMarker(item.key);
+    const existing = rows.find((saved) => saved.checklistItemId == null
+      && saved.technicianNotes === marker);
+    const body = {
+      bookingId: assignment.bookingId,
+      checklistId: item.checklistId,
+      checklistItemId: null,
+      technicianProfileId: assignment.technicianProfileId,
+      status: "completed",
+      result,
+      technicianNotes: marker,
+      imageBase64: "",
+      measurements: [],
+    };
+    await apiRequest(existing ? `/api/bookingInspections/${existing.id}` : "/api/bookingInspections", {
+      method: existing ? "PUT" : "POST", body,
+    });
+  }
 }
 
 // Returns the items of the shared Job Completion checklist, or [] if none is set up.

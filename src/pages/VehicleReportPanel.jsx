@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { apiRequest } from "../services/apiClient.js";
 import "../styles/VehicleReportPanel.css";
 
@@ -76,7 +76,7 @@ function toForm(vehicle) {
   ]);
 }
 
-export default function VehicleReportPanel({ vehicleId }) {
+const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId }, ref) {
   const [form, setForm] = useState(() => toForm(null));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -115,8 +115,7 @@ export default function VehicleReportPanel({ vehicleId }) {
     setSuccess("");
   };
 
-  const save = async (event) => {
-    event.preventDefault();
+  const save = async () => {
     setSaving(true);
     setError("");
     setFieldErrors({});
@@ -133,13 +132,17 @@ export default function VehicleReportPanel({ vehicleId }) {
       });
       setForm(toForm(savedVehicle));
       setSuccess("Vehicle report saved.");
+      return savedVehicle;
     } catch (failure) {
       setError(failure.message || "Unable to save vehicle report.");
       setFieldErrors(failure.fieldErrors || {});
+      throw failure;
     } finally {
       setSaving(false);
     }
   };
+
+  useImperativeHandle(ref, () => ({ save }));
 
   if (loading) return <p role="status">Loading vehicle report…</p>;
 
@@ -161,7 +164,7 @@ export default function VehicleReportPanel({ vehicleId }) {
         <p className="tjd-report-message error" key={field}>{field}: {message}</p>
       ))}
 
-      <form onSubmit={save}>
+      <form onSubmit={(event) => { event.preventDefault(); save().catch(() => {}); }}>
         {FIELDS.map(({ name, label, group, options, ...props }) => (
           <div key={name}>
             {group && <h3 className="tjd-report-group">{group}</h3>}
@@ -209,4 +212,6 @@ export default function VehicleReportPanel({ vehicleId }) {
       </form>
     </section>
   );
-}
+});
+
+export default VehicleReportPanel;

@@ -118,6 +118,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
   };
   const submit = async (e) => {
     e.preventDefault();
+    if (step !== 3) return;
     setSaving(true);
     setMessage("");
     try {
@@ -160,7 +161,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
           </button>
         }
       />
-      <form className="cp-book-form" onSubmit={submit}>
+      <form className="cp-book-form" onSubmit={(event) => event.preventDefault()}>
         <div className="cp-steps">
           {[
             { number: 1, label: "Service details" },
@@ -350,8 +351,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
           <div className="cp-confirm">
             <h2>Review your booking</h2>
             <p>
-              Each cart item will be created as its own booking, together in one
-              request.
+              All selected services and packages will be included in one booking.
             </p>
             <div className="cp-confirm-grid">
               <div>
@@ -433,7 +433,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               Next <FaArrowRight />
             </button>
           ) : (
-            <button type="submit" className="cp-primary" disabled={saving}>
+            <button type="button" className="cp-primary" disabled={saving} onClick={submit}>
               {saving ? "Booking…" : "Confirm booking"} <FaCheckCircle />
             </button>
           )}

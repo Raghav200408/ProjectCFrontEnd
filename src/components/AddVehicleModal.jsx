@@ -54,7 +54,6 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
       setError("Select fuel, drive type, transmission, body type, and engine capacity.");
       return;
     }
-    if (!imageBase64) { setError("Vehicle picture is required."); return; }
     busy.current = true; setSubmitting(true); setError(""); setErrors({});
     onBusyChange?.(true);
     try {
@@ -132,8 +131,8 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
               </select>
             </label>
           ))}
-          <label className="vehicle-picture-field">Vehicle picture *
-            <input type="file" accept="image/jpeg,image/png,image/webp" required={!imageBase64} onChange={selectImage} />
+          <label className="vehicle-picture-field">Vehicle picture (optional)
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={selectImage} />
             <small>JPEG, PNG, or WebP. Maximum size: 2 MB.</small>
             {imageBase64 && <img className="vehicle-picture-preview" src={imageBase64} alt="Vehicle preview" />}
           </label>

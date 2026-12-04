@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { FaPlus } from "react-icons/fa";
+import { FaPlus, FaSyncAlt } from "react-icons/fa";
 import AddBookingModal from "../components/AddBookingModal.jsx";
 import AssignTechnicianModal from "../components/AssignTechnicianModal.jsx";
 import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
@@ -7,6 +7,8 @@ import RescheduleBookingModal from "../components/RescheduleBookingModal.jsx";
 import {
   cancelBooking,
   confirmBooking,
+  addServiceToBooking,
+  loadBookingOptions,
   listBookings,
 } from "../services/bookingService.js";
 import { useSessionUser } from "../services/session.js";
@@ -45,6 +47,7 @@ function ManagerBookings() {
   const [retry, setRetry] = useState(0);
   const [adding, setAdding] = useState(false);
   const [assigningBooking, setAssigningBooking] = useState(null);
+  const [addServiceBooking, setAddServiceBooking] = useState(null);
   const [reassigning, setReassigning] = useState(false);
   const [detailsBookingId, setDetailsBookingId] = useState(null);
   const [resultBooking, setResultBooking] = useState(null);
@@ -106,18 +109,6 @@ function ManagerBookings() {
     };
   }, [status, customerId, page, retry]);
 
-  useEffect(() => {
-    const refresh = () => setRetry((value) => value + 1);
-    window.addEventListener("focus", refresh);
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
-    }, 15000);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      window.clearInterval(timer);
-    };
-  }, []);
-
   return (
     <section className="bookings-page" aria-labelledby="bookings-heading">
       <div className="bookings-header">
@@ -131,7 +122,16 @@ function ManagerBookings() {
               : "View customer service requests and appointment details."}
           </p>
         </div>
-        {!isCustomer && (
+        <div className="bookings-header-actions">
+          <button
+            type="button"
+            className="bookings-refresh-button"
+            disabled={loading}
+            onClick={() => setRetry((value) => value + 1)}
+          >
+            <FaSyncAlt aria-hidden="true" /> {loading ? "Refreshing…" : "Refresh"}
+          </button>
+          {!isCustomer && (
           <button
             type="button"
             className="bookings-add-button"
@@ -142,7 +142,8 @@ function ManagerBookings() {
           >
             <FaPlus aria-hidden="true" /> Add Booking
           </button>
-        )}
+          )}
+        </div>
       </div>
 
       {success && (
@@ -171,6 +172,7 @@ function ManagerBookings() {
           onClose={() => setDetailsBookingId(null)}
         />
       )}
+      {addServiceBooking && <AddServiceModal booking={addServiceBooking} onClose={() => setAddServiceBooking(null)} onSaved={() => { setAddServiceBooking(null); setSuccess("Service added and booking confirmed."); setRetry((value) => value + 1); }} />}
       {resultBooking && (
         <Suspense fallback={<p role="status">Opening inspection results…</p>}>
           <BookingInspectionResultsModal
@@ -385,6 +387,8 @@ function ManagerBookings() {
                             const action = event.target.value;
                             if (action === "view")
                               setDetailsBookingId(booking.id);
+                            else if (action === "add-service")
+                              setAddServiceBooking(booking);
                             else if (action === "reschedule") {
                               setSuccess("");
                               setActionError("");
@@ -407,6 +411,9 @@ function ManagerBookings() {
                               : "Actions"}
                           </option>
                           {!isCustomer && (
+                            <option value="add-service" disabled={booking.status !== "completed"}>Add New Service</option>
+                          )}
+                          {!isCustomer && (
                             <option
                               value="confirm"
                               disabled={booking.status !== "requested"}
@@ -419,7 +426,7 @@ function ManagerBookings() {
                               value="assign"
                               disabled={
                                 booking.status !== "confirmed" ||
-                                booking.technicians?.length !== 0
+                                booking.currentTechnicians?.length !== 0
                               }
                             >
                               Assign Technician
@@ -496,6 +503,35 @@ function ManagerBookings() {
       </div>
     </section>
   );
+}
+
+function AddServiceModal({ booking, onClose, onSaved }) {
+  const [options, setOptions] = useState(null);
+  const [selection, setSelection] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    Promise.all([
+      loadBookingOptions("/api/serviceCatalogs?status=active"),
+      loadBookingOptions("/api/services?status=active&individuallyBookable=true"),
+    ]).then(([packages, services]) => setOptions({ packages, services: services.filter((item) => item.catalogStatus === "active") }))
+      .catch((failure) => setError(failure.message || "Unable to load services."));
+  }, []);
+  const submit = async (event) => {
+    event.preventDefault();
+    const [type, id] = selection.split(":");
+    if (!id) return setError("Select a service or package.");
+    setSaving(true); setError("");
+    try {
+      await addServiceToBooking(booking.id, type === "package" ? { serviceCatalogId: Number(id) } : { serviceId: Number(id) });
+      onSaved();
+    } catch (failure) { setError(failure.message || "Unable to add service."); setSaving(false); }
+  };
+  return <dialog className="booking-modal" open>
+    <div className="booking-modal-header"><div><h2>Add New Service</h2><p>{booking.bookingReference}</p></div><button type="button" onClick={onClose}>×</button></div>
+    {error && <div className="booking-form-error">{error}</div>}
+    {!options ? <p>Loading services…</p> : <form onSubmit={submit}><label className="booking-form-wide">Service or package *<select value={selection} onChange={(event) => setSelection(event.target.value)} required><option value="">Select service or package</option><optgroup label="Packages">{options.packages.map((item) => <option key={item.id} value={`package:${item.id}`}>{item.name}</option>)}</optgroup><optgroup label="Individual services">{options.services.map((item) => <option key={item.id} value={`service:${item.id}`}>{item.name}</option>)}</optgroup></select></label><div className="booking-modal-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" className="bookings-add-button" disabled={saving}>{saving ? "Adding…" : "Add service"}</button></div></form>}
+  </dialog>;
 }
 
 export default ManagerBookings;

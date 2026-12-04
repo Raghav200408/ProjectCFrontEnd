@@ -14,6 +14,15 @@ export function createBooking(body) {
     Array.isArray(result) && result.length === 1 ? result[0] : result);
 }
 
+export async function addServiceToBooking(bookingId, selection) {
+  const booking = await apiRequest(`/api/bookings/${bookingId}`);
+  const fields = ["customerId", "vehicleId", "serviceCatalogId", "serviceId", "preferredDate", "preferredTime", "preferredContactMethod", "customerNotes", "managerNotes", "currency"];
+  const body = Object.fromEntries(fields.map((field) => [field, booking[field]]));
+  body.items = [...(booking.items ?? []).map((item) => ({ serviceCatalogId: item.serviceCatalogId, serviceId: item.serviceId })), selection];
+  body.status = "confirmed";
+  return apiRequest(`/api/bookings/${bookingId}`, { method: "PUT", body });
+}
+
 export async function loadAssignmentOptions(managerUserId) {
   const [manager, users] = await Promise.all([
     apiRequest(`/api/users/${managerUserId}/manager-profile`),
@@ -42,12 +51,13 @@ export async function getBookingDetails(id) {
     ? `/api/serviceCatalogs/${item.serviceCatalogId}` : `/api/services/${item.serviceId}`);
   const servicePath = booking.serviceCatalogId != null
     ? `/api/serviceCatalogs/${booking.serviceCatalogId}` : `/api/services/${booking.serviceId}`;
-  const [service, vehicle, ...services] = await Promise.all([
+  const [service, vehicle, customer, ...services] = await Promise.all([
     apiRequest(servicePath).catch(() => null),
     apiRequest(`/api/vehicles/${booking.vehicleId}`).catch(() => null),
+    apiRequest(`/api/users/${booking.customerId}`).catch(() => null),
     ...selectionPaths.map((path) => apiRequest(path).catch(() => null)),
   ]);
-  return { booking, service, services: services.filter(Boolean), vehicle, assignments: assignments.map((assignment) => ({ ...assignment,
+  return { booking, service, services: services.filter(Boolean), vehicle, customer, assignments: assignments.map((assignment) => ({ ...assignment,
     technician: technicians[assignment.technicianUserId] })) };
 }
 
@@ -197,7 +207,22 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
       });
     });
   });
-  const legacyInspections = relevantInspections.filter((inspection) => inspection.checklistItemId == null);
+  const completionReviews = relevantInspections.filter((inspection) => inspection.checklistItemId == null
+    && inspection.technicianNotes?.startsWith("Checklist completion review: inspection:"))
+    .map((inspection) => {
+      const inspectionId = Number(inspection.technicianNotes.split(":").at(-1));
+      return {
+        id: inspection.id,
+        inspectionType: "completion",
+        checkName: inspectionTypes.find((type) => type.id === inspectionId)?.name ?? "Checklist",
+        checklistName: "Job Completion",
+        result: inspection.result,
+        technicianProfileId: inspection.technicianProfileId,
+        technicianEmployeeCode: inspection.technicianEmployeeCode,
+      };
+    });
+  const legacyInspections = relevantInspections.filter((inspection) => inspection.checklistItemId == null
+    && !inspection.technicianNotes?.startsWith("Checklist completion review: inspection:"));
   const legacyResults = await Promise.all(legacyInspections.map(async (inspection) => {
     const results = await loadBookingOptions(
       `/api/bookingInspectionResults?bookingInspectionId=${encodeURIComponent(inspection.id)}`,
@@ -229,7 +254,7 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
       measurementUnit: inspection.measurementUnit,
     }));
 
-  return [...legacyResults.flat(), ...itemResults]
+  return [...legacyResults.flat(), ...itemResults, ...completionReviews]
     .filter((row) => [
       "good",
       "attention_required",

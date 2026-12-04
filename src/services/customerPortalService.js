@@ -20,10 +20,8 @@ export const getCustomer = (id) => apiRequest(`/api/users/${id}`);
 export const createService = (body) => apiRequest("/api/services", { method: "POST", body });
 export const updateCatalog = (id, body) => apiRequest(`/api/serviceCatalogs/${id}`, { method: "PUT", body });
 export const updateService = (id, body) => apiRequest(`/api/services/${id}`, { method: "PUT", body });
-export const softDeleteService = (id) => apiRequest(`/api/services/${id}`, { method: "DELETE" });
 export const getManagedCatalogs = () => all("/api/serviceCatalogs/management");
 export const getManagedServices = () => all("/api/services/management");
-export const restoreService = (id) => apiRequest(`/api/services/${id}/restore`, { method: "PUT" });
 
 export async function loadCustomerPortal(customerId, role = "customer") {
   const vehiclePath = role === "manager" ? "/api/vehicles" : `/api/vehicles?customerId=${customerId}`;
