@@ -3,6 +3,7 @@ import { FaSearch, FaPlus, FaDownload } from "react-icons/fa";
 import { customerCsv, listCustomers } from "../services/customerService.js";
 import CustomerModal from "../components/CustomerModal.jsx";
 import "../styles/Customers.css";
+import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 
 const PAGE_SIZE = 20;
 
@@ -12,7 +13,7 @@ function Customers() {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
+
   const [modal, setModal] = useState(null);
   const [success, setSuccess] = useState("");
 
@@ -59,8 +60,6 @@ function Customers() {
       ),
     ].some((value) => value?.toLowerCase().includes(query)),
   );
-  const rows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
 
   return (
     <section className="customers-page" aria-labelledby="customers-heading">
@@ -94,13 +93,11 @@ function Customers() {
                   : existing,
               ),
             );
-            setPage(0);
           }}
           onCreated={(customer) => {
             setModal(null);
             setSuccess(`Customer ${customer.firstName} created successfully.`);
             setSearch("");
-            setPage(0);
             setError("");
             setLoading(true);
             setAttempt((value) => value + 1);
@@ -118,7 +115,6 @@ function Customers() {
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
-                setPage(0);
               }}
             />
           </label>
@@ -167,69 +163,55 @@ function Customers() {
               Try again
             </button>
           </div>
-        ) : rows.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <div className="customers-feedback" role="status">
             {query ? "No customers match your search." : "No customers found."}
           </div>
         ) : (
           <>
             <div className="customers-table-wrap">
-              <table className="customers-table">
-                <caption>Customer directory</caption>
-                <thead>
-                  <tr>
-                    {[
-                      "Name",
-                      "Phone",
-                      "Email",
-                      "Vehicles",
-                      "Total Bookings",
-                      "Last Visit",
-                      "Actions",
-                    ].map((heading) => (
-                      <th key={heading} scope="col">
-                        {heading}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((customer) => (
-                    <tr key={customer.id}>
-                      <td>
-                        <div className="customer-name">
+              <ReusableAgGrid
+                label="Customer directory"
+                captionClassName="customers-grid-caption"
+                className="customers-table"
+                headers={["Name", "Phone", "Email", "Vehicles", "Total Bookings", "Last Visit", "Actions"]}
+                key={query}
+                pageSize={PAGE_SIZE}
+                sortable
+                rows={filtered.map((customer) => ({
+                      id: customer.id,
+                      sortValues: [
+                        `${customer.firstName} ${customer.lastName ?? ""}`,
+                        customer.phone,
+                        customer.email,
+                        customer.vehicles.length,
+                        customer.totalBookings,
+                        customer.lastVisit ? new Date(customer.lastVisit).getTime() : 0,
+                      ],
+                      cells: [
+                        <div key="cell-0"><div className="customer-name">
                           <span className="customer-avatar" aria-hidden="true">
                             {customer.firstName?.[0]?.toUpperCase() ?? "?"}
                           </span>
                           <span>
                             {customer.firstName} {customer.lastName}
                           </span>
-                        </div>
-                      </td>
-                      <td>
-                        {customer.phone ? (
-                          <a href={`tel:${customer.phone}`}>{customer.phone}</a>
+                        </div></div>,
+                        customer.phone ? (
+                          <a key="cell-1" href={`tel:${customer.phone}`}>{customer.phone}</a>
                         ) : (
                           "—"
-                        )}
-                      </td>
-                      <td>
-                        {customer.email ? (
-                          <a href={`mailto:${customer.email}`}>
+                        ),
+                        customer.email ? (
+                          <a key="cell-2" href={`mailto:${customer.email}`}>
                             {customer.email}
                           </a>
                         ) : (
                           "—"
-                        )}
-                      </td>
-                      <td className="customer-number">
-                        {customer.vehicles.length}
-                      </td>
-                      <td className="customer-number">
-                        {customer.totalBookings}
-                      </td>
-                      <td>
-                        {customer.lastVisit
+                        ),
+                        <div key="cell-3" className="customer-number">{customer.vehicles.length}</div>,
+                        <div key="cell-4" className="customer-number">{customer.totalBookings}</div>,
+                        customer.lastVisit
                           ? new Date(customer.lastVisit).toLocaleDateString(
                               "en-IN",
                               {
@@ -238,47 +220,18 @@ function Customers() {
                                 year: "numeric",
                               },
                             )
-                          : "No completed visits"}
-                      </td>
-                      <td>
-                        <button
+                          : "No completed visits",
+                        <div key="cell-6"><button
                           type="button"
                           className="customer-view-button"
                           aria-label={`View details for ${customer.firstName} ${customer.lastName ?? ""}`}
                           onClick={() => setModal({ customerId: customer.id })}
                         >
                           View Details
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="customers-footer">
-              <span>
-                Showing {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + rows.length}{" "}
-                of {filtered.length}
-              </span>
-              <div>
-                <button
-                  type="button"
-                  disabled={page === 0}
-                  onClick={() => setPage((value) => value - 1)}
-                >
-                  Previous
-                </button>
-                <span>
-                  Page {page + 1} of {pages}
-                </span>
-                <button
-                  type="button"
-                  disabled={page + 1 >= pages}
-                  onClick={() => setPage((value) => value + 1)}
-                >
-                  Next
-                </button>
-              </div>
+                        </button></div>,
+                      ],
+                    }))}
+              />
             </div>
           </>
         )}

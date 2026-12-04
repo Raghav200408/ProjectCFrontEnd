@@ -7,6 +7,7 @@ import RescheduleBookingModal from "../components/RescheduleBookingModal.jsx";
 import { cancelBooking, confirmBooking, listBookings } from "../services/bookingService.js";
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
+import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 
 const BookingInspectionResultsModal = lazy(
   () => import("../components/BookingInspectionResultsModal.jsx"),
@@ -175,35 +176,16 @@ function CustomerBookings() {
         ) : (
           <>
             <div className="bookings-table-wrap">
-              <table className="bookings-table">
-                <caption className="bookings-table-caption">{isCustomer ? "Your service bookings" : "Customer bookings"}</caption>
-                <thead>
-                  <tr>
-                    {[
-                      "Booking Ref",
-                      "Date & Time",
-                      "Customer",
-                      "Vehicle",
-                      "Service",
-                      "Status",
-                      "Technician",
-                      ...(isManager ? ["View Result"] : []),
-                      "Actions",
-                    ].map((heading) => (
-                      <th key={heading} scope="col">
-                        {heading}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.content.map((booking) => (
-                    <tr key={booking.id}>
-                      <td className="booking-reference">
-                        {booking.bookingReference}
-                      </td>
-                      <td>
-                        {booking.scheduledAt ? (
+              <ReusableAgGrid
+                label={isCustomer ? "Your service bookings" : "Customer bookings"}
+                captionClassName="bookings-table-caption"
+                className="bookings-table"
+                headers={["Booking Ref", "Date & Time", "Customer", "Vehicle", "Service", "Status", "Technician", ...(isManager ? ["View Result"] : []), "Actions"]}
+                rows={result.content.map((booking) => ({
+                      id: booking.id,
+                      cells: [
+                        <div key="cell-0" className="booking-reference">{booking.bookingReference}</div>,
+                        booking.scheduledAt ? (
                           new Date(booking.scheduledAt).toLocaleString(
                             "en-IN",
                             {
@@ -219,30 +201,24 @@ function CustomerBookings() {
                               {booking.preferredTime?.replaceAll("_", " ")}
                             </small>
                           </>
-                        )}
-                      </td>
-                      <td>
-                        {booking.customer
+                        ),
+                        booking.customer
                           ? [
                               booking.customer.firstName,
                               booking.customer.lastName,
                             ]
                               .filter(Boolean)
                               .join(" ")
-                          : `Customer #${booking.customerId}`}
-                      </td>
-                      <td>
-                        {booking.vehicle ? (
+                          : `Customer #${booking.customerId}`,
+                        booking.vehicle ? (
                           <>
                             {booking.vehicle.make} {booking.vehicle.model}
                             <small>{booking.vehicle.registrationNumber}</small>
                           </>
                         ) : (
                           `Vehicle #${booking.vehicleId}`
-                        )}
-                      </td>
-                      <td>
-                        {booking.services?.length
+                        ),
+                        <div key="cell-4">{booking.services?.length
                           ? booking.services.map((service) => service.name).join(", ")
                           : booking.service?.name ??
                             (booking.serviceCatalogId != null
@@ -250,32 +226,24 @@ function CustomerBookings() {
                               : `Service #${booking.serviceId}`)}
                         {booking.bookingIds?.length > 1 && (
                           <small>{booking.bookingIds.length} services in this booking</small>
-                        )}
-                      </td>
-                      <td>
-                        <span
+                        )}</div>,
+                        <div key="cell-5"><span
                           className={`booking-status booking-status--${booking.status}`}
                         >
                           {statusLabel(booking.status)}
-                        </span>
-                      </td>
-                      <td>{booking.technicians === null
+                        </span></div>,
+                        booking.technicians === null
                         ? "Unavailable"
-                        : booking.technicians.length ? booking.technicians.join(", ") : "Unassigned"}</td>
-                      {isManager && (
-                        <td>
-                          <button
+                        : booking.technicians.length ? booking.technicians.join(", ") : "Unassigned",
+                        ...(isManager ? [<div key="cell-7"><button
                             type="button"
                             className="booking-view-result-button"
                             disabled={!booking.completedTechnicianProfileIds?.length}
                             onClick={() => setResultBooking(booking)}
                           >
                             View Result
-                          </button>
-                        </td>
-                      )}
-                      <td>
-                        <select className="booking-action-select" value=""
+                          </button></div>] : []),
+                        <div key="cell-8"><select className="booking-action-select" value=""
                           aria-label={`Actions for booking ${booking.bookingReference}`}
                           disabled={confirmingId !== null}
                           onChange={(event) => {
@@ -292,12 +260,10 @@ function CustomerBookings() {
                           <option value="view">View Details</option>
                           <option value="reschedule" disabled={!["requested", "confirmed", "assigned"].includes(booking.status)}>Reschedule</option>
                           <option value="cancel" disabled={["completed", "cancelled", "rejected"].includes(booking.status)}>Cancel Booking</option>
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        </select></div>,
+                      ],
+                    }))}
+              />
             </div>
             <div className="bookings-pagination">
               <span>
