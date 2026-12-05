@@ -1,4 +1,7 @@
 import {
+  FaCalendarAlt,
+  FaCalendarTimes,
+  FaUserCheck,
   FaCalendarCheck,
   FaColumns,
   FaHistory,
@@ -35,6 +38,24 @@ const NAV_ITEMS = [
     role: "manager",
   },
   { id: "job-board", label: "Job Board", icon: <FaColumns />, role: "manager" },
+  {
+    id: "technician-schedule",
+    label: "Schedule",
+    icon: <FaCalendarAlt />,
+    role: "manager",
+  },
+  {
+    id: "attendance",
+    label: "Attendance",
+    icon: <FaUserCheck />,
+    role: "manager",
+  },
+  {
+    id: "holidays",
+    label: "Holidays",
+    icon: <FaCalendarTimes />,
+    role: "manager",
+  },
   {
     id: "inspection-checklists",
     label: "Checklists",

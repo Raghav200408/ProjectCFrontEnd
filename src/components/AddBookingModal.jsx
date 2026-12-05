@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import BookingDateField from "./BookingDateField.jsx";
+import { useHolidays } from "../hooks/useHolidays.js";
+import { bookingDateError } from "../utils/bookingDates.js";
+import { getRole } from "../services/session.js";
 import { createBooking, loadBookingOptions } from "../services/bookingService.js";
 
 function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded = false, onBusyChange }) {
@@ -9,6 +13,9 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const holidays = useHolidays();
+  // Only a manager may book more than 30 days ahead (the server checks this too).
+  const customerRules = getRole() !== "manager";
   const [form, setForm] = useState({
     customerId: fixedCustomer ? String(fixedCustomer.id) : "", vehicleId: "", selection: "", preferredDate: "",
     preferredTime: "morning", preferredContactMethod: "phone",
@@ -56,6 +63,8 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
   const submit = async (event) => {
     event.preventDefault();
     if (submitting) return;
+    const dateError = bookingDateError(form.preferredDate, { customer: customerRules, holidays });
+    if (dateError) { setError(dateError); return; }
     setSubmitting(true);
     onBusyChange?.(true);
     setError("");
@@ -114,7 +123,8 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
                 <optgroup label="Individual services">{options.services.map((item) => <option key={item.id} value={`service:${item.id}`}>{item.name}</option>)}</optgroup>
               </select></label>
               {selectedService && <p className="booking-form-wide">Price: {selectedService.currency} {selectionType === "package" ? selectedService.packagePrice : selectedService.individualPrice}</p>}
-              <label>Preferred date *<input type="date" name="preferredDate" value={form.preferredDate} onChange={updateField} required /></label>
+              <BookingDateField label="Preferred date *" name="preferredDate" customer={customerRules} holidays={holidays}
+                value={form.preferredDate} onChange={updateField} required />
               <label>Preferred time *<select name="preferredTime" value={form.preferredTime} onChange={updateField}>
                 <option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="no_preference">No preference</option>
               </select></label>

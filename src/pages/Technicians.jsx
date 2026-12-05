@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { FaSearch, FaPlus, FaDownload } from "react-icons/fa";
 import TechnicianModal from "../components/TechnicianModal.jsx";
 import { listTechnicians, technicianCsv } from "../services/technicianService.js";
+import { attendanceLabel } from "../services/attendanceService.js";
 import "../styles/Technicians.css";
 
 const PAGE_SIZE = 20;
@@ -27,7 +29,7 @@ function Technicians() {
   }, [attempt]);
 
   const query = search.trim().toLowerCase();
-  const filtered = technicians.filter((technician) => (!availability || technician.availabilityStatus === availability)
+  const filtered = technicians.filter((technician) => (!availability || technician.shownAvailability === availability)
     && [`${technician.firstName} ${technician.lastName ?? ""}`, technician.phone, technician.email,
       technician.employeeCode, technician.specialization].some((value) => value?.toLowerCase().includes(query)));
   const rows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
@@ -87,10 +89,17 @@ function Technicians() {
                 <td className="technician-skills">{technician.specialization || "Not specified"}</td>
                 <td>{technician.experienceYears != null ? `${technician.experienceYears} ${technician.experienceYears === 1 ? "year" : "years"}` : "—"}</td>
                 <td className="technician-jobs">{technician.activeJobs}</td>
-                <td><span className={`technician-status technician-status--${technician.availabilityStatus}`}>{availabilityLabel(technician.availabilityStatus)}</span></td>
+                <td><span className={`technician-status technician-status--${technician.shownAvailability}`}>{availabilityLabel(technician.shownAvailability)}</span>
+                  {technician.attendanceToday && technician.attendanceToday.status !== "present" && (
+                    <small className={`technician-attendance technician-attendance--${technician.attendanceToday.status}`}>
+                      {attendanceLabel(technician.attendanceToday)} today
+                    </small>
+                  )}</td>
                 <td className="technician-account-status">{technician.status}</td>
-                <td><button type="button" className="customer-view-button" aria-label={`View details for ${technician.firstName} ${technician.lastName ?? ""}`}
-                  onClick={() => setModal({ id: technician.id })}>View Details</button></td>
+                <td><div className="technician-actions"><button type="button" className="customer-view-button" aria-label={`View details for ${technician.firstName} ${technician.lastName ?? ""}`}
+                  onClick={() => setModal({ id: technician.id })}>View Details</button>
+                  <Link className="customer-view-button technician-schedule-link" to={`/technician-schedule?user=${technician.id}`}
+                    aria-label={`View schedule for ${technician.firstName} ${technician.lastName ?? ""}`}>Schedule</Link></div></td>
               </tr>)}</tbody>
             </table></div>
             <div className="technicians-footer"><span>Showing {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + rows.length} of {filtered.length}</span>

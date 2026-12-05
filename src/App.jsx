@@ -21,6 +21,9 @@ import Services from "./pages/Services.jsx";
 import Support from "./pages/Support.jsx";
 import TechnicianJobDetails from "./pages/TechnicianJobDetails.jsx";
 import Technicians from "./pages/Technicians.jsx";
+import TechnicianSchedule from "./pages/TechnicianSchedule.jsx";
+import ManagerHolidays from "./pages/ManagerHolidays.jsx";
+import ManagerAttendance from "./pages/ManagerAttendance.jsx";
 import Unauthorized from "./pages/Unauthorized.jsx";
 import Vehicles from "./pages/Vehicles.jsx";
 import LearnMore from "./pages/learnmore.jsx";
@@ -135,6 +138,30 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["manager"]}>
               <JobBoard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/technician-schedule"
+          element={
+            <ProtectedRoute allowedRoles={["manager"]}>
+              <TechnicianSchedule />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance"
+          element={
+            <ProtectedRoute allowedRoles={["manager"]}>
+              <ManagerAttendance />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/holidays"
+          element={
+            <ProtectedRoute allowedRoles={["manager"]}>
+              <ManagerHolidays />
             </ProtectedRoute>
           }
         />

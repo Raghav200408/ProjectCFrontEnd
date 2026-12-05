@@ -33,6 +33,9 @@
 .technician-status--available { background: #e5f8ed; color: #176d44; }
 .technician-status--unavailable { background: #fff0f1; color: #b72a35; }
 .technician-status--on_leave { background: #fff5d9; color: #906000; }
+.technician-attendance { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; }
+.technician-attendance--absent { color: #b72a35; }
+.technician-attendance--half_day { color: #906000; }
 .technicians-feedback { padding: 50px 24px; text-align: center; color: var(--muted); }
 .technicians-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px 24px; font-size: 12px; color: var(--muted); }
 .technicians-footer > div { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
@@ -41,3 +44,6 @@
 .technicians-note { margin: 12px 0; color: var(--muted); font-size: 12px; }
 .technicians-page button:focus-visible, .technicians-page a:focus-visible, .technicians-page select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 640px) { .technicians-toolbar, .technicians-footer { padding: 16px; } }
+.technician-actions { display: flex; align-items: center; gap: 8px; }
+.technicians-table a.technician-schedule-link { display: inline-flex; align-items: center; text-decoration: none; }
+.technicians-table a.technician-schedule-link:hover { text-decoration: none; }

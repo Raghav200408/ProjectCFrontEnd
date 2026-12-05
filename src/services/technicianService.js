@@ -1,4 +1,6 @@
 import { apiRequest } from "./apiClient.js";
+import { attendanceLabel, getAttendanceSheet } from "./attendanceService.js";
+import { localToday } from "../utils/bookingDates.js";
 
 export function technicianCsv(technicians) {
   const cell = (value) => {
@@ -29,7 +31,10 @@ export function technicianCsv(technicians) {
         technician.specialization,
         technician.experienceYears,
         technician.activeJobs,
-        technician.availabilityStatus?.replaceAll("_", " "),
+        (technician.shownAvailability ?? technician.availabilityStatus)?.replaceAll("_", " ") +
+          (technician.attendanceToday && technician.attendanceToday.status !== "present"
+            ? ` (${attendanceLabel(technician.attendanceToday).toLowerCase()} today)`
+            : ""),
         technician.status,
         technician.joiningDate,
       ]),
@@ -59,12 +64,20 @@ export async function getTechnicianDashboardAssignments(userId) {
   const assignments = await apiRequest(
     `/api/bookingAssignments/technician/${profile.profileId}`,
   );
-  return assignments.map((assignment) => ({
-    ...assignment,
-    service: assignment.service ?? assignment.catalogue,
-    serviceSelectionType:
-      assignment.serviceId != null ? "service" : "catalogue",
-  }));
+  // Cancelled or rejected jobs (for example after a reassign) are not the technician's work.
+  const ended = ["cancelled", "rejected"];
+  return assignments
+    .filter(
+      (assignment) =>
+        !ended.includes(assignment.assignmentStatus) &&
+        !ended.includes(assignment.bookingStatus),
+    )
+    .map((assignment) => ({
+      ...assignment,
+      service: assignment.service ?? assignment.catalogue,
+      serviceSelectionType:
+        assignment.serviceId != null ? "service" : "catalogue",
+    }));
 }
 
 export function updateTechnicianAssignmentStatus(assignment, status) {
@@ -158,8 +171,33 @@ export async function listTechnicians() {
     jobs.add(assignment.bookingId);
     activeJobs.set(assignment.technicianUserId, jobs);
   }
-  return profiles.map((profile) => ({
-    ...profile,
-    activeJobs: activeJobs.get(profile.id)?.size ?? 0,
-  }));
+  // Today's attendance. A technician marked absent today shows as unavailable (display only:
+  // the saved availability does not change, so it applies again tomorrow).
+  const today = localToday();
+  const marks = await getAttendanceSheet(today, today)
+    .then((sheet) => new Map(sheet.records.map((record) => [record.technicianProfileId, record])))
+    .catch(() => new Map());
+  return profiles.map((profile) => {
+    const attendanceToday = marks.get(profile.profileId) ?? null;
+    const absentToday = attendanceToday?.status === "absent";
+    return {
+      ...profile,
+      activeJobs: activeJobs.get(profile.id)?.size ?? 0,
+      attendanceToday,
+      shownAvailability:
+        absentToday && profile.availabilityStatus === "available"
+          ? "unavailable"
+          : profile.availabilityStatus,
+    };
+  });
+}
+
+/**
+ * Manager schedule for a date range ("YYYY-MM-DD", max 31 days).
+ * Returns { from, to, technicians: [{ profileId, userId, name, ..., jobs: [] }], unassigned: [] }.
+ */
+export function getTechnicianSchedule(from, to, technicianProfileId) {
+  const query = new URLSearchParams({ from, to });
+  if (technicianProfileId != null) query.set("technicianProfileId", technicianProfileId);
+  return apiRequest(`/api/technicians/schedule?${query}`);
 }

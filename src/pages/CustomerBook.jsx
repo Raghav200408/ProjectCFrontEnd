@@ -3,7 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { FaArrowRight, FaCheckCircle, FaPlus, FaTools } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import { createBooking } from "../services/bookingService.js";
-import { date, money, name, today } from "../components/portal/portalFormat.js";
+import { date, money, name } from "../components/portal/portalFormat.js";
+import BookingDateField from "../components/BookingDateField.jsx";
+import { useHolidays } from "../hooks/useHolidays.js";
+import { bookingDateError } from "../utils/bookingDates.js";
 import { PageHeader } from "../components/portal/PortalUi.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { PortalPageState } from "../components/portal/PortalUi.jsx";
@@ -23,6 +26,7 @@ export default function CustomerBook() {
 function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const holidays = useHolidays();
   const [form, setForm] = useState({
     vehicleId: "",
     selections: [],
@@ -108,6 +112,13 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         (form.concern === "Other" && !form.otherConcern.trim()))
     ) {
       setMessage("Choose a date, exact time, and service concern to continue.");
+      return;
+    }
+    const dateError =
+      step === 2 &&
+      bookingDateError(form.preferredDate, { customer: true, holidays });
+    if (dateError) {
+      setMessage(dateError);
       return;
     }
     setStep((current) => Math.min(3, current + 1));
@@ -268,17 +279,14 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         {step === 2 && (
           <div className="cp-step-panel">
             <div className="cp-form-row">
-              <label>
-                Preferred date
-                <input
-                  type="date"
-                  min={today}
-                  value={form.preferredDate}
-                  onChange={(e) =>
-                    setForm({ ...form, preferredDate: e.target.value })
-                  }
-                />
-              </label>
+              <BookingDateField
+                customer={true}
+                holidays={holidays}
+                value={form.preferredDate}
+                onChange={(e) =>
+                  setForm({ ...form, preferredDate: e.target.value })
+                }
+              />
               <label>
                 Preferred time
                 <select

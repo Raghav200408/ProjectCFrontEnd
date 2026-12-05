@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { VideoThumbs } from "./InspectionVideos.jsx";
+import { useInspectionVideos } from "../hooks/useInspectionVideos.js";
+import "../styles/InspectionVideos.css";
 import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
 import { money } from "./portal/portalFormat.js";
 import { getBookingInspectionResults } from "../services/bookingService.js";
@@ -80,6 +83,8 @@ function BookingInspectionResultsModal({
   customerInvoice = null,
   customerInvoiceLoading = false,
 }) {
+  const media = useInspectionVideos(booking.id);
+
   const dialogRef = useRef(null);
   const photoDialogRef = useRef(null);
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -352,6 +357,7 @@ function BookingInspectionResultsModal({
                     {!isCompletionTab && <th scope="col">Measurements</th>}
                     {!isCompletionTab && <th scope="col">Technician Notes</th>}
                     {!isCompletionTab && <th scope="col">Photo</th>}
+                    {!isCompletionTab && media.videos.length > 0 && <th scope="col">Video</th>}
                     {hasMultipleTechnicians && <th scope="col">Technician</th>}
                   </tr>
                 </thead>
@@ -380,6 +386,11 @@ function BookingInspectionResultsModal({
                               <span>View photo</span>
                             </button>
                           ) : "—"}
+                        </td>}
+                        {!isCompletionTab && media.videos.length > 0 && <td>
+                          {row.checklistItemId != null && media.byItem(row.checklistItemId).length > 0
+                            ? <VideoThumbs videos={media.byItem(row.checklistItemId)} />
+                            : "—"}
                         </td>}
                         {hasMultipleTechnicians
                           && <td>{row.technicianEmployeeCode || `Technician #${row.technicianProfileId}`}</td>}
