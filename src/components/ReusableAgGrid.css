@@ -1,0 +1,28 @@
+.reusable-ag-grid {
+  min-width: 0;
+  width: 100%;
+}
+
+.reusable-ag-grid .ag-center-cols-viewport {
+  min-height: 0;
+}
+
+.reusable-ag-grid-cell {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  padding-block: 10px;
+  white-space: normal;
+  width: 100%;
+}
+
+.reusable-ag-grid-empty {
+  padding: 24px;
+  text-align: center;
+}
+
+.customers-grid-caption {
+  padding: 20px 24px 16px;
+  color: #142237;
+  font-weight: 700;
+}
+

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   FaArrowLeft,
@@ -18,9 +18,11 @@ import {
   clearTechnicianInspectionDraft,
   getJobCompletionChecklist,
   loadSavedCompletionAnswers,
+  loadSavedChecklistCompletionAnswers,
   restoreSavedChecklistDrafts,
   getTechnicianCompletionReviewItems,
   saveJobCompletionResults,
+  saveChecklistCompletionAnswers,
   saveTechnicianInspectionProgress,
 } from "../services/inspectionChecklistService.js";
 import {
@@ -89,6 +91,7 @@ export default function TechnicianJobDetails() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [loadingCompletionReview, setLoadingCompletionReview] = useState(false);
   const [completionReviewItems, setCompletionReviewItems] = useState(null);
+  const [checklistCompletionAnswers, setChecklistCompletionAnswers] = useState({});
   const [completionItems, setCompletionItems] = useState([]);
   const [completionAnswers, setCompletionAnswers] = useState({});
   const [savingProgress, setSavingProgress] = useState(false);
@@ -99,6 +102,7 @@ export default function TechnicianJobDetails() {
   const [checklistOpened, setChecklistOpened] = useState(false);
   const [serviceChecklistOpened, setServiceChecklistOpened] = useState(false);
   const [vehicleReportOpened, setVehicleReportOpened] = useState(false);
+  const vehicleReportRef = useRef(null);
 
   const loadDetails = useCallback(async () => {
     if (bookingId == null) {
@@ -154,11 +158,13 @@ export default function TechnicianJobDetails() {
     setActionError("");
     try {
       setLoadingCompletionReview(true);
-      const reviewItems = getTechnicianCompletionReviewItems(assignment);
+      const reviewItems = await getTechnicianCompletionReviewItems(assignment);
       const jobCompletionItems = await getJobCompletionChecklist();
       const savedAnswers = await loadSavedCompletionAnswers(assignment, jobCompletionItems);
+      const savedChecklistAnswers = await loadSavedChecklistCompletionAnswers(assignment, reviewItems);
       setCompletionItems(jobCompletionItems);
       setCompletionAnswers(savedAnswers);
+      setChecklistCompletionAnswers(savedChecklistAnswers);
       setCompletionReviewItems(reviewItems);
     } catch (failure) {
       setActionError(
@@ -178,10 +184,11 @@ export default function TechnicianJobDetails() {
     setActionError("");
     setProgressMessage("");
     try {
+      if (vehicleReportOpened) await vehicleReportRef.current?.save();
       const saved = await saveTechnicianInspectionProgress(assignment);
       setProgressMessage(
         saved === null
-          ? "There are no checklist answers to save yet."
+          ? (vehicleReportOpened ? "Vehicle details saved." : "There are no checklist answers to save yet.")
           : `Progress saved at ${new Date().toLocaleTimeString("en-IN", { timeStyle: "short" })}.`,
       );
     } catch (failure) {
@@ -227,6 +234,7 @@ export default function TechnicianJobDetails() {
         inspectionStatus: "completed",
       });
       await saveJobCompletionResults(assignment, completionItems, completionAnswers);
+      await saveChecklistCompletionAnswers(assignment, completionReviewItems, checklistCompletionAnswers);
       const updated = await updateTechnicianBookingStatus(assignment, "completed");
       clearTechnicianInspectionDraft(assignment);
       setAssignmentStatus(updated.status);
@@ -248,7 +256,8 @@ export default function TechnicianJobDetails() {
     }
   };
 
-  const completionAnswered = completionItems.every((item) => completionAnswers[item.key]);
+  const completionAnswered = completionItems.every((item) => completionAnswers[item.key])
+    && (completionReviewItems ?? []).every((item) => checklistCompletionAnswers[item.key]);
 
   const progress =
     assignmentStatus === "completed"
@@ -529,7 +538,7 @@ export default function TechnicianJobDetails() {
             )}
             {vehicleReportOpened && (
               <div hidden={activeTab !== "vehicle-report"}>
-                <VehicleReportPanel vehicleId={details.vehicleId} />
+                <VehicleReportPanel ref={vehicleReportRef} vehicleId={details.vehicleId} />
               </div>
             )}
             {completionReviewItems !== null && (
@@ -540,32 +549,38 @@ export default function TechnicianJobDetails() {
                   aria-modal="true"
                   aria-labelledby="tjd-review-title"
                 >
-                  <h2 id="tjd-review-title">Checklist items to review</h2>
-                  <p>Review failed or upgrade items before submitting the checklist.</p>
+                  <h2 id="tjd-review-title">Job completion review</h2>
+                  <p>Mark each checklist and final check Done or Not Applicable.</p>
+                  <fieldset className="tjd-completion">
+                    <legend>Job Completion</legend>
                   {completionReviewItems.length === 0 ? (
                     <p className="tjd-review-empty">
-                      No items are marked Fail, Suggest Upgrade, or Urgent Upgrade.
+                      No inspection or service checklists are available.
                     </p>
                   ) : (
-                    <ul className="tjd-review-list">
+                    <ul className="tjd-completion-list">
                       {completionReviewItems.map((item) => (
                         <li key={item.key}>
-                          <div>
-                            <strong>{item.name}</strong>
-                            {item.notes && <p>{item.notes}</p>}
+                          <span id={`tjd-completion-${item.key}`}>{item.name}</span>
+                          <div className="tjd-completion-options" role="radiogroup" aria-labelledby={`tjd-completion-${item.key}`}>
+                            {COMPLETION_RESULTS.map((option) => (
+                              <label key={option.value}>
+                                <input type="radio" name={`tjd-completion-${item.key}`}
+                                  value={option.value}
+                                  checked={checklistCompletionAnswers[item.key] === option.value}
+                                  onChange={() => setChecklistCompletionAnswers((current) => ({ ...current, [item.key]: option.value }))}
+                                  disabled={completing} />
+                                {option.label}
+                              </label>
+                            ))}
                           </div>
-                          <span
-                            className={`tjd-review-status ${item.status.toLowerCase().replaceAll(" ", "-")}`}
-                          >
-                            {item.status}
-                          </span>
                         </li>
                       ))}
                     </ul>
                   )}
                   {completionItems.length > 0 && (
-                    <fieldset className="tjd-completion">
-                      <legend>Job Completion</legend>
+                    <section className="tjd-completion-checklist">
+                      <h3>Final checks</h3>
                       <p>Select Done or Not Applicable for each item before you complete the job.</p>
                       <ul className="tjd-completion-list">
                         {completionItems.map((item) => (
@@ -596,8 +611,9 @@ export default function TechnicianJobDetails() {
                           </li>
                         ))}
                       </ul>
-                    </fieldset>
+                    </section>
                   )}
+                  </fieldset>
                   {actionError && <p role="alert">{actionError}</p>}
                   <div className="tjd-review-actions">
                     <button
@@ -612,7 +628,7 @@ export default function TechnicianJobDetails() {
                       className="tjd-review-confirm"
                       onClick={confirmJobCompletion}
                       disabled={completing || !completionAnswered}
-                      title={completionAnswered ? undefined : "Answer every Job Completion item first."}
+                      title={completionAnswered ? undefined : "Answer every checklist and final check first."}
                     >
                       {completing ? "Completing…" : "Complete Job"}
                     </button>

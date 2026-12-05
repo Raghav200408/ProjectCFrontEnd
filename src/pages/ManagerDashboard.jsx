@@ -11,6 +11,7 @@ import {
 } from "react-icons/fa";
 import "../styles/ManagerDashboard.css";
 import { useSessionUser } from "../services/session.js";
+import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 
 const today = new Date();
 const TODAY = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
@@ -238,38 +239,26 @@ function ManagerDashboard() {
           </button>
         </div>
         <div className="manager-schedule-table-wrap">
-          <table className="manager-schedule-table">
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Vehicle</th>
-                <th>Registration</th>
-                <th>Service</th>
-                <th>Technician</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {SCHEDULE.map((appointment) => (
-                <tr key={`${appointment.time}-${appointment.registration}`}>
-                  <td>{appointment.time}</td>
-                  <td className="manager-schedule-vehicle">
-                    {appointment.vehicle}
-                  </td>
-                  <td>{appointment.registration}</td>
-                  <td>{appointment.service}</td>
-                  <td>{appointment.technician}</td>
-                  <td>
-                    <span
+          <ReusableAgGrid
+            label="Schedule"
+            className="manager-schedule-table"
+            headers={["Time", "Vehicle", "Registration", "Service", "Technician", "Status"]}
+            rows={SCHEDULE.map((appointment) => ({
+                  id: `${appointment.time}-${appointment.registration}`,
+                  cells: [
+                    appointment.time,
+                    <div key="cell-1" className="manager-schedule-vehicle">{appointment.vehicle}</div>,
+                    appointment.registration,
+                    appointment.service,
+                    appointment.technician,
+                    <div key="cell-5"><span
                       className={`manager-schedule-status manager-schedule-status--${appointment.tone}`}
                     >
                       {appointment.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    </span></div>,
+                  ],
+                }))}
+          />
         </div>
       </section>
 

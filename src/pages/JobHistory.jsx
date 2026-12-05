@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getJobHistory } from "../services/jobHistoryService.js";
 import { useSessionUser } from "../services/session.js";
 import "./JobHistory.css";
+import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 
 const MONTHS = [
   "Jan",
@@ -212,61 +213,26 @@ export default function JobHistory() {
         </div>
 
         <div className="jh-wrap">
-          <table>
-            <thead>
-              <tr>
-                {COLUMNS.map((c) => (
-                  <th key={c.key}>{c.label}</th>
-                ))}
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && (
-                <tr>
-                  <td className="jh-empty" colSpan={COLUMNS.length + 1}>
-                    Loading job history…
-                  </td>
-                </tr>
-              )}
-              {!loading && error && (
-                <tr>
-                  <td
-                    className="jh-empty"
-                    colSpan={COLUMNS.length + 1}
-                    role="alert"
-                  >
-                    {error}
-                  </td>
-                </tr>
-              )}
-              {!loading && !error && rows.length === 0 && (
-                <tr>
-                  <td className="jh-empty" colSpan={COLUMNS.length + 1}>
-                    No jobs match these filters.
-                  </td>
-                </tr>
-              )}
-              {!loading &&
-                !error &&
-                rows.map((job) => (
-                  <tr key={job.id}>
-                    {COLUMNS.map(({ key, render = (v) => v }) => (
-                      <td key={key}>{render(job[key])}</td>
-                    ))}
-                    <td>
-                      <button
+          <ReusableAgGrid
+            label="Job history"
+            emptyMessage={loading ? "Loading job history…" : error || "No jobs match these filters."}
+            headers={[...COLUMNS.map((c) => c.label), "Actions"]}
+            rows={loading || error ? [] : rows.map((job) => ({
+                    id: job.id,
+                    cells: [
+                      ...COLUMNS.map(({ key, render = (v) => v }) => (
+                      render(job[key])
+                    )),
+                      <div key="cell-1"><button
                         type="button"
                         className="jh-view"
                         onClick={() => setSelected(job)}
                       >
                         View
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+                      </button></div>,
+                    ],
+                  }))}
+          />
         </div>
       </div>
 
