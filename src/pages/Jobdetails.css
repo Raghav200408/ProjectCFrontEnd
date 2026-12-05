@@ -1,0 +1,354 @@
+/* Shared with the checklist page (TechnicianDashboard.css): colour variables, reset,
+   focus ring, icon style, .btn-red and .btn-ghost. Only job-specific rules live here.
+   The Work Progress checklist buttons are styled inline in JobDetails.jsx. */
+.jd-page {
+  --blue: #1e40af;
+  --green: #16a34a;
+}
+
+.jd-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* header */
+.jd-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.jd-head h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.jd-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.jd-head p span {
+  margin: 0 4px;
+}
+.jd-actions {
+  display: flex;
+  gap: 10px;
+}
+.jd-page .btn-ghost.small {
+  display: inline-flex;
+  text-decoration: none;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.jd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.jd-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.jd-pill.progress {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.jd-pill.paused {
+  background: #fef3c7;
+  color: #d97706;
+}
+.jd-pill.done {
+  background: #dcfce7;
+  color: var(--green);
+}
+
+/* tabs */
+.jd-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.jd-tabs button {
+  padding: 12px 18px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.jd-tabs button:hover {
+  color: var(--red);
+}
+.jd-tabs button.active {
+  border-bottom-color: var(--red);
+  color: var(--red);
+  font-weight: 600;
+}
+
+/* layout + cards */
+.jd-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.jd-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.jd-card {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.jd-card h2 {
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.jd-narrow {
+  max-width: 720px;
+}
+
+.jd-vehicle,
+.jd-customer {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.jd-vehicle div,
+.jd-customer div {
+  display: flex;
+  flex-direction: column;
+}
+.jd-vehicle strong {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+.jd-vehicle span,
+.jd-customer span:not(.jd-avatar) {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.jd-customer strong {
+  font-size: 15px;
+}
+.jd-car {
+  width: 150px;
+  flex: none;
+}
+.jd-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: #e0e7ff;
+  color: var(--blue);
+}
+.jd-customer .btn-ghost {
+  align-self: flex-start;
+}
+.jd-concern {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* job information */
+.jd-info {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+}
+.jd-info div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.jd-info dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.jd-info dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+}
+
+/* progress */
+.jd-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.jd-bar div {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--line);
+}
+.jd-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--blue);
+  transition: width 0.25s;
+}
+.jd-bar b {
+  min-width: 40px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+}
+.jd-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jd-hint {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* editable lists (tasks, parts, notes) and history */
+.jd-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.jd-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.jd-add input.narrow {
+  flex: none;
+  width: 80px;
+}
+.jd-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jd-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.jd-list li:first-child {
+  border-top: 0;
+}
+.jd-list li > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.jd-list li.done > span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.jd-list small {
+  color: var(--muted);
+  font-size: 11px;
+  text-decoration: none;
+}
+.jd-list input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+}
+.jd-x {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+}
+.jd-x:hover {
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+.jd-empty {
+  margin: 0;
+  padding: 20px 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .jd-grid {
+    grid-template-columns: 1fr;
+  }
+  .jd-head {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .jd-vehicle {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jd-bar i {
+    transition: none;
+  }
+}

@@ -1,0 +1,501 @@
+.td-page,
+.jd-page {
+  --red: var(--accent, #e11d2e);
+  --card: var(--card-bg, #fff);
+  --ink: var(--text-primary, #14161a);
+  --muted: var(--text-secondary, #6b7280);
+  --line: var(--border-color, #e5e7eb);
+  --head: var(--table-head-bg, #f3f4f6);
+  --tab-on: var(--tab-active-bg, #fde8ea);
+
+  width: 100%;
+  color: var(--ink);
+  font-family: inherit;
+}
+
+.td-page *,
+.td-page *::before,
+.td-page *::after,
+.jd-page *,
+.jd-page *::before,
+.jd-page *::after {
+  box-sizing: border-box;
+}
+.td-page button,
+.jd-page button {
+  font: inherit;
+  cursor: pointer;
+}
+.td-page :focus-visible,
+.jd-page :focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+.td-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.td-plain {
+  display: grid;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+/* header */
+.td-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.td-head h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+.td-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.td-head strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.td-head span {
+  margin: 0 6px;
+}
+.btn-red {
+  padding: 11px 26px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn-red:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+.btn-red:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-ghost {
+  padding: 11px 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.td-autosave-note {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.td-inspection-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.td-inspection-picker button {
+  min-width: 190px;
+  max-width: 320px;
+  min-height: 72px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.td-inspection-picker button.active {
+  border-color: var(--red);
+  background: var(--tab-on);
+  color: var(--red);
+}
+
+.td-checklist-picker {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.td-checklist-picker button {
+  flex: none;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.td-checklist-picker button.active {
+  border-bottom-color: var(--red);
+  color: var(--red);
+  font-weight: 600;
+}
+
+.td-checklist-content {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.td-checklist-content h2 {
+  margin: 0;
+  padding: 16px 18px;
+  font-size: 17px;
+}
+
+.td-checklist-content .td-table-wrap table {
+  min-width: 760px;
+}
+
+.td-measurements {
+  display: grid;
+  gap: 10px;
+  min-width: 220px;
+}
+
+.td-measurement {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) 90px;
+  gap: 8px;
+}
+
+.td-measurement label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.td-measurement input {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+/* card: tabs left, table right */
+.td-card {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.td-tabs {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 200px;
+  padding: 8px;
+  border-right: 1px solid var(--line);
+}
+.td-tabs button {
+  padding: 14px 16px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.td-tabs button:hover {
+  background: var(--head);
+}
+.td-tabs button.active {
+  border-left-color: var(--red);
+  background: var(--tab-on);
+  color: var(--red);
+  font-weight: 600;
+}
+.td-table-wrap {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+}
+.td-table-wrap table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  text-align: left;
+}
+.td-table-wrap th {
+  padding: 14px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.td-table-wrap td {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+.td-item {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.td-item-description {
+  min-width: 180px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* checklist status dropdown */
+.td-status-select {
+  width: 120px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.td-status-select.pass {
+  background: #dcfce7;
+  color: #16a34a;
+}
+.td-status-select.fail {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.td-status-select.suggest-upgrade {
+  background: #fef3c7;
+  color: #b77900;
+}
+.td-status-select.urgent-upgrade {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.td-status-select.client-concern {
+  background: #dbeafe;
+  color: #2563eb;
+}
+.td-status-select.not-applicable {
+  background: #e5e7eb;
+  color: #4b5563;
+}
+.td-status-select.done {
+  background: #166534;
+  color: #ffffff;
+}
+.td-status-select.replaced {
+  background: #dcfce7;
+  color: #16a34a;
+}
+.td-status-select:not(.pass, .fail, .suggest-upgrade, .urgent-upgrade, .client-concern, .not-applicable, .done, .replaced) {
+  background: var(--card);
+  color: var(--muted);
+}
+
+/* photo */
+.td-photo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.td-photo .td-plain:hover {
+  color: var(--red);
+}
+.td-photo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+.td-photo-input:focus-visible + .td-icon {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+.td-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #3a3d44, #14161a 70%) center / cover;
+}
+
+/* camera popup */
+.cam-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.7);
+}
+.cam-box {
+  width: min(480px, 100%);
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--card, #fff);
+  color: var(--ink, #14161a);
+}
+.cam-box h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+.cam-box video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: #000;
+  object-fit: cover;
+}
+.cam-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 240px;
+  padding: 16px;
+  border: 2px dashed var(--line, #e5e7eb);
+  border-radius: 8px;
+  text-align: center;
+}
+.cam-fallback p {
+  margin: 0;
+  max-width: 340px;
+  font-size: 13px;
+  color: var(--muted, #6b7280);
+}
+.cam-fallback label {
+  cursor: pointer;
+}
+.cam-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 820px) {
+  .td-head {
+    flex-direction: column;
+  }
+  .td-card {
+    flex-direction: column;
+  }
+  .td-tabs {
+    flex-direction: row;
+    width: auto;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .td-tabs button {
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+  }
+  .td-tabs button.active {
+    border-bottom-color: var(--red);
+  }
+  .td-autosave-note {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .td-page * {
+    transition: none !important;
+  }
+}
+
+/* free-text notes for items without measurements or options */
+.td-notes-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 13px;
+}
+.td-notes-input:focus {
+  outline: 2px solid #ef2b33;
+  outline-offset: -1px;
+}
+
+/* editable option chips */
+.td-option-label {
+  cursor: text;
+}
+.td-option-label:hover {
+  text-decoration: underline dotted;
+}
+/* The edit field fills the free width of the select; it never grows with its text. */
+.td-option-edit {
+  box-sizing: border-box;
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  margin: 2px;
+  padding: 2px 6px;
+  border: 1px solid #ef2b33;
+  border-radius: 2px;
+  font: inherit;
+  font-size: 85%;
+}
+
+/* The Options column takes the free width of the table, but long text never makes it wider. */
+.td-table-wrap td.td-options {
+  width: 100%;
+  max-width: 0;
+}
+
+/* Long option chips are cut with "…"; the full text shows on hover. */
+.td-option-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* While a chip is edited, the chip takes the full row of the select, so the field is wide. */
+.td-options div:has(> .td-option-edit) {
+  flex: 1 1 100%;
+  max-width: 100%;
+  min-width: 0;
+}

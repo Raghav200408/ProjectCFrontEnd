@@ -1,0 +1,396 @@
+.manager-dashboard {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  color: #172338;
+}
+
+.manager-dashboard-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.manager-dashboard-header h1 {
+  margin: 5px 0;
+  font-size: clamp(24px, 3vw, 30px);
+  letter-spacing: -0.7px;
+}
+
+.manager-dashboard-header > div:first-child > p:last-child,
+.manager-panel-heading p {
+  margin: 0;
+  color: #748198;
+  font-size: 12px;
+}
+
+.manager-dashboard-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #ed282e;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.manager-dashboard-date {
+  padding: 9px 12px;
+  border: 1px solid #e2e7ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #56657a;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.manager-dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.manager-metric-card,
+.manager-dashboard-panel {
+  border: 1px solid #e2e7ef;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(16, 28, 45, 0.035);
+}
+
+.manager-metric-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 15px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.manager-metric-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbd4e0;
+  box-shadow: 0 8px 22px rgba(16, 28, 45, 0.08);
+}
+
+.manager-metric-card:focus-visible {
+  outline: 3px solid rgba(237, 40, 46, 0.35);
+  outline-offset: 2px;
+}
+
+.manager-metric-icon {
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.manager-metric-icon--red { background: #fff0f0; color: #ed282e; }
+.manager-metric-icon--orange { background: #fff5e8; color: #e58b19; }
+.manager-metric-icon--blue { background: #edf4ff; color: #4b7ed1; }
+.manager-metric-icon--green { background: #eaf8f0; color: #258d55; }
+
+.manager-metric-content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.manager-metric-content > span {
+  overflow: hidden;
+  color: #66748a;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-metric-content strong {
+  margin: 2px 0;
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+.manager-metric-change {
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.manager-metric-change--red,
+.manager-metric-change--green { color: #278c55; }
+.manager-metric-change--orange { color: #d77918; }
+.manager-metric-change--blue { color: #4b7ed1; }
+
+.manager-dashboard-insights {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.manager-dashboard-panel {
+  min-width: 0;
+  padding: 18px;
+}
+
+.manager-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.manager-panel-heading h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.manager-panel-heading p {
+  font-size: 10px;
+}
+
+.manager-activity-date input {
+  max-width: 154px;
+  padding: 7px 9px;
+  border: 1px solid #e2e7ef;
+  border-radius: 6px;
+  background: #fff;
+  color: #56657a;
+  font-size: 10px;
+  font-family: inherit;
+}
+
+.manager-activity-date input:focus-visible {
+  outline: 2px solid rgba(237, 40, 46, 0.35);
+  outline-offset: 2px;
+}
+
+.manager-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ed282e;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.manager-activity-chart {
+  display: flex;
+  height: 174px;
+  padding-top: 6px;
+}
+
+.manager-chart-grid {
+  display: flex;
+  flex: 0 0 24px;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 0 19px;
+  color: #9aa5b4;
+  font-size: 8px;
+}
+
+.manager-chart-bars {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  justify-content: space-around;
+  gap: 8px;
+  border-bottom: 1px solid #e8ecf1;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, #f0f2f6 40px);
+}
+
+.manager-chart-column {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  color: #8995a6;
+  font-size: 8px;
+}
+
+.manager-chart-bar {
+  width: min(22px, 72%);
+  min-height: 5px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #f04a50, #ed282e);
+}
+
+.manager-job-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 9px 0;
+}
+
+.manager-job-status-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(50px, 1.2fr) 18px;
+  align-items: center;
+  gap: 10px;
+  color: #536178;
+  font-size: 10px;
+}
+
+.manager-job-status-row strong {
+  color: #293a52;
+  font-size: 11px;
+  text-align: right;
+}
+
+.manager-job-status-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #eef1f5;
+}
+
+.manager-job-status-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #ed383e;
+}
+
+.manager-schedule-panel {
+  padding-bottom: 8px;
+}
+
+.manager-schedule-table-wrap {
+  overflow-x: auto;
+}
+
+.manager-schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.manager-schedule-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e8ecf1;
+  color: #8490a1;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.manager-schedule-table td {
+  padding: 12px;
+  border-bottom: 1px solid #f0f2f5;
+  color: #536178;
+  font-size: 10px;
+}
+
+.manager-schedule-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.manager-schedule-vehicle {
+  color: #26374e !important;
+  font-weight: 700;
+}
+
+.manager-schedule-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.manager-schedule-status--progress { background: #fff0f0; color: #d5282e; }
+.manager-schedule-status--checked { background: #edf4ff; color: #4373c2; }
+.manager-schedule-status--approval { background: #fff5e8; color: #c97a19; }
+.manager-schedule-status--scheduled { background: #f0f2f5; color: #66748a; }
+
+.manager-add-booking {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #ed282e;
+  border-radius: 7px;
+  background: #ed282e;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.manager-add-booking:hover {
+  background: #d51f25;
+}
+
+.manager-dashboard-note {
+  margin: 10px 2px 0;
+  color: #8a96a7;
+  font-size: 9px;
+  text-align: right;
+}
+
+@media (max-width: 1000px) {
+  .manager-dashboard-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .manager-dashboard-insights {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .manager-dashboard-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .manager-dashboard-date {
+    white-space: normal;
+  }
+
+  .manager-dashboard-metrics {
+    gap: 9px;
+  }
+
+  .manager-metric-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .manager-dashboard-panel {
+    padding: 14px;
+  }
+
+  .manager-schedule-table {
+    min-width: 780px;
+  }
+
+  .manager-panel-heading {
+    align-items: flex-start;
+  }
+}

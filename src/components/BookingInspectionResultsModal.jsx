@@ -1,0 +1,585 @@
+import { useEffect, useRef, useState } from "react";
+import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
+import { money } from "./portal/portalFormat.js";
+import { getBookingInspectionResults } from "../services/bookingService.js";
+import {
+  addBookingParts,
+  getBookingParts,
+  getBookingPartOptions,
+  markBookingWaitingForParts,
+} from "../services/bookingPartService.js";
+
+const resultLabels = {
+  good: "Pass",
+  attention_required: "Attention",
+  critical: "Fail",
+  suggest_upgrade: "Suggest Upgrade",
+  urgent_upgrade: "Urgent Upgrade",
+  client_concern: "Client Concern",
+  not_checked: "Not checked",
+  not_applicable: "Not applicable",
+  done: "Done",
+  replaced: "Replaced",
+};
+
+const partFindingStatuses = new Set([
+  "attention_required",
+  "critical",
+  "suggest_upgrade",
+  "urgent_upgrade",
+  "client_concern",
+]);
+
+const normalizedPartName = (name) => String(name ?? "").trim().toLocaleLowerCase();
+
+const imageSource = (value) => {
+  if (!value) return "";
+  return value.startsWith("data:") ? value : `data:image/jpeg;base64,${value}`;
+};
+
+function measurementSummary(row) {
+  return (Array.isArray(row.measurements) ? row.measurements : [])
+    .filter((measurement) => measurement.measurementValue != null)
+    .map((measurement) => `${measurement.reason ? `${measurement.reason}: ` : ""}${measurement.measurementValue}${measurement.measurementUnit ? ` ${measurement.measurementUnit}` : ""}`)
+    .join("; ");
+}
+
+let nextPartRowId = 1;
+const newPartRow = (checklistItemId = "", result = "") => ({
+  rowId: nextPartRowId++,
+  checklistItemId: String(checklistItemId),
+  quantity: "1",
+  unitPrice: "",
+  result,
+});
+
+// One tab for each inspections.type. Each tab shows only the columns that type uses.
+const RESULT_TABS = [
+  { key: "inspection", label: "Inspection Checklist", empty: "No inspection checklist results for this job." },
+  { key: "service", label: "Service Checklist", empty: "No service checklist results for this job." },
+  { key: "completion", label: "Job Completion", empty: "No job completion answers for this job." },
+];
+const RESULT_TAB_KEYS = RESULT_TABS.map((tab) => tab.key);
+
+function formatPartPrice(value, currency = "INR") {
+  try {
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(value);
+  } catch {
+    return `${currency} ${value}`;
+  }
+}
+
+function BookingInspectionResultsModal({
+  booking,
+  onClose,
+  initialTab = "inspection",
+  canAddParts = false,
+  onPartsAdded,
+  showCustomerInvoice = false,
+  showManagerInvoice = false,
+  customerInvoice = null,
+  customerInvoiceLoading = false,
+}) {
+  const dialogRef = useRef(null);
+  const photoDialogRef = useRef(null);
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [partOptions, setPartOptions] = useState([]);
+  const [partOptionsLoaded, setPartOptionsLoaded] = useState(false);
+  const [partsOptionsAttempt, setPartsOptionsAttempt] = useState(0);
+  const [linkedParts, setLinkedParts] = useState([]);
+  const [linkedPartsLoaded, setLinkedPartsLoaded] = useState(false);
+  const [linkedPartsLoading, setLinkedPartsLoading] = useState(false);
+  const [linkedPartsError, setLinkedPartsError] = useState("");
+  const [linkedPartsAttempt, setLinkedPartsAttempt] = useState(0);
+  const [partsLoading, setPartsLoading] = useState(false);
+  const [partsLoadError, setPartsLoadError] = useState("");
+  const [partsDraft, setPartsDraft] = useState([newPartRow()]);
+  const [partsError, setPartsError] = useState("");
+  const [partsSuccess, setPartsSuccess] = useState("");
+  const [partsSubmitting, setPartsSubmitting] = useState(false);
+  const [partsSaved, setPartsSaved] = useState(false);
+  const [partsSubmitted, setPartsSubmitted] = useState(false);
+  const [partsAutofilled, setPartsAutofilled] = useState(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
+
+  useEffect(() => {
+    const dialog = photoDialogRef.current;
+    if (selectedPhoto) dialog?.showModal();
+    else if (dialog?.open) dialog.close();
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, [selectedPhoto]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    getBookingInspectionResults(booking.id, booking.completedTechnicianProfileIds)
+      .then((rows) => {
+        if (!cancelled) setResults(rows);
+      })
+      .catch((failure) => {
+        if (!cancelled) setError(failure.message || "Unable to load inspection results.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [booking.completedTechnicianProfileIds, booking.id, attempt]);
+
+  useEffect(() => {
+    if (!canAddParts || activeTab !== "parts" || partOptionsLoaded) return undefined;
+    let cancelled = false;
+    setPartsLoading(true);
+    setPartsLoadError("");
+    getBookingPartOptions()
+      .then((options) => {
+        if (!cancelled) {
+          setPartOptions(options);
+          setPartOptionsLoaded(true);
+        }
+      })
+      .catch((failure) => {
+        if (!cancelled) setPartsLoadError(failure.message || "Unable to load inspection items.");
+      })
+      .finally(() => {
+        if (!cancelled) setPartsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [activeTab, canAddParts, partOptionsLoaded, partsOptionsAttempt]);
+
+  useEffect(() => {
+    if (!(canAddParts || showManagerInvoice)
+      || !["parts", "invoice"].includes(activeTab)) return undefined;
+    let cancelled = false;
+    setLinkedPartsLoading(true);
+    setLinkedPartsError("");
+    getBookingParts(booking.id)
+      .then((parts) => {
+        if (!cancelled) {
+          setLinkedParts(parts);
+          setLinkedPartsLoaded(true);
+        }
+      })
+      .catch((failure) => {
+        if (!cancelled) setLinkedPartsError(failure.message || "Unable to load parts linked to this booking.");
+      })
+      .finally(() => {
+        if (!cancelled) setLinkedPartsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [activeTab, booking.id, canAddParts, linkedPartsAttempt, showManagerInvoice]);
+
+  useEffect(() => {
+    if (!canAddParts || activeTab !== "parts" || partsAutofilled || loading || error
+      || !partOptionsLoaded || !linkedPartsLoaded || linkedPartsError) return;
+
+    const optionsById = new Map(partOptions.map((option) => [String(option.id), option]));
+    const linkedNames = new Set(linkedParts.map((part) => normalizedPartName(part.name)));
+    const foundIds = new Set();
+    const suggestedRows = results.flatMap((result) => {
+      const itemId = String(result.checklistItemId ?? "");
+      const option = optionsById.get(itemId);
+      if (!partFindingStatuses.has(result.result) || !option || foundIds.has(itemId)
+        || linkedNames.has(normalizedPartName(option.name))) return [];
+      foundIds.add(itemId);
+      return [newPartRow(itemId, result.result)];
+    });
+
+    if (suggestedRows.length > 0) {
+      setPartsDraft((current) => [
+        ...suggestedRows.filter((suggestion) => !current.some((row) => row.checklistItemId === suggestion.checklistItemId)),
+        ...current.filter((row) => row.checklistItemId || row.unitPrice || row.quantity !== "1"),
+      ]);
+    }
+    setPartsAutofilled(true);
+  }, [activeTab, canAddParts, error, linkedParts, linkedPartsError, linkedPartsLoaded,
+    loading, partOptions, partOptionsLoaded, partsAutofilled, results]);
+
+  const closePhoto = () => setSelectedPhoto(null);
+  const hasMultipleTechnicians = new Set(results.map((row) => row.technicianProfileId).filter(Boolean)).size > 1;
+  const isResultTab = RESULT_TAB_KEYS.includes(activeTab);
+  const activeResultTab = RESULT_TABS.find((tab) => tab.key === activeTab);
+  const tabRows = results.filter((row) => (row.inspectionType ?? "inspection") === activeTab);
+  const isCompletionTab = activeTab === "completion";
+  // Old rows can have an area that is not the checklist name. Show the column only then.
+  const showArea = !isCompletionTab && tabRows.some((row) => row.area && row.area !== row.checklistName);
+  const tabCount = (key) => results.filter((row) => (row.inspectionType ?? "inspection") === key).length;
+
+  const updatePartRow = (rowId, field, value) => {
+    setPartsDraft((current) => current.map((row) =>
+      row.rowId === rowId
+        ? { ...row, [field]: value, ...(field === "checklistItemId" ? { result: "" } : {}) }
+        : row,
+    ));
+  };
+
+  const submitParts = async (event) => {
+    event.preventDefault();
+    if (partsSubmitting || partsSubmitted) return;
+    setPartsSubmitting(true);
+    setPartsError("");
+    setPartsSuccess("");
+    let savedParts = partsSaved;
+    try {
+      if (!savedParts) {
+        const parts = partsDraft.map((part) => ({
+          checklistItemId: Number(part.checklistItemId),
+          quantity: Number(part.quantity),
+          unitPrice: Number(part.unitPrice),
+        }));
+        if (partsDraft.some((part) => part.unitPrice === "")
+          || parts.some((part) => !part.checklistItemId || !Number.isInteger(part.quantity)
+          || part.quantity < 1 || !Number.isFinite(part.unitPrice) || part.unitPrice < 0)) {
+          throw new Error("Select a part and enter a valid quantity and price for every row.");
+        }
+        const createdParts = await addBookingParts(booking.id, parts);
+        if (Array.isArray(createdParts)) {
+          setLinkedParts((current) => [...current, ...createdParts]);
+        }
+        savedParts = true;
+        setPartsSaved(true);
+      }
+
+      await markBookingWaitingForParts(booking.id);
+      setPartsSubmitted(true);
+      setPartsSuccess("Parts added to the booking and invoice draft.");
+      setActiveTab("invoice");
+      onPartsAdded?.();
+    } catch (failure) {
+      setPartsError(savedParts
+        ? "Parts were saved, but the booking status could not be updated. Retry to update the status."
+        : failure.message || "Unable to add failed parts.");
+    } finally {
+      setPartsSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <dialog
+        ref={dialogRef}
+        className="booking-modal booking-results-modal"
+        aria-labelledby="booking-results-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          onClose();
+        }}
+      >
+        <div className="booking-modal-header">
+          <div>
+            <h2 id="booking-results-title">Booking Results</h2>
+            <p>{booking.bookingReference}</p>
+          </div>
+          <button type="button" aria-label="Close inspection results" onClick={onClose}>×</button>
+        </div>
+
+        <div className="booking-results-tabs" role="tablist" aria-label="Booking result sections">
+          {RESULT_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.key}
+              className={activeTab === tab.key ? "is-active" : ""}
+              onClick={() => setActiveTab(tab.key)}
+            >
+              {tab.label}
+              {!loading && !error && <span className="booking-results-tab-count">{tabCount(tab.key)}</span>}
+            </button>
+          ))}
+          {showCustomerInvoice && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "customer-invoice"}
+              className={activeTab === "customer-invoice" ? "is-active" : ""}
+              onClick={() => setActiveTab("customer-invoice")}
+            >
+              Invoice
+            </button>
+          )}
+          {canAddParts && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "parts"}
+              className={activeTab === "parts" ? "is-active" : ""}
+              onClick={() => setActiveTab("parts")}
+            >
+              Add Parts
+            </button>
+          )}
+          {(canAddParts || showManagerInvoice) && (
+            <button type="button" role="tab" aria-selected={activeTab === "invoice"} className={activeTab === "invoice" ? "is-active" : ""} onClick={() => setActiveTab("invoice")}>Invoice</button>
+          )}
+        </div>
+
+        {isResultTab ? (
+          loading ? (
+            <p role="status">Loading inspection results…</p>
+          ) : error ? (
+            <div className="booking-form-error" role="alert">
+              <p>{error}</p>
+              <button type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
+            </div>
+          ) : tabRows.length === 0 ? (
+            <p className="booking-results-empty" role="status">{activeResultTab.empty}</p>
+          ) : (
+            <div className="booking-results-table-wrap">
+              <table className="booking-results-table">
+                <thead>
+                  <tr>
+                    {!isCompletionTab && <th scope="col">Checklist</th>}
+                    {showArea && <th scope="col">Area</th>}
+                    <th scope="col">Item</th>
+                    <th scope="col">Result</th>
+                    {!isCompletionTab && <th scope="col">Measurements</th>}
+                    {!isCompletionTab && <th scope="col">Technician Notes</th>}
+                    {!isCompletionTab && <th scope="col">Photo</th>}
+                    {hasMultipleTechnicians && <th scope="col">Technician</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {tabRows.map((row) => {
+                    const source = imageSource(row.imageBase64);
+                    const label = resultLabels[row.result] ?? row.result ?? "Not checked";
+                    const measurements = measurementSummary(row);
+                    return (
+                      <tr key={`${row.technicianProfileId ?? "tech"}:${row.bookingInspectionId ?? "saved"}:${row.id}`}>
+                        {!isCompletionTab && <td>{row.checklistName || "Inspection Checklist"}</td>}
+                        {showArea && <td>{row.area || "—"}</td>}
+                        <td>{row.checkName || `Checklist item #${row.checklistItemId ?? "—"}`}</td>
+                        <td><span className={`booking-result-status booking-result-status--${String(row.result ?? "not_checked").toLowerCase()}`}>{label}</span></td>
+                        {!isCompletionTab && <td>{measurements || "—"}</td>}
+                        {!isCompletionTab && <td className="booking-result-notes">{row.technicianNotes || "—"}</td>}
+                        {!isCompletionTab && <td>
+                          {source ? (
+                            <button
+                              type="button"
+                              className="booking-result-photo"
+                              onClick={() => setSelectedPhoto({ src: source, alt: `${row.checkName || "Checklist item"} photo` })}
+                              aria-label={`View uploaded photo for ${row.checkName || "checklist item"}`}
+                            >
+                              <img src={source} alt="" />
+                              <span>View photo</span>
+                            </button>
+                          ) : "—"}
+                        </td>}
+                        {hasMultipleTechnicians
+                          && <td>{row.technicianEmployeeCode || `Technician #${row.technicianProfileId}`}</td>}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : activeTab === "customer-invoice" ? (
+          customerInvoiceLoading ? (
+            <p role="status">Loading invoice…</p>
+          ) : customerInvoice ? (
+            <section className="customer-result-invoice">
+              <div className="booking-modal-actions">
+                <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
+              </div>
+              <h2>{customerInvoice.document?.workshopName || "AutoCare"}</h2>
+              <p>Invoice {customerInvoice.invoiceNumber} · Booking {customerInvoice.document?.bookingReference || booking.bookingReference}</p>
+              <p>Date: {customerInvoice.document?.invoiceDate || "—"}</p>
+              <p>Vehicle: {customerInvoice.document?.vehicleName || "—"} · {customerInvoice.document?.vehicleRegistration || "—"}</p>
+              <table className="booking-results-table">
+                <thead>
+                  <tr><th>Description</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Amount</th></tr>
+                </thead>
+                <tbody>
+                  {(customerInvoice.document?.lines || []).map((line, index) => (
+                    <tr key={index}>
+                      <td>{line.description}</td>
+                      <td>{line.qty}</td>
+                      <td>{money(line.rate, customerInvoice.currency)}</td>
+                      <td>{money(line.discount, customerInvoice.currency)}</td>
+                      <td>{money(Number(line.qty) * Number(line.rate) - Number(line.discount), customerInvoice.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p>Subtotal: {money(customerInvoice.subtotal, customerInvoice.currency)}</p>
+              <p>CGST: {money(customerInvoice.cgstAmount, customerInvoice.currency)} · SGST: {money(customerInvoice.sgstAmount, customerInvoice.currency)}</p>
+              <h3>Grand total: {money(customerInvoice.grandTotal, customerInvoice.currency)}</h3>
+              <p>Payment: {customerInvoice.document?.paymentStatus || "—"} · {customerInvoice.document?.paymentMode || "—"}</p>
+              <p>Next service due: {customerInvoice.document?.nextDue || "—"}</p>
+            </section>
+          ) : (
+            <p className="booking-results-empty" role="status">No finalized invoice is available for this booking.</p>
+          )
+        ) : activeTab === "parts" ? (
+          <form className="booking-parts-form" onSubmit={submitParts}>
+            <section className="booking-linked-parts" aria-labelledby="booking-linked-parts-heading">
+              <h3 id="booking-linked-parts-heading">Parts already linked to this booking</h3>
+              {linkedPartsLoading ? (
+                <p role="status">Loading linked parts…</p>
+              ) : linkedPartsError ? (
+                <div className="booking-form-error" role="alert">
+                  <p>{linkedPartsError}</p>
+                  <button type="button" onClick={() => setLinkedPartsAttempt((value) => value + 1)}>Try again</button>
+                </div>
+              ) : linkedParts.length === 0 ? (
+                <p className="booking-results-empty" role="status">No parts are linked to this booking yet.</p>
+              ) : (
+                <div className="booking-linked-parts-table-wrap">
+                  <table className="booking-linked-parts-table">
+                    <thead>
+                      <tr><th scope="col">Part</th><th scope="col">Quantity</th><th scope="col">Price per item</th><th scope="col">Status</th></tr>
+                    </thead>
+                    <tbody>
+                      {linkedParts.map((part) => (
+                        <tr key={part.id}>
+                          <td>{part.name}</td>
+                          <td>{part.quantity}</td>
+                          <td>{formatPartPrice(part.unitPrice, booking.currency || "INR")}</td>
+                          <td>{part.status?.replaceAll("_", " ") || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+            <div>
+              <h3>Add parts from inspection findings</h3>
+              <p>Items needing attention, marked failed, or flagged for an upgrade or customer concern are selected automatically. Review the list and enter each price before saving.</p>
+            </div>
+            {partsLoading ? (
+              <p role="status">Loading inspection items…</p>
+            ) : partsLoadError ? (
+              <div className="booking-form-error" role="alert">
+                <p>{partsLoadError}</p>
+                <button type="button" onClick={() => setPartsOptionsAttempt((value) => value + 1)}>Try again</button>
+              </div>
+            ) : partOptions.length === 0 ? (
+              <p className="booking-results-empty" role="status">No inspection checklist items are available.</p>
+            ) : (
+              <>
+                <div className="booking-part-rows">
+                  {partsDraft.map((part, index) => (
+                    <div className="booking-part-row" key={part.rowId}>
+                      <label>
+                        Part {part.result && <span className="booking-part-finding">{resultLabels[part.result] || part.result}</span>}
+                        <select
+                          required
+                          value={part.checklistItemId}
+                          disabled={partsSaved}
+                          onChange={(event) => updatePartRow(part.rowId, "checklistItemId", event.target.value)}
+                        >
+                          <option value="">Choose inspection item</option>
+                          {partOptions.map((option) => (
+                            <option key={option.id} value={option.id}>
+                              {option.checklistName} · {option.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Quantity
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          required
+                          value={part.quantity}
+                          disabled={partsSaved}
+                          onChange={(event) => updatePartRow(part.rowId, "quantity", event.target.value)}
+                        />
+                      </label>
+                      <label>
+                        Price per item
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          required
+                          value={part.unitPrice}
+                          disabled={partsSaved}
+                          onChange={(event) => updatePartRow(part.rowId, "unitPrice", event.target.value)}
+                        />
+                      </label>
+                      {partsDraft.length > 1 && !partsSaved && (
+                        <button
+                          type="button"
+                          className="booking-part-remove"
+                          aria-label={`Remove part row ${index + 1}`}
+                          onClick={() => setPartsDraft((current) => current.filter((row) => row.rowId !== part.rowId))}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {!partsSaved && (
+                  <button type="button" className="booking-part-add" onClick={() => setPartsDraft((current) => [...current, newPartRow()])}>
+                    Add another part
+                  </button>
+                )}
+              </>
+            )}
+            {partsError && <p className="booking-form-error" role="alert">{partsError}</p>}
+            {partsSuccess && <p className="booking-success" role="status">{partsSuccess}</p>}
+            <div className="booking-modal-actions booking-parts-actions">
+              <button type="button" onClick={onClose}>Close</button>
+              <button type="submit" className="booking-view-result-button" disabled={partsLoading || partOptions.length === 0 || partsSubmitting || partsSubmitted}>
+                {partsSubmitting
+                  ? "Adding parts…"
+                  : partsSubmitted
+                    ? "Parts Added"
+                    : partsSaved
+                      ? "Retry Status Update"
+                      : "Add Parts"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            {partsSuccess && <p className="booking-success" role="status">{partsSuccess}</p>}
+            <ManagerInvoiceEditor booking={booking} parts={linkedParts} />
+          </>
+        )}
+        {(isResultTab || activeTab === "customer-invoice") && (
+          <div className="booking-modal-actions">
+            <button type="button" onClick={onClose}>Close</button>
+          </div>
+        )}
+      </dialog>
+
+      <dialog
+        ref={photoDialogRef}
+        className="booking-photo-modal"
+        aria-label="Uploaded checklist photo"
+        onCancel={(event) => {
+          event.preventDefault();
+          closePhoto();
+        }}
+      >
+        {selectedPhoto && <img src={selectedPhoto.src} alt={selectedPhoto.alt} />}
+        <button type="button" onClick={closePhoto}>Close photo</button>
+      </dialog>
+    </>
+  );
+}
+
+export default BookingInspectionResultsModal;

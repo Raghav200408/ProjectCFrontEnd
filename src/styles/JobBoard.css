@@ -1,0 +1,75 @@
+.job-board-page { color: #142237; min-width: 0; }
+.job-board-stage-buttons { display: flex; gap: 10px; padding: 18px 24px; overflow-x: auto; border-bottom: 1px solid var(--border); }
+.job-board-stage-buttons button { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; padding: 11px 16px; border: 1px solid #e0e6ef; border-radius: 7px; background: #f7f9fc; color: #46546b; font-size: 13px; font-weight: 600; cursor: pointer; }
+.job-board-stage-buttons button:hover { background: #edf2f8; }
+.job-board-stage-buttons button.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.job-board-stage-buttons button span { padding: 2px 7px; border-radius: 12px; background: #e4eaf2; color: #46546b; font-size: 11px; }
+.job-board-stage-buttons button.is-active span { background: #fff; color: var(--accent); }
+.job-board-stage-content { padding: 24px; background: #fafbfd; }
+.job-board-selected-stage { --stage-colour: #64748b; }
+.job-board-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.job-board-card-grid .job-board-card { margin: 0; }
+.job-board-card-grid .job-board-placeholder { grid-column: 1 / -1; }
+@media (max-width: 640px) { .job-board-stage-buttons, .job-board-stage-content { padding: 16px; } }
+.job-board-panel { border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; box-shadow: 0 4px 20px rgba(16, 28, 45, .04); }
+.job-board-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 18px 24px; border-bottom: 1px solid var(--border); }
+.job-board-view { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; }
+.job-board-description { color: var(--muted); font-size: 13px; }
+.job-review-reason { display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 600; }
+.job-review-reason textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; resize: vertical; }
+.job-board-toolbar-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.job-board-create { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.job-board-create:disabled { opacity: .5; cursor: not-allowed; }
+.job-booking-search { display: flex; gap: 10px; margin: 18px 0; }
+.job-booking-search input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: 13px; }
+.job-booking-options { display: grid; gap: 8px; max-height: 270px; overflow-y: auto; margin-bottom: 16px; }
+.job-booking-option { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 7px; cursor: pointer; font-size: 13px; }
+.job-booking-option.is-selected { border-color: var(--accent); background: #fff7f7; }
+.job-booking-option input { margin-top: 4px; accent-color: var(--accent); }
+.job-booking-option small { display: block; margin-top: 5px; color: var(--muted); overflow-wrap: anywhere; }
+.job-board-pagination { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 0; font-size: 12px; }
+.customer-form textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; resize: vertical; }
+.job-board-refresh, .job-board-load-more, .job-board-error button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; background: #fff; color: #142237; font-size: 12px; cursor: pointer; }
+.job-board-refresh:disabled, .job-board-load-more:disabled { opacity: .5; cursor: not-allowed; }
+.job-board-load-more { width: 100%; margin-top: 12px; }
+.job-board-stage-count { margin-left: auto; padding: 2px 7px; border-radius: 12px; background: #e5eaf2; font-size: 11px; font-weight: 700; }
+.job-board-error { padding: 16px; color: #b72a35; font-size: 13px; }
+.job-board-card { display: flex; flex-direction: column; padding: 14px; margin-bottom: 12px; background: #fff; border: 1px solid #e4e9f1; border-left: 3px solid var(--stage-colour); border-radius: 7px; overflow-wrap: anywhere; }
+.job-board-reference { color: var(--muted); font-size: 11px; font-weight: 600; }
+.job-board-open { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: #46546b; font-size: 11px; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.job-board-open:hover { color: var(--accent); text-decoration: underline; }
+.job-board-card .customer-view-button { margin-top: auto; padding-top: 9px; width: 100%; }
+.job-details-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--border); margin: 20px 0; }
+.job-details-tabs button { padding: 12px 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.job-details-tabs button.is-active { color: var(--accent); border-bottom-color: var(--accent); }
+.job-details-notes dt { color: var(--muted); font-size: 12px; }
+.job-details-notes dd { margin: 6px 0 20px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.job-activity-list { list-style: none; padding: 0; margin: 0; }
+.job-activity-list li { display: flex; flex-direction: column; gap: 6px; border-left: 3px solid #dce6f1; padding: 0 0 20px 16px; font-size: 13px; }
+.job-activity-list span { color: var(--muted); font-size: 12px; }
+.job-activity-list p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.job-board-card h4 { margin: 10px 0 5px; font-size: 14px; font-weight: 700; }
+.job-board-card p { margin: 6px 0; color: var(--muted); font-size: 12px; }
+.job-board-card .job-board-service { color: #142237; }
+.job-board-card dl { margin: 12px 0 0; font-size: 11px; }
+.job-board-card dl > div { margin-top: 8px; }
+.job-board-card dt { color: var(--muted); font-weight: 400; }
+.job-board-card dd { margin: 2px 0 0; }
+.job-board-page button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.job-board-notice { margin: 0; padding: 14px 24px; color: #596980; background: #fafbfd; font-size: 12px; line-height: 1.6; }
+.job-board-scroll { overflow-x: auto; padding: 20px 24px 24px; }
+.job-board-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.job-board-columns { display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 16px; }
+.job-board-column { --stage-colour: #64748b; min-height: 360px; border: 1px solid #e4e9f1; border-radius: 9px; background: #f7f9fc; padding: 16px 12px; }
+.job-board-column--assigned { --stage-colour: #64748b; }
+.job-board-column--inspection { --stage-colour: #8b5cc5; }
+.job-board-column--repair_in_progress { --stage-colour: #d58a15; }
+.job-board-column--quality_check { --stage-colour: #377bcb; }
+.job-board-column--ready_for_pickup { --stage-colour: #249463; }
+.job-board-column-header { display: flex; align-items: center; gap: 8px; }
+.job-board-column-header h3 { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.5; }
+.job-board-stage-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--stage-colour); }
+.job-board-stage-description { min-height: 36px; margin: 8px 0 18px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.job-board-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 160px; padding: 20px; border: 1px dashed #d7dfeb; border-radius: 7px; color: #76859a; text-align: center; font-size: 12px; line-height: 1.6; }
+.job-board-placeholder svg { font-size: 25px; color: #a5b2c4; }
+@media (max-width: 640px) { .job-board-toolbar, .job-board-notice { padding: 16px; } .job-board-scroll { padding: 16px; } .job-board-columns { grid-template-columns: repeat(5, minmax(230px, 1fr)); } }

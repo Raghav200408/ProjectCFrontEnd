@@ -1,0 +1,508 @@
+
+/* ================================
+   Main Page
+================================ */
+
+.service-page {
+  width: 100%;
+  font-family: Arial, sans-serif;
+  color: #222;
+  box-sizing: border-box;
+}
+
+.service-page * {
+  box-sizing: border-box;
+}
+
+/* ================================
+   Top Section
+================================ */
+
+.service-header {
+  background: #fff;
+  min-height: 300px;
+  padding: 20px 8%;
+}
+
+/* Breadcrumb */
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+
+.breadcrumb a {
+  color: #111;
+  font-weight: bold;
+}
+
+.breadcrumb span {
+  color: #555;
+}
+
+/* Service Heading */
+
+.service-heading {
+  text-align: center;
+  padding: 45px 0 20px;
+}
+
+.service-heading h1 {
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.3;
+  margin-bottom: 24px;
+}
+
+.book-btn {
+  display: inline-block;
+  background: #f44336;
+  color: white;
+  text-decoration: none;
+  padding: 16px 45px;
+  border-radius: 30px;
+  font-size: 14px;
+  font-weight: bold;
+  transition: background 0.3s ease;
+}
+
+.book-btn:hover {
+  background: #d92e23;
+}
+
+/* ================================
+   Car Inspection Section
+================================ */
+
+.check-section.car-diagram {
+  position: relative;
+  width: 100%;
+  min-height: 800px;
+  background: #fff;
+ 
+  margin: 5px ;
+  border-radius: 50px;
+  overflow: hidden;
+  text-align: left;
+}
+
+/* Service Details */
+
+.service-point {
+  position: absolute;
+  width: 25%;
+  max-width: 300px;
+  z-index: 2;
+}
+
+.service-point h3 {
+  font-size: 21px;
+  font-weight: 700;
+  color: #202b43;
+  margin: 0 0 12px;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.service-point p {
+  font-size: 15px;
+  line-height: 1.8;
+  color: #626d80;
+  margin: 0 0 12px;
+}
+
+/* Top Row */
+
+.point-one {
+  top: 0%;
+  left: 5%;
+}
+
+.point-two {
+  top:0%;
+  left: 39%;
+}
+
+.point-three {
+  top: 0%;
+  right: 5%;
+}
+
+/* Bottom Row */
+
+.point-four {
+  bottom: 10%;
+  left: 5%;
+}
+
+.point-five {
+  bottom: 7%;
+  left: 39%;
+}
+
+.point-six {
+  bottom: 10%;
+  right: 5%;
+}
+
+/* Central Car */
+
+.central-car {
+  position: absolute;
+  width: 1000px;
+  height: 600px;
+  max-height: none;
+  object-fit: contain;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+
+/* More Info */
+
+.service-point .more-info {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #202b43;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.service-point .more-info:hover {
+  color: #ed3434;
+}
+
+.service-point .info-description {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #e8392f;
+  margin-top: 10px;
+}
+
+/* ================================
+   Service Information Section
+================================ */
+
+.service-info {
+  --red: #e8392f;
+  --ink: #1d1d1b;
+  --line: #e4e4e4;
+  --bg: #ffffff;
+
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Poppins", "Helvetica Neue", Arial, sans-serif;
+  padding-top: 32px;
+}
+
+/* Hero */
+
+.service-hero {
+  position: relative;
+  width: 100%;
+  max-width: 1182px;
+  height: 315px;
+  margin: 0 auto;
+  background-color: #dcdcdc;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+/* Report Card */
+
+.report-card {
+  position: relative;
+  top: 36px;
+  width: 411px;
+  max-width: calc(100% - 32px);
+  min-height: 244px;
+  padding: 32px 36px;
+  background: #fff;
+  text-align: center;
+}
+
+.report-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.report-card__title {
+  margin: 20px 0 14px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.report-card__text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 21px;
+}
+
+.report-card__text--note {
+  margin-top: 22px;
+}
+
+/* ================================
+   Book Button Divider
+================================ */
+
+.book-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-top: 42px;
+}
+
+.book-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 2px solid var(--line);
+}
+
+.btn-book {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 165px;
+  height: 45px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  text-decoration: none;
+  font: 600 13px "Poppins", Arial, sans-serif;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.btn-book:hover {
+  background: #cf2c23;
+}
+
+.btn-book:active {
+  transform: translateY(1px);
+}
+
+.btn-book:focus-visible {
+  outline: 3px solid rgba(232, 57, 47, 0.4);
+  outline-offset: 3px;
+}
+
+/* ================================
+   Reasons Section
+================================ */
+
+.reasons {
+  max-width: 530px;
+  margin: 0 auto;
+  padding: 52px 16px 64px;
+  text-align: center;
+}
+
+.reasons__title {
+  margin: 0 0 40px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.reasons p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 21.5px;
+}
+
+/* ================================
+   Tablet Responsive
+================================ */
+
+@media (max-width: 992px) {
+
+  .check-section.car-diagram {
+    min-height: 850px;
+    padding: 35px 4%;
+  }
+
+  .service-point {
+    width: 28%;
+  }
+
+  .service-point h3 {
+    font-size: 17px;
+  }
+
+  .service-point p {
+    font-size: 13px;
+  }
+
+  .central-car {
+    width: 75%;
+    top: 52%;
+  }
+
+  .service-hero {
+    width: 95%;
+  }
+}
+
+/* ================================
+   Mobile Responsive
+================================ */
+
+@media (max-width: 600px) {
+
+  .service-header {
+    padding: 20px 5%;
+  }
+
+  .service-heading {
+    padding: 35px 0 20px;
+  }
+
+  .service-heading h1 {
+    font-size: 25px;
+  }
+
+  /* Car Inspection */
+
+  .check-section.car-diagram {
+    min-height: auto;
+    padding: 30px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+  }
+
+  .central-car {
+    position: relative;
+    width: 100%;
+    max-height: none;
+    left: auto;
+    top: auto;
+    transform: none;
+    order: -1;
+  }
+
+  .service-point {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+  }
+
+  .service-point h3 {
+    font-size: 18px;
+  }
+
+  .service-point p {
+    font-size: 14px;
+  }
+
+  /* Service Hero */
+
+  .service-hero {
+    width: 100%;
+    height: 280px;
+  }
+
+  .report-card {
+    top: 20px;
+    padding: 24px 20px;
+  }
+
+  /* Reasons */
+
+  .reasons {
+    padding: 40px 16px 50px;
+  }
+
+  .reasons__title {
+    font-size: 19px;
+    line-height: 28px;
+  }
+}
+.car-connectors {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3; 
+  pointer-events: none;
+}
+
+.central-car {
+  position: absolute;
+  z-index: 2;
+}
+
+.service-point {
+  position: absolute;
+  z-index: 4;
+}
+@media (max-width: 600px) {
+
+  .check-section.car-diagram {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    min-height: auto;
+    height: auto;
+    padding: 20px;
+    margin: 0;
+    gap: 25px;
+    overflow: visible;
+  }
+
+  .central-car {
+    position: relative;
+    order: -1;
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    object-fit: contain;
+    left: auto;
+    top: auto;
+    transform: none;
+  }
+
+  .service-point {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    text-align: left;
+  }
+
+  .car-connectors {
+    display: none;
+  }
+}
