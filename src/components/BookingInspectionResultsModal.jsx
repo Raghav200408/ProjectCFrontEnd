@@ -5,6 +5,8 @@ import "../styles/InspectionVideos.css";
 import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
 import { money } from "./portal/portalFormat.js";
 import { getBookingInspectionResults } from "../services/bookingService.js";
+import { sameData, usePolling } from "../hooks/usePolling.js";
+import LiveUpdateNote from "./LiveUpdateNote.jsx";
 import {
   addBookingParts,
   getBookingParts,
@@ -146,6 +148,12 @@ function BookingInspectionResultsModal({
       cancelled = true;
     };
   }, [booking.completedTechnicianProfileIds, booking.id, attempt]);
+
+  // Live updates while the dialog is open: new checklist results appear by themselves.
+  const resultsUpdated = usePolling(async () => {
+    const rows = await getBookingInspectionResults(booking.id, booking.completedTechnicianProfileIds);
+    setResults((current) => (sameData(current, rows) ? current : rows));
+  }, { interval: 15_000, enabled: !loading && !error });
 
   useEffect(() => {
     if (!canAddParts || activeTab !== "parts" || partOptionsLoaded) return undefined;
@@ -289,7 +297,7 @@ function BookingInspectionResultsModal({
         <div className="booking-modal-header">
           <div>
             <h2 id="booking-results-title">Booking Results</h2>
-            <p>{booking.bookingReference}</p>
+            <p>{booking.bookingReference} · <LiveUpdateNote lastUpdated={resultsUpdated} /></p>
           </div>
           <button type="button" aria-label="Close inspection results" onClick={onClose}>×</button>
         </div>

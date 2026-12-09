@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getBookingDetails } from "../services/bookingService.js";
+import { sameData, usePolling } from "../hooks/usePolling.js";
 
 const label = (status) => status === "requested" ? "Pending" : status?.replaceAll("_", " ");
 const dateTime = (value) => value ? new Date(value).toLocaleString("en-IN", {
@@ -32,6 +33,12 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel =
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [bookingId, attempt]);
+
+  // Live updates while open: status, technician and times change by themselves.
+  usePolling(async () => {
+    const data = await getBookingDetails(bookingId);
+    setDetails((current) => (sameData(current, data) ? current : data));
+  }, { interval: 15_000, enabled: Boolean(details) && !error });
 
   const Container = embedded ? "div" : "dialog";
   return (

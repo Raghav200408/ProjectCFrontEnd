@@ -1,13 +1,20 @@
 import { FaBars, FaSignOutAlt, FaTimes } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { clearSession, useSessionUser } from "./services/session.js";
+import { logout } from "./services/authService.js";
 
 function Navbar({ menuOpen, onMenuToggle }) {
   const user = useSessionUser();
   const navigate = useNavigate();
   const initials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`;
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    // End the session on the server first (needs the token), then clear this device even if that fails.
+    try {
+      await logout();
+    } catch {
+      /* offline or already ended: local sign-out still happens */
+    }
     clearSession();
     navigate("/login", { replace: true });
   };

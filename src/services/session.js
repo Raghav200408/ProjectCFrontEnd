@@ -4,6 +4,8 @@ import { clearToken } from "./apiClient.js";
 const ROLE_KEY = "role";
 const USER_KEY = "user";
 const SESSION_EVENT = "car-session-change";
+// Why this tab was signed out (shown once on the login page). sessionStorage: this tab only.
+const SIGNED_OUT_KEY = "signedOutMessage";
 
 let cachedUserJson;
 let cachedUser = null;
@@ -46,19 +48,27 @@ export function setSessionUser(user) {
 
   localStorage.setItem(ROLE_KEY, role);
   localStorage.setItem(USER_KEY, JSON.stringify(sessionUser));
+  sessionStorage.removeItem(SIGNED_OUT_KEY);
   cachedUserJson = undefined;
   cachedUser = null;
   notifySessionChange();
   return sessionUser;
 }
 
-export function clearSession() {
+/** @param message optional reason to show on the login page, for example "You signed in on another device." */
+export function clearSession(message = "") {
+  if (message) sessionStorage.setItem(SIGNED_OUT_KEY, message);
+  else sessionStorage.removeItem(SIGNED_OUT_KEY);
   clearToken();
   localStorage.removeItem(ROLE_KEY);
   localStorage.removeItem(USER_KEY);
   cachedUserJson = undefined;
   cachedUser = null;
   notifySessionChange();
+}
+
+export function getSignedOutMessage() {
+  return sessionStorage.getItem(SIGNED_OUT_KEY) ?? "";
 }
 
 export function getRole() {

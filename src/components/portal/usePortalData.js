@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { loadCustomerPortal } from "../../services/customerPortalService.js";
+import { sameData, usePolling } from "../../hooks/usePolling.js";
 import { useSessionUser } from "../../services/session.js";
 
 const EMPTY_DATA = {
@@ -9,7 +10,8 @@ const EMPTY_DATA = {
   services: [],
 };
 
-export function usePortalData() {
+/** @param options.poll reload quietly every 30 s (customer dashboard and history show live job status). */
+export function usePortalData({ poll = false } = {}) {
   const user = useSessionUser();
   const customerId = user?.id ?? user?.userId;
   const role = user?.role;
@@ -45,5 +47,10 @@ export function usePortalData() {
     };
   }, [customerId, role, requestKey]);
 
-  return { data, loading, error, refresh, onRetry: refresh };
+  const lastUpdated = usePolling(async () => {
+    const result = await loadCustomerPortal(customerId, role);
+    setData((current) => (sameData(current, result) ? current : result));
+  }, { interval: 30_000, enabled: poll && !loading && !error });
+
+  return { data, loading, error, refresh, onRetry: refresh, lastUpdated };
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { listInspectionMedia } from "../services/inspectionMediaService.js";
+import { sameData, usePolling } from "./usePolling.js";
 
 /** Loads the videos of one booking, grouped by checklist item id. 503 (not set up) is reported as disabled. */
 export function useInspectionVideos(bookingId) {
@@ -16,6 +17,12 @@ export function useInspectionVideos(bookingId) {
       });
     return () => { cancelled = true; };
   }, [bookingId]);
+
+  // Live updates. The signed links in the answer are the same each time, so an unchanged list does not re-render.
+  usePolling(async () => {
+    const list = await listInspectionMedia(bookingId);
+    setVideos((current) => (sameData(current, list) ? current : list));
+  }, { interval: 30_000, enabled: bookingId != null && !state.loading && !state.disabled });
 
   const byItem = useCallback(
     (checklistItemId) => videos.filter((video) => String(video.checklistItemId) === String(checklistItemId)),

@@ -8,6 +8,8 @@ import { cancelBooking, confirmBooking, listBookings } from "../services/booking
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
+import LiveUpdateNote from "../components/LiveUpdateNote.jsx";
+import { sameData, usePolling } from "../hooks/usePolling.js";
 
 const BookingInspectionResultsModal = lazy(
   () => import("../components/BookingInspectionResultsModal.jsx"),
@@ -90,12 +92,19 @@ function CustomerBookings() {
     };
   }, [status, customerId, page, retry]);
 
+  // Live updates: reload the same page quietly (no "Loading…"), so technician changes appear by themselves.
+  const lastUpdated = usePolling(async () => {
+    const data = await listBookings({ status, customerId, page });
+    setResult((current) => (sameData(current, data) ? current : data));
+  }, { interval: 20_000, enabled: !loading && !error });
+
   return (
     <section className="bookings-page" aria-labelledby="bookings-heading">
       <div className="bookings-header">
         <div className="form-heading">
         <h2 id="bookings-heading">{isCustomer ? "My Bookings" : "Bookings"}</h2>
         <p>{isCustomer ? "Track your service requests and appointment details." : "View customer service requests and appointment details."}</p>
+        <LiveUpdateNote lastUpdated={lastUpdated} />
         </div>
         {!isCustomer && <button type="button" className="bookings-add-button" onClick={() => { setSuccess(""); setAdding(true); }}>
           <FaPlus aria-hidden="true" /> Add Booking

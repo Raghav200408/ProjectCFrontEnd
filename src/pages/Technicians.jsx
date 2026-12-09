@@ -247,16 +247,25 @@ function Technicians() {
                       {technician.activeJobs}
                     </div>,
                     <div key="cell-5">
+                      {/* Absent today shows as unavailable (display only; see listTechnicians). */}
                       <span
-                        className={`technician-status technician-status--${technician.availabilityStatus}`}
+                        className={`technician-status technician-status--${technician.shownAvailability}`}
                       >
-                        {availabilityLabel(technician.availabilityStatus)}
+                        {availabilityLabel(technician.shownAvailability)}
                       </span>
+                      {technician.attendanceToday &&
+                        technician.attendanceToday.status !== "present" && (
+                          <small
+                            className={`technician-attendance technician-attendance--${technician.attendanceToday.status}`}
+                          >
+                            {attendanceLabel(technician.attendanceToday)} today
+                          </small>
+                        )}
                     </div>,
                     <div key="cell-6" className="technician-account-status">
                       {technician.status}
                     </div>,
-                    <div key="cell-7">
+                    <div key="cell-7" className="technician-actions">
                       <button
                         type="button"
                         className="customer-view-button"
@@ -265,6 +274,13 @@ function Technicians() {
                       >
                         View Details
                       </button>
+                      <Link
+                        className="customer-view-button technician-schedule-link"
+                        to={`/technician-schedule?user=${technician.id}`}
+                        aria-label={`View schedule for ${technician.firstName} ${technician.lastName ?? ""}`}
+                      >
+                        Schedule
+                      </Link>
                     </div>,
                   ],
                 }))}

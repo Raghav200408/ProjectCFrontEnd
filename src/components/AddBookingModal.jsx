@@ -478,16 +478,15 @@ function AddBookingModal({
                     </p>
                   )}
                 </div>
-                <label>
-                  Preferred date *
-                  <input
-                    type="date"
-                    name="preferredDate"
-                    value={form.preferredDate}
-                    onChange={updateField}
-                    required
-                  />
-                </label>
+                <BookingDateField
+                  label="Preferred date *"
+                  name="preferredDate"
+                  customer={customerRules}
+                  holidays={holidays}
+                  value={form.preferredDate}
+                  onChange={updateField}
+                  required
+                />
                 <label>
                   Preferred time *
                   <select

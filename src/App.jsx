@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import AuthPage from "./AuthPage.jsx";
 import Header from "./components/Header.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
@@ -27,7 +27,7 @@ import ManagerAttendance from "./pages/ManagerAttendance.jsx";
 import Unauthorized from "./pages/Unauthorized.jsx";
 import Vehicles from "./pages/Vehicles.jsx";
 import LearnMore from "./pages/learnmore.jsx";
-import { ApiError, getToken } from "./services/apiClient.js";
+import { ApiError, getToken, onSessionLost } from "./services/apiClient.js";
 import { getCurrentUser } from "./services/authService.js";
 import { clearSession, setSessionUser } from "./services/session.js";
 import "./styles/Site.css";
@@ -75,8 +75,9 @@ function App() {
         if (
           !cancelled &&
           error instanceof ApiError &&
-          [401, 403].includes(error.status)
+          error.status === 403
         ) {
+          // 401 is handled by the session-lost handler below, which keeps the reason for the login page.
           clearSession();
         }
       })
@@ -87,6 +88,30 @@ function App() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // One device for each account: when the server ends this session (for example the account signed in
+  // on another device), clear this device and open the login page with the reason.
+  const navigate = useNavigate();
+  useEffect(() => onSessionLost((error) => {
+    const message = error.code === "SESSION_REPLACED"
+      ? "You signed in on another device. This device is now signed out."
+      : "Your session has ended. Please sign in again.";
+    clearSession(message);
+    navigate("/login", { replace: true, state: { message } });
+  }), [navigate]);
+
+  // When the tab comes back into view, ask the server once (at most every 30 s), so an idle device
+  // shows "signed in on another device" at once and not at the next click.
+  useEffect(() => {
+    let lastCheck = 0;
+    const check = () => {
+      if (document.visibilityState !== "visible" || !getToken() || Date.now() - lastCheck < 30_000) return;
+      lastCheck = Date.now();
+      getCurrentUser().catch(() => { /* a 401 goes to the session-lost handler */ });
+    };
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
   }, []);
 
   return (
