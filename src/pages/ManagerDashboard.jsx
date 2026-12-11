@@ -1,269 +1,185 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  FaArrowRight,
-  FaCalendarCheck,
-  FaCar,
-  FaClipboardCheck,
-  FaMapMarkerAlt,
-  FaPlus,
-  FaTools,
-} from "react-icons/fa";
-import "../styles/ManagerDashboard.css";
-import { useSessionUser } from "../services/session.js";
+import { Link } from "react-router-dom";
+import { FaArrowRight, FaCalendarCheck, FaCar, FaClipboardCheck, FaPlus, FaTools } from "react-icons/fa";
+import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
-
-const today = new Date();
-const TODAY = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-
-const METRICS = [
-  {
-    label: "Bookings today",
-    value: "24",
-    change: "+12% vs yesterday",
-    icon: <FaCalendarCheck />,
-    tone: "red",
-    section: "bookings",
-  },
-  {
-    label: "Active jobs",
-    value: "18",
-    change: "3 overdue",
-    icon: <FaTools />,
-    tone: "orange",
-    section: "job-board",
-  },
-  {
-    label: "Awaiting approval",
-    value: "6",
-    change: "2 estimates",
-    icon: <FaClipboardCheck />,
-    tone: "blue",
-    section: "bookings",
-  },
-  {
-    label: "Ready for pickup",
-    value: "4",
-    change: "2 today",
-    icon: <FaCar />,
-    tone: "green",
-    section: "job-board",
-  },
-];
+import "../styles/ManagerDashboard.css";
 
 const ACTIVITY = [
-  { time: "8 AM", value: 28 },
-  { time: "10 AM", value: 48 },
-  { time: "12 PM", value: 82 },
-  { time: "2 PM", value: 68 },
-  { time: "4 PM", value: 74 },
-  { time: "6 PM", value: 38 },
-  { time: "8 PM", value: 22 },
+  { time: "8 am", value: 2 },
+  { time: "10 am", value: 4 },
+  { time: "12 pm", value: 6 },
+  { time: "2 pm", value: 5 },
+  { time: "4 pm", value: 4 },
+  { time: "6 pm", value: 2 },
+  { time: "8 pm", value: 1 },
 ];
 
 const JOB_STATUSES = [
-  { label: "Checked in", count: 5, value: 45 },
-  { label: "Inspection", count: 4, value: 36 },
-  { label: "Repair in progress", count: 7, value: 76 },
-  { label: "Quality check", count: 2, value: 24 },
-  { label: "Ready for pickup", count: 4, value: 43 },
+  { label: "Assigned", count: 4 },
+  { label: "Checked in", count: 3 },
+  { label: "Inspection", count: 3 },
+  { label: "Repair in progress", count: 6 },
+  { label: "Quality check", count: 2 },
+  { label: "Ready for pickup", count: 4 },
+];
+
+const ATTENTION = [
+  { label: "Overdue jobs", count: 3, description: "Review work that missed its promised completion.", urgent: true },
+  { label: "Approvals to follow up", count: 2, description: "Confirm estimates awaiting a customer response." },
+  { label: "Upcoming check-ins", count: 4, description: "Appointments due in the next hour." },
 ];
 
 const SCHEDULE = [
-  {
-    time: "09:00 AM",
-    vehicle: "Hyundai Creta",
-    registration: "TS09AB1234",
-    service: "Suspension inspection",
-    technician: "Ravi K.",
-    status: "In progress",
-    tone: "progress",
-  },
-  {
-    time: "10:20 AM",
-    vehicle: "Tata Nexon",
-    registration: "TS09CD5678",
-    service: "Brake service",
-    technician: "Ajay M.",
-    status: "Checked in",
-    tone: "checked",
-  },
-  {
-    time: "11:00 AM",
-    vehicle: "Kia Seltos",
-    registration: "TS09EF9012",
-    service: "Steering diagnosis",
-    technician: "Priya S.",
-    status: "Awaiting approval",
-    tone: "approval",
-  },
-  {
-    time: "01:30 PM",
-    vehicle: "Maruti Baleno",
-    registration: "TS09GH3456",
-    service: "Periodic maintenance",
-    technician: "Ravi K.",
-    status: "Scheduled",
-    tone: "scheduled",
-  },
+  { time: "10:30 am", vehicle: "Toyota Innova", service: "Brake system inspection", technician: "Neha Shah", status: "Scheduled" },
+  { time: "11:00 am", vehicle: "Hyundai Creta", service: "Suspension inspection", technician: "Ravi Kumar", status: "Scheduled" },
+  { time: "11:30 am", vehicle: "Tata Nexon", service: "Oil and filter replacement", technician: "Unassigned", status: "Needs assignment" },
+];
+
+const activityTotal = ACTIVITY.reduce((sum, point) => sum + point.value, 0);
+const activityAverage = activityTotal / ACTIVITY.length;
+const peakActivity = ACTIVITY.reduce((peak, point) => point.value > peak.value ? point : peak);
+const chartStep = Math.max(1, Math.ceil(peakActivity.value / 3));
+const chartMax = chartStep * 3;
+const workshopTotal = JOB_STATUSES.reduce((sum, status) => sum + status.count, 0);
+const largestStage = Math.max(...JOB_STATUSES.map((status) => status.count));
+const METRICS = [
+  { label: "Bookings today", value: 24, detail: "+12% vs yesterday", icon: FaCalendarCheck, tone: "red", path: "/bookings" },
+  { label: "Active jobs", value: 18, detail: `${ATTENTION[0].count} overdue`, icon: FaTools, tone: "orange", path: "/job-board" },
+  { label: "Awaiting approval", value: 6, detail: "2 estimates", icon: FaClipboardCheck, tone: "blue", path: "/bookings" },
+  { label: "Ready for pickup", value: 4, detail: "2 today", icon: FaCar, tone: "green", path: "/job-board" },
 ];
 
 function ManagerDashboard() {
-  const user = useSessionUser();
-  const navigate = useNavigate();
-  const [activityDate, setActivityDate] = useState(TODAY);
+  const [today] = useState(() => new Date());
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const [activityDate, setActivityDate] = useState(todayKey);
 
   return (
     <section className="manager-dashboard">
       <header className="manager-dashboard-header">
         <div>
-          <p className="manager-dashboard-eyebrow">
-            <FaMapMarkerAlt /> Hyderabad Central
-          </p>
-          <h1>Welcome, {user?.firstName || "Manager"}</h1>
-          <p>Here&apos;s what&apos;s happening at your workshop today.</p>
+          <h1>Workshop overview</h1>
+          <p>{today.toLocaleDateString("en-IN", { dateStyle: "full" })}</p>
         </div>
-        <div className="manager-dashboard-date">Today&apos;s overview</div>
+        <Link className="manager-add-booking" to="/book"><FaPlus aria-hidden="true" /> New booking</Link>
       </header>
 
       <div className="manager-dashboard-metrics">
-        {METRICS.map((metric) => (
-          <button
-            type="button"
-            className="manager-metric-card"
-            key={metric.label}
-            onClick={() => navigate(`/${metric.section}`)}
-            aria-label={`${metric.label}: ${metric.value}. Open ${metric.section === "bookings" ? "bookings" : "workshop jobs"}`}
-          >
-            <span
-              className={`manager-metric-icon manager-metric-icon--${metric.tone}`}
-            >
-              {metric.icon}
-            </span>
+        {METRICS.map(({ icon: Icon, ...metric }) => (
+          <Link className="manager-metric-card" to={metric.path} key={metric.label}>
+            <span className={`manager-metric-icon manager-metric-icon--${metric.tone}`}><Icon aria-hidden="true" /></span>
             <div className="manager-metric-content">
               <span>{metric.label}</span>
               <strong>{metric.value}</strong>
-              <small
-                className={`manager-metric-change manager-metric-change--${metric.tone}`}
-              >
-                {metric.change}
-              </small>
+              <small className={`manager-metric-change manager-metric-change--${metric.tone}`}>{metric.detail}</small>
             </div>
-          </button>
+            <FaArrowRight className="manager-metric-arrow" aria-hidden="true" />
+          </Link>
         ))}
       </div>
 
       <div className="manager-dashboard-insights">
-        <section className="manager-dashboard-panel manager-activity-panel">
+        <section className="manager-dashboard-panel">
           <div className="manager-panel-heading">
-            <div>
-              <h2>Workshop activity</h2>
-              <p>Bookings throughout the day</p>
-            </div>
-            <label className="manager-activity-date">
-              <input
-                type="date"
-                value={activityDate}
-                max={TODAY}
-                onChange={(event) => setActivityDate(event.target.value)}
-                aria-label="Filter workshop activity by date"
-              />
-            </label>
+            <h2>Needs attention</h2>
+            <Link className="manager-text-link" to="/job-board">Open job board <FaArrowRight aria-hidden="true" /></Link>
           </div>
-          <div
-            className="manager-activity-chart"
-            role="img"
-            aria-label={`Workshop activity for ${activityDate}`}
-          >
-            <div className="manager-chart-grid" aria-hidden="true">
-              <span>30</span>
-              <span>20</span>
-              <span>10</span>
-              <span>0</span>
-            </div>
-            <div className="manager-chart-bars">
-              {ACTIVITY.map((point) => (
-                <div className="manager-chart-column" key={point.time}>
-                  <div
-                    className="manager-chart-bar"
-                    style={{ height: `${point.value}%` }}
-                    title={`${point.time}: ${point.value} bookings`}
-                  />
-                  <span>{point.time}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <ul className="manager-attention-list">
+            {ATTENTION.map((item) => (
+              <li key={item.label} data-urgent={item.urgent}>
+                <span className="manager-attention-count">{item.count}</span>
+                <div><strong>{item.label}</strong><p>{item.description}</p></div>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <section className="manager-dashboard-panel manager-job-status-panel">
+        <section className="manager-dashboard-panel">
           <div className="manager-panel-heading">
-            <div>
-              <h2>Live job status</h2>
-              <p>Current workshop floor</p>
-            </div>
-            <button
-              type="button"
-              className="manager-text-link"
-              onClick={() => navigate("/job-board")}
-            >
-              Job board <FaArrowRight />
-            </button>
+            <h2>Live job status</h2>
+            <p>{workshopTotal} vehicles</p>
           </div>
-          <div className="manager-job-status-list">
+          <ul className="manager-job-status-list">
             {JOB_STATUSES.map((status) => (
-              <div className="manager-job-status-row" key={status.label}>
+              <li className="manager-job-status-row" key={status.label} data-largest={status.count === largestStage}>
                 <span>{status.label}</span>
                 <div className="manager-job-status-track" aria-hidden="true">
-                  <i style={{ width: `${status.value}%` }} />
+                  <i style={{ width: `${status.count / largestStage * 100}%` }} />
                 </div>
                 <strong>{status.count}</strong>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       </div>
 
-      <section className="manager-dashboard-panel manager-schedule-panel">
+      <section className="manager-dashboard-panel manager-activity-panel">
         <div className="manager-panel-heading">
           <div>
-            <h2>Today&apos;s schedule</h2>
-            <p>Upcoming workshop appointments</p>
+            <h2>Workshop activity</h2>
+            <p>Bookings by time of day</p>
           </div>
-          <button
-            type="button"
-            className="manager-add-booking"
-            onClick={() => navigate("/bookings")}
-          >
-            <FaPlus /> View bookings
-          </button>
+          <div className="manager-activity-date">
+            <CalendarInput type="date" value={activityDate} max={todayKey}
+              onChange={(event) => setActivityDate(event.target.value)}
+              aria-label="Workshop activity date" aria-describedby="manager-overview-data-note" />
+          </div>
         </div>
-        <div className="manager-schedule-table-wrap">
-          <ReusableAgGrid
-            label="Schedule"
-            className="manager-schedule-table"
-            headers={["Time", "Vehicle", "Registration", "Service", "Technician", "Status"]}
-            rows={SCHEDULE.map((appointment) => ({
-                  id: `${appointment.time}-${appointment.registration}`,
-                  cells: [
-                    appointment.time,
-                    <div key="cell-1" className="manager-schedule-vehicle">{appointment.vehicle}</div>,
-                    appointment.registration,
-                    appointment.service,
-                    appointment.technician,
-                    <div key="cell-5"><span
-                      className={`manager-schedule-status manager-schedule-status--${appointment.tone}`}
-                    >
-                      {appointment.status}
-                    </span></div>,
-                  ],
-                }))}
-          />
+        <dl className="manager-activity-summary">
+          <div><dt>Total bookings</dt><dd>{activityTotal}</dd></div>
+          <div><dt>Busiest time</dt><dd>{peakActivity.time}</dd></div>
+        </dl>
+        <div className="manager-activity-chart" role="img"
+          aria-label={`Sample workshop activity. ${ACTIVITY.map((point) => `${point.time}: ${point.value} bookings`).join(", ")}. Average: ${activityAverage.toFixed(1)} bookings per time slot.`}>
+          <div className="manager-chart-grid" aria-hidden="true">
+            {[3, 2, 1, 0].map((tick) => (
+              <span key={tick} style={{ bottom: `${tick / 3 * 100}%` }}>{tick * chartStep}</span>
+            ))}
+          </div>
+          <div className="manager-chart-bars" aria-hidden="true">
+            <div className="manager-chart-average" style={{ bottom: `${activityAverage / chartMax * 100}%` }}>
+              <span>Average {activityAverage.toFixed(1)}</span>
+            </div>
+            {ACTIVITY.map((point) => (
+              <div className="manager-chart-column" key={point.time} data-peak={point === peakActivity}>
+                <div className="manager-chart-bar" style={{ height: `${point.value / chartMax * 100}%` }}
+                  title={`${point.time}: ${point.value} bookings`}>
+                  <b>{point.value}</b>
+                </div>
+                <span>{point.time}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <p className="manager-dashboard-note">
-        Dashboard figures and schedule are sample data for preview purposes.
+      <section className="manager-dashboard-panel manager-schedule-panel">
+        <div className="manager-panel-heading">
+          <h2>Next appointments</h2>
+          <Link className="manager-text-link" to="/bookings">View schedule <FaArrowRight aria-hidden="true" /></Link>
+        </div>
+        <ReusableAgGrid
+          label="Next appointments"
+          className="manager-schedule-table"
+          headers={["Time", "Vehicle", "Service", "Technician", "Status"]}
+          rows={SCHEDULE.map((appointment) => ({
+            id: appointment.time,
+            cells: [
+              <strong key="time">{appointment.time}</strong>,
+              <strong key="vehicle">{appointment.vehicle}</strong>,
+              appointment.service,
+              appointment.technician,
+              <span key="status" className="manager-schedule-status" data-unassigned={appointment.technician === "Unassigned"}>
+                {appointment.status}
+              </span>,
+            ],
+          }))}
+        />
+      </section>
+
+      <p className="manager-dashboard-note" id="manager-overview-data-note">
+        Sample dashboard data. Changing the date does not load historical bookings.
       </p>
     </section>
   );

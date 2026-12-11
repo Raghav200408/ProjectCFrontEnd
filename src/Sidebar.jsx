@@ -1,100 +1,50 @@
 import {
-  FaCalendarCheck,
-  FaColumns,
-  FaHistory,
-  FaFileInvoiceDollar,
-  FaHeadset,
-  FaUser,
-  FaUsers,
-  FaUserCog,
-  FaWrench,
-  FaClipboardCheck,
-  FaClipboardList,
-} from "react-icons/fa";
-
-import { MdSpeed } from "react-icons/md";
-import { PiCarSimple } from "react-icons/pi";
-import { CiCalendar } from "react-icons/ci";
+  CalendarCheck, CalendarDays, CarFront, ClipboardList, FileText,
+  Gauge, Headset, History, LayoutGrid, Package, ReceiptText, Settings, UserRound, UsersRound,
+  Wrench,
+} from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { getRole } from "./services/session.js";
+import SidebarArtwork from "./SidebarArtwork.jsx";
+import { getRole, useSessionUser } from "./services/session.js";
 
-const NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", icon: <MdSpeed /> },
-  { id: "book", label: "Book Service", icon: <CiCalendar />, role: "customer" },
-  { id: "book", label: "Book Service", icon: <CiCalendar />, role: "manager" },
-  {
-    id: "bookings",
-    label: "My Bookings",
-    icon: <FaCalendarCheck />,
-    role: "customer",
-  },
-  {
-    id: "bookings",
-    label: "Bookings",
-    icon: <FaCalendarCheck />,
-    role: "manager",
-  },
-  { id: "job-board", label: "Job Board", icon: <FaColumns />, role: "manager" },
-  {
-    id: "inspection-checklists",
-    label: "Checklists",
-    icon: <FaClipboardList />,
-    role: "manager",
-  },
-  { id: "customers", label: "Customers", icon: <FaUsers />, role: "manager" },
-  {
-    id: "technicians",
-    label: "Technicians",
-    icon: <FaUserCog />,
-    role: "manager",
-  },
-  {
-    id: "vehicles",
-    label: "My Vehicles",
-    icon: <PiCarSimple />,
-    role: "customer",
-  },
-  { id: "vehicles", label: "Vehicles", icon: <PiCarSimple />, role: "manager" },
-  { id: "services", label: "Services", icon: <FaWrench />, role: "customer" },
-  { id: "services", label: "Services", icon: <FaWrench />, role: "manager" },
-  {
-    id: "history",
-    label: "Service History",
-    icon: <FaHistory />,
-    role: "customer",
-  },
-  {
-    id: "history",
-    label: "Service History",
-    icon: <FaHistory />,
-    role: "manager",
-  },
-  {
-    id: "invoices",
-    label: "Invoices",
-    icon: <FaFileInvoiceDollar />,
-    role: "customer",
-  },
-  { id: "support", label: "Support", icon: <FaHeadset />, role: "customer" },
-  { id: "profile", label: "Profile", icon: <FaUser />, role: "customer" },
-  { id: "profile", label: "Profile", icon: <FaUser />, role: "manager" },
-  {
-    id: "parts",
-    label: "Parts Requests",
-    icon: <FaFileInvoiceDollar />,
-    role: "technician",
-  },
-  {
-    id: "job-history",
-    label: "Job History",
-    icon: <FaHistory />,
-    role: "technician",
-  },
-  { id: "profile", label: "Profile", icon: <FaUser />, role: "technician" },
-];
+const NAV_ITEMS = {
+  customer: [
+    ["dashboard", "Dashboard", LayoutGrid],
+    ["book", "Book a Service", CalendarDays],
+    ["bookings", "My Bookings", UsersRound],
+    ["vehicles", "My Vehicles", CarFront],
+    ["history", "Service History", FileText],
+    ["invoices", "Invoices", ReceiptText],
+    ["support", "Support", Headset],
+    ["profile", "Profile", Settings],
+    ["services", "Services", Wrench],
+  ],
+  manager: [
+    ["dashboard", "Overview", Gauge],
+    ["bookings", "Bookings", CalendarCheck],
+    ["job-board", "Job Board", LayoutGrid],
+    ["customers", "Customers", UsersRound],
+    ["technicians", "Technicians", Wrench],
+    ["book", "Book a Service", CalendarDays],
+    ["inspection-checklists", "Checklists", ClipboardList],
+    ["vehicles", "Vehicles", CarFront],
+    ["services", "Services", Wrench],
+    ["history", "Service History", History],
+    ["profile", "Profile", UserRound],
+  ],
+  technician: [
+    ["dashboard", "Dashboard", LayoutGrid],
+    ["parts", "Parts Requests", Package],
+    ["job-history", "Job History", History],
+    ["profile", "Profile", UserRound],
+  ],
+};
 
 function Sidebar({ mobileOpen, onClose }) {
+  const user = useSessionUser();
   const role = getRole();
+  const items = NAV_ITEMS[role] ?? [NAV_ITEMS.customer[0]];
+  const initials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`;
 
   return (
     <>
@@ -109,26 +59,49 @@ function Sidebar({ mobileOpen, onClose }) {
         className={`sidebar ${mobileOpen ? "sidebar--open" : ""}`}
         aria-label="Main navigation"
       >
+        <div className="sidebar-brand">
+          <svg className="sidebar-brand-roof" viewBox="0 0 132 22"
+            aria-hidden="true" focusable="false">
+            <path fill="none" stroke="#ff2534" strokeWidth="2.5" strokeLinecap="round"
+              d="M4 18c8-1 12-3 20-7C37 4 48 2 62 4c12 2 20 9 32 11" />
+            <path fill="none" stroke="#a9bed5" strokeWidth="1.5" strokeLinecap="round"
+              d="M49 13c12 5 22 5 35 5m15-3c9 0 15 1 22 4" />
+          </svg>
+          <span className="sidebar-wordmark">Auto<span>Care</span></span>
+          <small>Service · Repair · Drive Better</small>
+        </div>
+
         <ul className="sidebar-list">
-          {NAV_ITEMS.filter((item) => !item.role || item.role === role).map(
-            (item) => (
-              <li key={`${role}-${item.id}`}>
-                <NavLink
-                  to={`/${item.id}`}
-                  end
-                  className={({ isActive }) =>
-                    `sidebar-link ${isActive ? "is-active" : ""}`
-                  }
-                  onClick={onClose}
-                  title={item.label}
-                >
-                  <span className="sidebar-icon">{item.icon}</span>
-                  <span className="sidebar-label">{item.label}</span>
-                </NavLink>
-              </li>
-            ),
-          )}
+          {items.map(([id, label, Icon]) => (
+            <li key={id}>
+              <NavLink
+                to={`/${id}`}
+                end
+                className={({ isActive }) =>
+                  `sidebar-link ${isActive ? "is-active" : ""}`
+                }
+                onClick={onClose}
+              >
+                <Icon className="sidebar-icon" aria-hidden="true" />
+                <span>{label}</span>
+              </NavLink>
+            </li>
+          ))}
         </ul>
+
+        <SidebarArtwork />
+
+        {role === "manager" && (
+          <div className="sidebar-account">
+            <span className="sidebar-avatar" aria-hidden="true">
+              {initials.toUpperCase() || "M"}
+            </span>
+            <div>
+              <strong>Manager</strong>
+              <span>{user?.firstName} {user?.lastName}</span>
+            </div>
+          </div>
+        )}
       </nav>
     </>
   );

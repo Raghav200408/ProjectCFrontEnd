@@ -1,3 +1,5 @@
+import { CalendarInput } from "./portal/PortalUi.jsx";
+import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { createWorkshopJob, getEligibleBookings } from "../services/workshopJobService.js";
 import { loadAssignmentOptions } from "../services/bookingService.js";
@@ -66,10 +68,9 @@ function CreateWorkshopJobModal({ managerUserId, onClose, onCreated }) {
     }
   };
   return (
-    <dialog ref={dialog} className="customer-modal" aria-labelledby="create-workshop-job-title"
+    <dialog closedby="any" ref={dialog} className="customer-modal" aria-labelledby="create-workshop-job-title"
       onCancel={(event) => { event.preventDefault(); if (!busy.current) onClose(); }}>
-      <div className="customer-modal-header"><h2 id="create-workshop-job-title">Create & Assign Job</h2>
-        <button type="button" aria-label="Close create job form" disabled={submitting} onClick={onClose}>×</button></div>
+      <PopupFormHeader title="Create & Assign Job" titleId="create-workshop-job-title" closeLabel="Close create job form" disabled={submitting} onClose={onClose} />
       <p className="job-board-description">Create one workshop job for a confirmed or assigned booking and choose the technician responsible for it.</p>
       <form className="job-booking-search" onSubmit={(event) => {
         event.preventDefault(); setLoading(true); setLoadError(""); setQuery({ search: search.trim(), page: 0 });
@@ -98,7 +99,7 @@ function CreateWorkshopJobModal({ managerUserId, onClose, onCreated }) {
         {selected && <p className="job-board-notice">Selected: {selected.vehicleName} · {selected.customerName} · {selected.reference}</p>}
         {error && <p role="alert" className="customer-error">{error}</p>}
         <fieldset className="customer-form" disabled={submitting}>
-          <label>Assign technician *
+          <label>Assign technician
             {techniciansLoading ? <span role="status">Loading available technicians…</span> : technicianError ? <span role="alert">{technicianError}</span> : technicians.length === 0 ? <span role="status">No available technicians. Update technician availability and try again.</span> : (
               <select required value={technicianProfileId} onChange={(event) => { setTechnicianProfileId(event.target.value); setError(""); }}>
                 <option value="">Select available technician</option>
@@ -108,7 +109,7 @@ function CreateWorkshopJobModal({ managerUserId, onClose, onCreated }) {
               </select>
             )}
           </label>
-          <label>Promised completion (local time, optional)<input type="datetime-local" value={promisedAt} onChange={(event) => setPromisedAt(event.target.value)} /></label>
+          <label>Promised completion (local time, optional)<CalendarInput type="datetime-local" value={promisedAt} onChange={(event) => setPromisedAt(event.target.value)} /></label>
           <label>Job notes (optional)<textarea rows={3} maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
         </fieldset>
         <div className="customer-modal-actions"><button type="button" disabled={submitting} onClick={onClose}>Cancel</button>

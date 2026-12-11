@@ -1,3 +1,5 @@
+import { CalendarInput } from "./portal/PortalUi.jsx";
+import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { createBooking, loadBookingOptions } from "../services/bookingService.js";
 import { registerCustomer } from "../services/userService.js";
@@ -135,11 +137,8 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
   const Container = embedded ? "div" : "dialog";
   return (
     <Container ref={dialog} className={embedded ? "customer-embedded-form" : "booking-modal"}
-      {...(!embedded ? { "aria-labelledby": "add-booking-title", onCancel: (event) => { event.preventDefault(); if (!submitting) onClose(); } } : {})}>
-      {!embedded && <div className="booking-modal-header">
-        <div><h2 id="add-booking-title">Add Booking</h2><p>Create a customer service request.</p></div>
-        <button type="button" aria-label="Close booking form" disabled={submitting} onClick={onClose}>×</button>
-      </div>}
+      {...(!embedded ? { closedby: "any", "aria-labelledby": "add-booking-title", onCancel: (event) => { event.preventDefault(); if (!submitting) onClose(); } } : {})}>
+      {!embedded && <PopupFormHeader title="Add Booking" subtitle="Create a customer service request." titleId="add-booking-title" closeLabel="Close booking form" disabled={submitting} onClose={onClose} />}
       {loading ? <p role="status">Loading customers, vehicles and services…</p> : (
         <>
           {error && <div className="booking-form-error" role="alert">
@@ -149,8 +148,10 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
           </div>}
           {options && <form onSubmit={submit}>
             <fieldset disabled={submitting} className="booking-form-fields">
-              {!fixedCustomer && <label className="booking-form-wide">Customer phone *
+              <h3 className="popup-form-section">Customer and vehicle</h3>
+              {!fixedCustomer && <label className="booking-form-wide">Customer phone
                 <Select
+                  classNamePrefix="booking-picker"
                   isClearable
                   isSearchable
                   options={customerOptions}
@@ -172,21 +173,23 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
                 />
               </label>}
               {!fixedCustomer && registering && <p className="booking-form-wide booking-selection-hint">New phone number detected. Enter the customer and vehicle details below.</p>}
-              {fixedCustomer && !registering && <label>Customer *<input value={`${fixedCustomer.firstName} ${fixedCustomer.lastName}`} readOnly /></label>}
-              {!registering && <label>Vehicle *<select name="vehicleId" value={form.vehicleId} onChange={updateField} required autoFocus={!!fixedCustomer} disabled={!form.customerId}>
+              {fixedCustomer && !registering && <label>Customer<input value={`${fixedCustomer.firstName} ${fixedCustomer.lastName}`} readOnly /></label>}
+              {!registering && <label>Vehicle<select name="vehicleId" value={form.vehicleId} onChange={updateField} required autoFocus={!!fixedCustomer} disabled={!form.customerId}>
                 <option value="">{!form.customerId ? "Select customer first" : vehicles.length ? "Select vehicle" : "No active vehicles for this customer"}</option>
                 {vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.make} {vehicle.model} — {vehicle.registrationNumber}</option>)}
               </select></label>}
               {registering && <>
-                <h3 className="booking-form-wide">New customer details</h3>
-                {[['firstName','First name'],['lastName','Last name'],['email','Email'],['phone','Phone'],['password','Password'],['confirmPassword','Confirm password']].map(([name, label]) => <label key={name}>{label} *<input name={name} type={name.includes('password') ? 'password' : name === 'email' ? 'email' : 'text'} value={customerForm[name]} onChange={updateRegistrationField} required /></label>)}
-                <h3 className="booking-form-wide">New vehicle details</h3>
-                {[['make','Make'],['model','Model'],['manufacturingYear','Manufacture year'],['registrationNumber','Registration number']].map(([name, label]) => <label key={name}>{label} *<input name={name} type={name === 'manufacturingYear' ? 'number' : 'text'} value={vehicleForm[name]} onChange={updateRegistrationField} required /></label>)}
-                <label className="booking-form-wide">Vehicle picture (optional)<input name="imageBase64" type="file" accept="image/jpeg,image/png,image/webp" onChange={selectVehiclePicture} />{vehicleForm.imageBase64 && <img className="vehicle-picture-preview" src={vehicleForm.imageBase64} alt="Vehicle preview" />}</label>
+                <h3 className="popup-form-section">New customer details</h3>
+                {[['firstName','First name'],['lastName','Last name'],['email','Email'],['phone','Phone'],['password','Password'],['confirmPassword','Confirm password']].map(([name, label]) => <label key={name}>{label}<input name={name} type={name.includes('password') ? 'password' : name === 'email' ? 'email' : 'text'} value={customerForm[name]} onChange={updateRegistrationField} required /></label>)}
+                <h3 className="popup-form-section">New vehicle details</h3>
+                {[['make','Make'],['model','Model'],['manufacturingYear','Manufacture year'],['registrationNumber','Registration number']].map(([name, label]) => <label key={name}>{label}<input name={name} type={name === 'manufacturingYear' ? 'number' : 'text'} value={vehicleForm[name]} onChange={updateRegistrationField} required /></label>)}
+                <label className="booking-form-wide popup-form-upload">Vehicle picture (optional)<input name="imageBase64" type="file" accept="image/jpeg,image/png,image/webp" onChange={selectVehiclePicture} />{vehicleForm.imageBase64 && <img className="vehicle-picture-preview" src={vehicleForm.imageBase64} alt="Vehicle preview" />}</label>
               </>}
+              <h3 className="popup-form-section">Services and packages</h3>
               <div className="booking-form-wide booking-multi-select">
-                <strong>Service or package *</strong>
+                <strong>Service or package</strong>
                 <Select
+                  classNamePrefix="booking-picker"
                   isMulti
                   options={[
                     ...options.packages.map((item) => ({ value: `package:${item.id}`, label: item.name })),
@@ -203,13 +206,15 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
                 />
                 {selectedServices.length > 0 && <p>Selected: {selectedServices.map((item) => item.name).join(", ")}</p>}
               </div>
-              <label>Preferred date *<input type="date" name="preferredDate" value={form.preferredDate} onChange={updateField} required /></label>
-              <label>Preferred time *<select name="preferredTime" value={form.preferredTime} onChange={updateField}>
+              <h3 className="popup-form-section">Appointment and contact</h3>
+              <label>Preferred date<CalendarInput type="date" name="preferredDate" value={form.preferredDate} onChange={updateField} required /></label>
+              <label>Preferred time<select name="preferredTime" value={form.preferredTime} onChange={updateField}>
                 <option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="no_preference">No preference</option>
               </select></label>
-              <label className="booking-form-wide">Contact method *<select name="preferredContactMethod" value={form.preferredContactMethod} onChange={updateField}>
+              <label className="booking-form-wide">Contact method<select name="preferredContactMethod" value={form.preferredContactMethod} onChange={updateField}>
                 <option value="phone">Phone</option><option value="sms">SMS</option><option value="email">Email</option>
               </select></label>
+              <h3 className="popup-form-section">Booking notes</h3>
               <label className="booking-form-wide">Customer notes<textarea name="customerNotes" rows={3} value={form.customerNotes} onChange={updateField} /></label>
               <label className="booking-form-wide">Manager notes<textarea name="managerNotes" rows={3} value={form.managerNotes} onChange={updateField} /></label>
             </fieldset>

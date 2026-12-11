@@ -1,7 +1,97 @@
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  LuCalendarDays, LuCalendarClock, LuCheck, LuChevronDown, LuChevronLeft,
+  LuChevronRight, LuEye, LuPlus, LuUserRound, LuUsersRound, LuX,
+} from "react-icons/lu";
 import { FaCar, FaTools } from "react-icons/fa";
 import { date, name, statusLabel } from "./portalFormat.js";
 import "../../styles/CustomerPortal.css";
 import ReusableAgGrid from "../ReusableAgGrid.jsx";
+
+const bookingActionItems = [
+  { id: "add-service", label: "Add New Service", icon: LuPlus },
+  { id: "ready-for-pickup", label: "Ready for Pickup", icon: LuCheck },
+  { id: "confirm", label: "Confirm", icon: LuCheck },
+  { id: "assign", label: "Assign Technician", icon: LuUserRound },
+  { id: "reassign", label: "Reassign Technician", icon: LuUsersRound },
+  { id: "view", label: "View Details", icon: LuEye },
+  { id: "reschedule", label: "Reschedule", icon: LuCalendarClock },
+  { id: "cancel", label: "Cancel Booking", icon: LuX },
+];
+
+export function BookingActions({ reference, disabled, updating, available, onAction }) {
+  const id = useId();
+  const trigger = useRef(null);
+  const menu = useRef(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event) => {
+      const popup = menu.current;
+      if (popup?.matches(":popover-open") && (!(event.target instanceof Node) || !popup.contains(event.target))) {
+        popup.hidePopover();
+      }
+    };
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [open]);
+
+  const toggle = () => {
+    const anchor = trigger.current;
+    const popup = menu.current;
+    if (popup.matches(":popover-open")) {
+      popup.hidePopover();
+      return;
+    }
+
+    const bounds = anchor.getBoundingClientRect();
+    const cell = anchor.closest(".ag-cell")?.getBoundingClientRect() ?? bounds;
+    const left = Math.max(8, cell.left);
+    const viewportWidth = document.documentElement.clientWidth;
+    const width = Math.min(224, viewportWidth - left - 8);
+    popup.style.width = `${width}px`;
+    popup.style.left = `${Math.max(left, Math.min(bounds.left, viewportWidth - width - 8))}px`;
+    popup.showPopover({ source: anchor });
+    const height = popup.offsetHeight;
+    const top = bounds.bottom + height + 16 <= window.innerHeight
+      ? bounds.bottom + 6
+      : Math.max(8, bounds.top - height - 6);
+    popup.style.top = `${top}px`;
+    popup.querySelector("button:enabled")?.focus({ preventScroll: true });
+  };
+
+  return (
+    <>
+      <button type="button" ref={trigger} className="booking-actions-trigger"
+        aria-label={`Actions for booking ${reference}`} aria-expanded={open} aria-controls={id}
+        aria-haspopup="dialog" disabled={disabled} onClick={toggle}>
+        {updating ? "Updating…" : "Actions"} <LuChevronDown aria-hidden="true" />
+      </button>
+      <div id={id} ref={menu} popover="auto" role="dialog"
+        className="booking-actions-popover" aria-label={`Booking ${reference}`}
+        onToggle={(event) => setOpen(event.newState === "open")}>
+        <p>{reference}</p>
+        {bookingActionItems.filter(({ id: action }) => Object.hasOwn(available, action)).map(({ id: action, label, icon: Icon }) => (
+          <button type="button" key={action} className={`booking-actions-item booking-actions-item--${action}`}
+            disabled={!available[action]}
+            onClick={() => {
+              menu.current.hidePopover();
+              trigger.current.focus({ preventScroll: true });
+              onAction(action);
+            }}>
+            <Icon aria-hidden="true" /> {label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
 
 export function PageHeader({ title, subtitle, action }) {
   return (
@@ -110,4 +200,160 @@ export function PortalPageState({ loading, error, onRetry, children }) {
     );
   }
   return children;
+}
+
+const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const monthFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
+const dayFormat = new Intl.DateTimeFormat("en", { dateStyle: "full" });
+
+function dateKey(date) {
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${String(date.getFullYear()).padStart(4, "0")}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function monthOf(date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+export function CalendarInput({ type = "date", value = "", onChange, name, min, max, disabled, readOnly, ...props }) {
+  const popover = useRef(null);
+  const trigger = useRef(null);
+  const field = useRef(null);
+  const id = useId();
+  const [today, setToday] = useState(() => dateKey(new Date()));
+  const [selectedDate, selectedTime = ""] = (value || "").split("T");
+  const [month, setMonth] = useState(() => monthOf(new Date()));
+  const [draftDate, setDraftDate] = useState("");
+  const [draftTime, setDraftTime] = useState("");
+  const [open, setOpen] = useState(false);
+  const [host, setHost] = useState(null);
+  const attachField = useCallback((node) => {
+    field.current = node;
+    if (node) setHost(node.closest("dialog") ?? document.body);
+  }, []);
+  const withTime = type === "datetime-local";
+  const canChoose = (date) => (!min || date >= min.slice(0, 10)) && (!max || date <= max.slice(0, 10));
+
+  const positionCalendar = useCallback(() => {
+    const popup = popover.current;
+    const anchor = field.current.getBoundingClientRect();
+    const bounds = popup.getBoundingClientRect();
+    const top = anchor.bottom + bounds.height + 20 <= window.innerHeight
+      ? anchor.bottom + 8
+      : Math.max(12, anchor.top - bounds.height - 8);
+    popup.style.top = `${top}px`;
+    popup.style.left = `${Math.max(12, Math.min(anchor.left, window.innerWidth - bounds.width - 12))}px`;
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const popup = popover.current;
+    const firstDay = popup.querySelector('.calendar-days button[aria-pressed="true"]:enabled')
+      ?? popup.querySelector('.calendar-days button[aria-current="date"]:enabled')
+      ?? popup.querySelector(".calendar-days button:enabled");
+    firstDay?.focus({ preventScroll: true });
+    const reposition = (event) => {
+      if (!(event.target instanceof Node) || !popover.current?.contains(event.target)) positionCalendar();
+    };
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+    return () => {
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
+    };
+  }, [open, positionCalendar]);
+
+  const toggleCalendar = (event) => {
+    event.preventDefault();
+    if (disabled || readOnly || field.current.querySelector("input").matches(":disabled")) return;
+    const popup = popover.current;
+    if (popup.matches(":popover-open")) {
+      popup.hidePopover();
+      return;
+    }
+    const currentDate = dateKey(new Date());
+    setToday(currentDate);
+    const initial = selectedDate || (min && currentDate < min.slice(0, 10) ? min.slice(0, 10)
+      : max && currentDate > max.slice(0, 10) ? max.slice(0, 10) : currentDate);
+    setMonth(monthOf(new Date(`${initial}T12:00:00`)));
+    setDraftDate(selectedDate);
+    setDraftTime(selectedTime);
+    popup.showPopover({ source: trigger.current });
+    positionCalendar();
+  };
+
+  const commit = (nextValue) => {
+    const target = { name, value: nextValue, type };
+    onChange?.({ target, currentTarget: target });
+    popover.current.hidePopover();
+    trigger.current.focus({ preventScroll: true });
+  };
+
+  const chooseDate = (date) => {
+    if (withTime) setDraftDate(date);
+    else commit(date);
+  };
+
+  const previous = new Date(month.getFullYear(), month.getMonth(), 0);
+  const next = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const selected = withTime ? draftDate : selectedDate;
+
+  return (
+    <span className="calendar-field" ref={attachField}>
+      <input {...props} type={type} name={name} value={value} min={min} max={max}
+        disabled={disabled} readOnly={readOnly} onChange={onChange} />
+      <span className="calendar-trigger" ref={trigger} role="button"
+        tabIndex={disabled || readOnly ? -1 : 0} aria-label="Open calendar"
+        aria-haspopup="dialog" aria-controls={id} aria-expanded={open}
+        aria-disabled={disabled || readOnly} onClick={toggleCalendar}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") toggleCalendar(event);
+        }}>
+        <LuCalendarDays aria-hidden="true" />
+      </span>
+      {host && createPortal(<span className="calendar-popover" id={id} popover="auto" ref={popover}
+        role="dialog" aria-label="Choose a date" onToggle={(event) => setOpen(event.newState === "open")}>
+        <span className="calendar-month">
+          <button type="button" aria-label="Previous month" disabled={!!min && dateKey(previous) < min.slice(0, 10)}
+            onClick={() => setMonth(monthOf(previous))}><LuChevronLeft aria-hidden="true" /></button>
+          <strong aria-live="polite">{monthFormat.format(month)}</strong>
+          <button type="button" aria-label="Next month" disabled={!!max && dateKey(next) > max.slice(0, 10)}
+            onClick={() => setMonth(next)}><LuChevronRight aria-hidden="true" /></button>
+        </span>
+        <span className="calendar-days" onKeyDown={(event) => {
+          const offset = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
+          if (!offset) return;
+          const buttons = [...event.currentTarget.querySelectorAll("button")];
+          const following = buttons[buttons.indexOf(event.target) + offset];
+          event.preventDefault();
+          if (following && !following.disabled) following.focus();
+        }}>
+          {weekdays.map((day) => <span key={day} className="calendar-weekday" aria-hidden="true">{day}</span>)}
+          {Array.from({ length: month.getDay() }, (_, index) => <span key={`blank-${index}`} />)}
+          {Array.from({ length: days }, (_, index) => {
+            const day = new Date(month.getFullYear(), month.getMonth(), index + 1);
+            const key = dateKey(day);
+            return <button type="button" key={key} aria-label={dayFormat.format(day)}
+              aria-current={key === today ? "date" : undefined} aria-pressed={key === selected}
+              disabled={!canChoose(key)} onClick={() => chooseDate(key)}>{index + 1}</button>;
+          })}
+          {Array.from({ length: 42 - month.getDay() - days }, (_, index) => <span key={`end-${index}`} />)}
+        </span>
+        <span className="calendar-actions">
+          <button type="button" disabled={!canChoose(today)} onClick={() => {
+            setMonth(monthOf(new Date()));
+            chooseDate(today);
+          }}>Today</button>
+          <button type="button" onClick={() => commit("")}>Clear</button>
+        </span>
+        {withTime && <span className="calendar-time">
+          <input type="time" aria-label="Time" value={draftTime}
+            onChange={(event) => setDraftTime(event.target.value)} />
+          <button type="button" disabled={!draftDate || !draftTime}
+            onClick={() => commit(`${draftDate}T${draftTime}`)}>Apply</button>
+        </span>}
+      </span>, host)}
+    </span>
+  );
 }

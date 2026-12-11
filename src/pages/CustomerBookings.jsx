@@ -1,3 +1,4 @@
+import { BookingActions } from "../components/portal/PortalUi.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FaPlus } from "react-icons/fa";
 import AddBookingModal from "../components/AddBookingModal.jsx";
@@ -30,7 +31,6 @@ const statusLabel = (status) => status === "requested"
 function CustomerBookings() {
   const user = useSessionUser();
   const isCustomer = true;
-  const isManager = false;
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
@@ -249,24 +249,26 @@ function CustomerBookings() {
                         >
                           {["completed", "ready_for_pickup"].includes(booking.status) ? "View Result" : "View Progress"}
                         </button>}</div>,
-                        <div key="cell-8"><select className="booking-action-select" value=""
-                          aria-label={`Actions for booking ${booking.bookingReference}`}
+                        <div key="cell-8"><BookingActions
+                          reference={booking.bookingReference}
                           disabled={confirmingId !== null}
-                          onChange={(event) => {
-                            const action = event.target.value;
+                          updating={confirmingId === booking.id}
+                          available={{
+                            view: true,
+                            ...(!isCustomer && {
+                              confirm: booking.status === "requested",
+                              assign: booking.status === "confirmed" && booking.technicians?.length === 0,
+                            }),
+                            reschedule: ["requested", "confirmed", "assigned"].includes(booking.status),
+                            cancel: !["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status),
+                          }}
+                          onAction={(action) => {
                             if (action === "view") setDetailsBookingId(booking.id);
                             else if (action === "reschedule") { setSuccess(""); setActionError(""); setRescheduling(booking); }
                             else if (action === "assign") {
                               setActionError(""); setSuccess(""); setAssigningBooking(booking);
                             } else if (action) handleStatusAction(booking, action);
-                          }}>
-                          <option value="" disabled>{confirmingId === booking.id ? "Updating…" : "Actions"}</option>
-                          {!isCustomer && <option value="confirm" disabled={booking.status !== "requested"}>Confirm</option>}
-                          {!isCustomer && <option value="assign" disabled={booking.status !== "confirmed" || booking.technicians?.length !== 0}>Assign Technician</option>}
-                          <option value="view">View Details</option>
-                          <option value="reschedule" disabled={!["requested", "confirmed", "assigned"].includes(booking.status)}>Reschedule</option>
-                          <option value="cancel" disabled={["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status)}>Cancel Booking</option>
-                        </select></div>,
+                          }} /></div>,
                       ],
                     }))}
               />

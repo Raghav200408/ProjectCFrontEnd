@@ -1,7 +1,12 @@
 :root {
+  --popup-radius: 16px;
+  --app-canvas: #f2f5f9;
+  --selection-fill: #fff0f1;
+  --selection-border: #ecadb3;
+  --selection-ink: #a11c2a;
   font-family: "DM Sans", "Segoe UI", sans-serif;
   color: #172338;
-  background: #f3f5f8;
+  background: var(--app-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -16,6 +21,231 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+}
+
+dialog::backdrop {
+  background: rgba(8, 17, 29, 0.58);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+@media screen {
+  html:has(:modal, .ms-backdrop, .mc-backdrop, .cam-overlay, .jh-overlay, .invoice-view-backdrop, .cp-package-backdrop, .tjd-review-backdrop) {
+    overflow: hidden;
+  }
+
+  dialog:is(.booking-modal, .booking-photo-modal, .customer-modal),
+  .ms-backdrop > .ms-dialog,
+  .mc-backdrop > .mc-dialog,
+  .cam-overlay > .cam-box,
+  .jh-overlay > .jh-modal,
+  .invoice-view-backdrop > .invoice-view,
+  .cp-package-backdrop > .cp-package-modal,
+  .tjd-review-backdrop > .tjd-review-dialog {
+    border-radius: var(--popup-radius);
+    clip-path: inset(0 round var(--popup-radius));
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+    font-family: "Segoe UI", sans-serif;
+
+    & :is(button, input, select, textarea, option, optgroup),
+    & input::file-selector-button {
+      font-family: inherit;
+    }
+
+    & label:has(input, select, textarea) {
+      color: #23344d;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    & :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"], [role="combobox"]), select, textarea) {
+      min-width: 0;
+      min-height: 40px;
+      padding: 9px 12px;
+      border: 1px solid #d4deeb;
+      border-radius: 8px;
+      background: #fbfcfe;
+      color: #142237;
+      font-size: 14px;
+    }
+
+    & :is(input, select, textarea):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    & :is(input[type="checkbox"], input[type="radio"]) {
+      accent-color: var(--accent);
+    }
+
+    & textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    & .calendar-field > input {
+      padding-inline-end: 38px;
+    }
+
+    & button:not([role="tab"], [aria-pressed], [aria-label="Close"], [aria-label^="Close "], :where(.calendar-popover *)) {
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      &:hover:enabled {
+        border-color: var(--accent-dark);
+        background: var(--accent-dark);
+      }
+    }
+
+    & button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    & button:is([aria-label="Close"], [aria-label^="Close "]) {
+      color: var(--accent);
+    }
+  }
+
+  :is(.booking-modal-actions, .customer-modal-actions, .tjd-review-actions, .mc-dialog > footer, .ms-dialog > footer) {
+    flex-wrap: wrap;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+
+    & > button[type="button"]:not(.customer-primary, .bookings-add-button, .booking-view-result-button, .tjd-review-confirm) {
+      border-color: #d4deeb;
+      background: #fff;
+      color: #142237;
+
+      &:hover:enabled {
+        border-color: #aab8ca;
+        background: #f3f5f8;
+      }
+    }
+  }
+}
+
+.ms-backdrop,
+.mc-backdrop,
+.cam-overlay,
+.tjd-review-backdrop,
+.jh-overlay,
+.invoice-view-backdrop,
+.cp-package-backdrop {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.popup-form-header {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.popup-form-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.popup-form-icon {
+  display: grid;
+  flex: 0 0 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--selection-fill);
+  color: var(--selection-ink);
+  font-size: 26px;
+}
+
+.popup-form-header .popup-form-heading h2 {
+  margin: 0;
+  color: #142237;
+  font-size: clamp(18px, 3vw, 24px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.popup-form-header .popup-form-heading p {
+  margin: 5px 0 0;
+  color: #56657a;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.popup-form-header > button.popup-form-close {
+  display: grid;
+  flex: 0 0 38px;
+  height: 36px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: #f3f5f8;
+  color: #33445c;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.popup-form-header > button.popup-form-close:hover:enabled {
+  background: #e7edf5;
+}
+
+:is(.customer-form, .booking-form-fields, .mc-dialog, .ms-dialog) > .popup-form-section {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  color: #142237;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+fieldset > .popup-form-section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.popup-form-section small {
+  margin-left: 6px;
+  color: #56657a;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.popup-form-summary,
+.popup-form-upload {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f7f9fc;
+}
+
+.popup-form-summary {
+  margin-bottom: 16px;
+  color: #23344d;
+  font-size: 13px;
+}
+
+.popup-form-upload {
+  border-style: dashed;
 }
 
 button,
@@ -34,4 +264,152 @@ input:focus-visible {
 
 #root {
   min-height: 100vh;
+}
+
+.calendar-field {
+  position: relative;
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+
+.calendar-field > input:is([type="date"], [type="datetime-local"]) {
+  width: 100%;
+  min-width: 0;
+  padding-right: 38px;
+}
+
+.calendar-trigger {
+  position: absolute;
+  inset: 0 4px 0 auto;
+  display: none;
+  width: 32px;
+  align-content: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #b91f26;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+@supports selector(:popover-open) {
+  .calendar-field > input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
+  .calendar-trigger {
+    display: grid;
+  }
+}
+
+.calendar-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.calendar-field:has(input:disabled) > .calendar-trigger,
+.calendar-trigger[aria-disabled="true"] {
+  visibility: hidden;
+}
+
+.calendar-popover[popover] {
+  position: fixed;
+  inset: auto;
+  width: min(264px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #dce2eb;
+  border-radius: 16px;
+  background: #fff;
+  color: #142237;
+  box-shadow: 0 12px 36px #0b1b3526;
+  font: 14px "Segoe UI", sans-serif;
+}
+
+.calendar-month {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 30px;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--selection-fill);
+  color: var(--selection-ink);
+  text-align: center;
+}
+
+.calendar-popover button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.calendar-popover button:disabled {
+  color: #8996a8;
+  cursor: default;
+}
+
+.calendar-month > button:hover:enabled {
+  background: #fbdce0;
+}
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: 28px;
+  gap: 2px;
+  margin: 5px 0;
+}
+
+.calendar-weekday {
+  display: grid;
+  place-items: center;
+  color: #56657a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.calendar-days > button[aria-current="date"],
+.calendar-days > button:hover:enabled {
+  border-color: #f3bcc0;
+  background: #fff1f2;
+  color: #a92027;
+}
+
+.calendar-days > button[aria-pressed="true"]:enabled {
+  border-color: var(--selection-border);
+  background: var(--selection-fill);
+  color: var(--selection-ink);
+  font-weight: 700;
+}
+
+.calendar-actions,
+.calendar-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #e5ebf2;
+}
+
+.calendar-actions button,
+.calendar-time button {
+  padding-inline: 10px;
+  color: #a92027;
+  font-weight: 700;
+}
+
+.calendar-actions button:hover:enabled,
+.calendar-time button:hover:enabled {
+  background: #fff1f2;
 }
