@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaArrowRight, FaCheckCircle, FaPlus, FaTools } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
@@ -11,6 +11,17 @@ import { PageHeader } from "../components/portal/PortalUi.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { PortalPageState } from "../components/portal/PortalUi.jsx";
 import { useSessionUser } from "../services/session.js";
+import LocationPicker from "../components/location/LocationPicker.jsx";
+import ServiceLocation from "../components/location/ServiceLocation.jsx";
+import { EMPTY_LOCATION, locationBody, locationError } from "../utils/location.js";
+
+const STEPS = [
+  { number: 1, label: "Service details" },
+  { number: 2, label: "Location" },
+  { number: 3, label: "Schedule" },
+  { number: 4, label: "Confirm" },
+];
+const LAST_STEP = STEPS.length;
 
 export default function CustomerBook() {
   const user = useSessionUser();
@@ -35,7 +46,13 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
     preferredContactMethod: "phone",
     concern: "",
     otherConcern: "",
+    location: EMPTY_LOCATION,
   });
+  // The picker sends an updater function: apply it to the location inside the form.
+  const setLocation = useCallback(
+    (update) => setForm((current) => ({ ...current, location: update(current.location) })),
+    [],
+  );
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const concerns = [
@@ -104,8 +121,13 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
       );
       return;
     }
+    const placeError = step === 2 && locationError(form.location);
+    if (placeError) {
+      setMessage(placeError);
+      return;
+    }
     if (
-      step === 2 &&
+      step === 3 &&
       (!form.preferredDate ||
         !form.preferredTime ||
         !form.concern ||
@@ -115,13 +137,13 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
       return;
     }
     const dateError =
-      step === 2 &&
+      step === 3 &&
       bookingDateError(form.preferredDate, { customer: true, holidays });
     if (dateError) {
       setMessage(dateError);
       return;
     }
-    setStep((current) => Math.min(3, current + 1));
+    setStep((current) => Math.min(LAST_STEP, current + 1));
   };
   const back = () => {
     setMessage("");
@@ -129,7 +151,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
   };
   const submit = async (e) => {
     e.preventDefault();
-    if (step !== 3) return;
+    if (step !== LAST_STEP) return;
     setSaving(true);
     setMessage("");
     try {
@@ -145,6 +167,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         preferredDate: form.preferredDate,
         preferredTime: form.preferredTime,
         preferredContactMethod: form.preferredContactMethod,
+        ...locationBody(form.location),
         customerNotes:
           form.concern === "Other" ? form.otherConcern : form.concern,
         currency: "INR",
@@ -174,11 +197,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
       />
       <form className="cp-book-form" onSubmit={(event) => event.preventDefault()}>
         <div className="cp-steps">
-          {[
-            { number: 1, label: "Service details" },
-            { number: 2, label: "Schedule" },
-            { number: 3, label: "Confirm" },
-          ].map((item, index) => (
+          {STEPS.map((item, index) => (
             <div className="cp-step-wrap" key={item.number}>
               <button
                 type="button"
@@ -192,7 +211,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               <span className={step === item.number ? "active" : ""}>
                 {item.label}
               </span>
-              {index < 2 && (
+              {index < STEPS.length - 1 && (
                 <i className={step > item.number ? "complete" : ""} />
               )}
             </div>
@@ -279,6 +298,18 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         )}
         {step === 2 && (
           <div className="cp-step-panel">
+            <div>
+              <span className="cp-label">Where should we service your vehicle?</span>
+              <p className="cp-step-hint">
+                Search for the address, or use your current location. Then move the map so that
+                the pin is on the exact place. The technician uses this location to find you.
+              </p>
+            </div>
+            <LocationPicker value={form.location} onChange={setLocation} />
+          </div>
+        )}
+        {step === 3 && (
+          <div className="cp-step-panel">
             <div className="cp-form-row">
               <BookingDateField
                 customer={true}
@@ -355,7 +386,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
             )}
           </div>
         )}
-        {step === 3 && (
+        {step === LAST_STEP && (
           <div className="cp-confirm">
             <h2>Review your booking</h2>
             <p>
@@ -383,6 +414,10 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                 <small>Date &amp; time</small>
                 <strong>{date(form.preferredDate)}</strong>
                 <span>{form.preferredTime}</span>
+              </div>
+              <div className="cp-confirm-location">
+                <small>Service location</small>
+                <ServiceLocation location={form.location} />
               </div>
               <div>
                 <small>Contact</small>
@@ -436,7 +471,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
             </button>
           )}
           <span />
-          {step < 3 ? (
+          {step < LAST_STEP ? (
             <button type="button" className="cp-primary" onClick={next}>
               Next <FaArrowRight />
             </button>

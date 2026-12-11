@@ -55,7 +55,7 @@ export function setSessionUser(user) {
   return sessionUser;
 }
 
-/** @param message optional reason to show on the login page, for example "You signed in on another device." */
+/** @param message optional reason to show on the login page, for example "Your session has ended." */
 export function clearSession(message = "") {
   if (message) sessionStorage.setItem(SIGNED_OUT_KEY, message);
   else sessionStorage.removeItem(SIGNED_OUT_KEY);

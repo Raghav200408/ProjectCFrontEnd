@@ -13,6 +13,8 @@ import {
   FaUser,
 } from "react-icons/fa";
 import { getBookingJobDetails } from "../services/bookingService.js";
+import ServiceLocation from "../components/location/ServiceLocation.jsx";
+import LocationMap from "../components/location/LocationMap.jsx";
 import {
   COMPLETION_RESULTS,
   clearTechnicianInspectionDraft,
@@ -446,6 +448,13 @@ export default function TechnicianJobDetails() {
                         </p>
                         <button type="button">View History</button>
                       </div>
+                    </div>
+                  </article>
+                  <article className="tjd-card">
+                    <h2>Service Location</h2>
+                    <div className="tjd-location">
+                      <ServiceLocation location={details} directions empty="The customer did not give a location for this booking." />
+                      <LocationMap location={details} />
                     </div>
                   </article>
                   <article className="tjd-card">

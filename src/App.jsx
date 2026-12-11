@@ -90,29 +90,13 @@ function App() {
     };
   }, []);
 
-  // One device for each account: when the server ends this session (for example the account signed in
-  // on another device), clear this device and open the login page with the reason.
+  // When the server refuses the token (for example it expired), clear the session and open the login page.
   const navigate = useNavigate();
-  useEffect(() => onSessionLost((error) => {
-    const message = error.code === "SESSION_REPLACED"
-      ? "You signed in on another device. This device is now signed out."
-      : "Your session has ended. Please sign in again.";
+  useEffect(() => onSessionLost(() => {
+    const message = "Your session has ended. Please sign in again.";
     clearSession(message);
     navigate("/login", { replace: true, state: { message } });
   }), [navigate]);
-
-  // When the tab comes back into view, ask the server once (at most every 30 s), so an idle device
-  // shows "signed in on another device" at once and not at the next click.
-  useEffect(() => {
-    let lastCheck = 0;
-    const check = () => {
-      if (document.visibilityState !== "visible" || !getToken() || Date.now() - lastCheck < 30_000) return;
-      lastCheck = Date.now();
-      getCurrentUser().catch(() => { /* a 401 goes to the session-lost handler */ });
-    };
-    document.addEventListener("visibilitychange", check);
-    return () => document.removeEventListener("visibilitychange", check);
-  }, []);
 
   return (
     <Routes>

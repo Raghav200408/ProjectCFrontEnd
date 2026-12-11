@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { getBookingDetails } from "../services/bookingService.js";
 import { sameData, usePolling } from "../hooks/usePolling.js";
+import ServiceLocation from "./location/ServiceLocation.jsx";
+import LocationMap from "./location/LocationMap.jsx";
 
 const label = (status) => status === "requested" ? "Pending" : status?.replaceAll("_", " ");
 const dateTime = (value) => value ? new Date(value).toLocaleString("en-IN", {
@@ -64,6 +66,7 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel =
           <div><dt>Scheduled</dt><dd>{dateTime(details.booking.scheduledAt)}</dd></div>
           <div><dt>Preferred date</dt><dd>{details.booking.preferredDate}</dd></div>
           <div><dt>Preferred time</dt><dd>{label(details.booking.preferredTime)}</dd></div>
+          <div className="booking-details-wide"><dt>Service location</dt><dd><ServiceLocation location={details.booking} /><LocationMap location={details.booking} height={160} /></dd></div>
           <div><dt>Customer notes</dt><dd>{details.booking.customerNotes || "No notes"}</dd></div>
           <div><dt>Manager notes</dt><dd>{details.booking.managerNotes || "No notes"}</dd></div>
         </dl>

@@ -3,25 +3,23 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.PROD ? "https://projectcar-d07c.onrender.com" : "");
 
 export class ApiError extends Error {
-  constructor(status, message, fieldErrors = {}, code = null) {
+  constructor(status, message, fieldErrors = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.fieldErrors = fieldErrors;
-    // For example SESSION_REPLACED when the account signed in on another device.
-    this.code = code;
   }
 }
 
-// Called when the server ends this device's session (401 on a request that sent a token).
-// App.jsx registers it: it clears the local session and opens the login page with the message.
+// Called when the server refuses the token (401 on a request that sent one), for example when it expired.
+// App.jsx registers it: it clears the local session and opens the login page with a message.
 let sessionLostHandler = null;
 export function onSessionLost(handler) {
   sessionLostHandler = handler;
   return () => { if (sessionLostHandler === handler) sessionLostHandler = null; };
 }
-// A 401 from these paths is not a lost session (wrong password, or already signing out).
-const NO_SESSION_PATHS = ["/api/auth/login", "/api/auth/logout"];
+// A 401 from login is a wrong password, not a lost session.
+const NO_SESSION_PATHS = ["/api/auth/login"];
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 
@@ -60,15 +58,14 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
   }
 
   if (!response.ok) {
-    // The backend sends { message, errors: { field: text }, code }.
+    // The backend sends { message, errors: { field: text } }.
     const error = new ApiError(
       response.status,
       typeof data === "string" ? data : data?.message ?? "Request failed.",
       typeof data === "string" ? {} : data?.errors ?? {},
-      typeof data === "string" ? null : data?.code ?? null,
     );
     // Only when the token we sent is still the current one: an old request that finishes after
-    // a new login in this tab must not sign the new session out.
+    // a new login in this tab must not sign the new login out.
     if (response.status === 401 && token && token === getToken() && !NO_SESSION_PATHS.includes(path)) {
       sessionLostHandler?.(error);
     }

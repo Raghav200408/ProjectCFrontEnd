@@ -16,6 +16,8 @@
 .booking-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
 .booking-details-grid dt { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
 .booking-details-grid dd { margin: 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.booking-details-grid > .booking-details-wide { grid-column: 1 / -1; }
+.booking-details-grid dd .service-location { white-space: normal; }
 .booking-vehicle-picture { display: block; width: 120px; max-height: 90px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
 .booking-details-status { text-transform: capitalize; font-weight: 600; }
 .booking-details-subheading { margin-top: 24px; font-size: 18px; }
