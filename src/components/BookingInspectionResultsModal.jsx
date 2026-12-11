@@ -1,10 +1,15 @@
 import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
+import { VideoThumbs } from "./InspectionVideos.jsx";
+import { useInspectionVideos } from "../hooks/useInspectionVideos.js";
+import "../styles/InspectionVideos.css";
 import { LuClock3, LuPrinter } from "react-icons/lu";
 import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
 import BookingProgressModal from "./BookingProgressModal.jsx";
 import { date, money } from "./portal/portalFormat.js";
 import { getBookingInspectionResults } from "../services/bookingService.js";
+import { sameData, usePolling } from "../hooks/usePolling.js";
+import LiveUpdateNote from "./LiveUpdateNote.jsx";
 import "../styles/Bookings.css";
 import {
   addBookingParts,
@@ -96,6 +101,8 @@ function BookingInspectionResultsModal({
   customerInvoice = null,
   customerInvoiceLoading = false,
 }) {
+  const media = useInspectionVideos(booking.id);
+
   const dialogRef = useRef(null);
   const photoDialogRef = useRef(null);
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -159,6 +166,12 @@ function BookingInspectionResultsModal({
       cancelled = true;
     };
   }, [booking.completedTechnicianProfileIds, booking.id, attempt]);
+
+  // Live updates while the dialog is open: new checklist results appear by themselves.
+  const resultsUpdated = usePolling(async () => {
+    const rows = await getBookingInspectionResults(booking.id, booking.completedTechnicianProfileIds);
+    setResults((current) => (sameData(current, rows) ? current : rows));
+  }, { interval: 15_000, enabled: !loading && !error });
 
   useEffect(() => {
     if (!canAddParts || activeTab !== "parts" || partOptionsLoaded) return undefined;
@@ -230,14 +243,18 @@ function BookingInspectionResultsModal({
     loading, partOptions, partOptionsLoaded, partsAutofilled, results]);
 
   const closePhoto = () => setSelectedPhoto(null);
-  const hasMultipleTechnicians = new Set(results.map((row) => row.technicianProfileId).filter(Boolean)).size > 1;
+  // A row without a result is shown only when the technician attached something to it.
+  const hasAttachment = (row) => Boolean(row.imageBase64 || row.technicianNotes || measurementSummary(row)
+    || (row.checklistItemId != null && media.byItem(row.checklistItemId).length > 0));
+  const visibleResults = results.filter((row) => row.result !== "not_checked" || hasAttachment(row));
+  const hasMultipleTechnicians = new Set(visibleResults.map((row) => row.technicianProfileId).filter(Boolean)).size > 1;
   const isResultTab = RESULT_TAB_KEYS.includes(activeTab);
   const activeResultTab = RESULT_TABS.find((tab) => tab.key === activeTab);
-  const tabRows = results.filter((row) => (row.inspectionType ?? "inspection") === activeTab);
+  const tabRows = visibleResults.filter((row) => (row.inspectionType ?? "inspection") === activeTab);
   const isCompletionTab = activeTab === "completion";
   // Old rows can have an area that is not the checklist name. Show the column only then.
   const showArea = !isCompletionTab && tabRows.some((row) => row.area && row.area !== row.checklistName);
-  const tabCount = (key) => results.filter((row) => (row.inspectionType ?? "inspection") === key).length;
+  const tabCount = (key) => visibleResults.filter((row) => (row.inspectionType ?? "inspection") === key).length;
 
   const updatePartRow = (rowId, field, value) => {
     setPartsDraft((current) => current.map((row) =>
@@ -313,7 +330,9 @@ function BookingInspectionResultsModal({
           onClose();
         }}
       >
-        <PopupFormHeader title={activeTab === "progress" ? "Booking Progress" : "Booking Results"} subtitle={booking.bookingReference} titleId="booking-results-title" closeLabel="Close inspection results" onClose={onClose} />
+        <PopupFormHeader title={activeTab === "progress" ? "Booking Progress" : "Booking Results"}
+          subtitle={<>{booking.bookingReference} · <LiveUpdateNote lastUpdated={resultsUpdated} /></>}
+          titleId="booking-results-title" closeLabel="Close inspection results" onClose={onClose} />
 
         <div className="booking-results-tabs" role="tablist" aria-label="Booking result sections">
           {showProgress && <button type="button" role="tab" aria-selected={activeTab === "progress"}
@@ -383,6 +402,7 @@ function BookingInspectionResultsModal({
                     {!isCompletionTab && <th scope="col">Measurements</th>}
                     {!isCompletionTab && <th scope="col">Technician Notes</th>}
                     {!isCompletionTab && <th scope="col">Photo</th>}
+                    {!isCompletionTab && media.videos.length > 0 && <th scope="col">Video</th>}
                     {hasMultipleTechnicians && <th scope="col">Technician</th>}
                   </tr>
                 </thead>
@@ -411,6 +431,11 @@ function BookingInspectionResultsModal({
                               <span>View photo</span>
                             </button>
                           ) : "—"}
+                        </td>}
+                        {!isCompletionTab && media.videos.length > 0 && <td>
+                          {row.checklistItemId != null && media.byItem(row.checklistItemId).length > 0
+                            ? <VideoThumbs videos={media.byItem(row.checklistItemId)} />
+                            : "—"}
                         </td>}
                         {hasMultipleTechnicians
                           && <td>{row.technicianEmployeeCode || `Technician #${row.technicianProfileId}`}</td>}

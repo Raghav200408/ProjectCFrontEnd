@@ -260,8 +260,11 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
       measurementUnit: inspection.measurementUnit,
     }));
 
+  // "not_checked" rows are kept: the technician can attach a photo, notes or a video before
+  // choosing a result. The results modal shows such a row only when it has one of these.
   return [...legacyResults.flat(), ...itemResults, ...completionReviews]
     .filter((row) => [
+      "not_checked",
       "good",
       "attention_required",
       "critical",

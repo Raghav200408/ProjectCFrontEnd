@@ -1,6 +1,8 @@
 import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { assignTechnician, loadAssignmentOptions } from "../services/bookingService.js";
+import { attendanceLabel, getAttendanceSheet } from "../services/attendanceService.js";
+import { formatIsoDate, localToday } from "../utils/bookingDates.js";
 
 function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, reassign = false }) {
   const current = reassign ? booking.currentTechnicians ?? [] : [];
@@ -15,6 +17,9 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
   const [technicianId, setTechnicianId] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // Attendance on the booking day (only today and past days can have a mark). A warning only: it never blocks.
+  const jobDate = booking.preferredDate;
+  const [attendance, setAttendance] = useState(() => new Map());
 
   useEffect(() => {
     const element = dialog.current;
@@ -34,6 +39,23 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [managerUserId, attempt]);
+
+  useEffect(() => {
+    if (!jobDate || jobDate > localToday()) return undefined;
+    let cancelled = false;
+    getAttendanceSheet(jobDate, jobDate)
+      .then((sheet) => {
+        if (!cancelled) setAttendance(new Map(sheet.records.map((record) => [String(record.technicianProfileId), record])));
+      })
+      .catch(() => { /* attendance is extra information; the form works without it */ });
+    return () => { cancelled = true; };
+  }, [jobDate]);
+
+  const mark = (profileId) => {
+    const record = attendance.get(String(profileId));
+    return record && record.status !== "present" ? record : null;
+  };
+  const selectedMark = technicianId ? mark(technicianId) : null;
 
   const submit = async (event) => {
     event.preventDefault();
@@ -76,9 +98,16 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
                 <option value="">Select available technician</option>
                 {options.technicians.filter((technician) => !currentIds.has(String(technician.profileId))).map((technician) => <option key={technician.profileId} value={technician.profileId}>
                   {technician.firstName} {technician.lastName} — {technician.employeeCode}{technician.specialization ? ` (${technician.specialization})` : ""}
+                  {mark(technician.profileId) ? ` ⚠ ${attendanceLabel(mark(technician.profileId))}` : ""}
                 </option>)}
               </select>
             </label>
+            {selectedMark && (
+              <p className="booking-form-warning booking-form-wide" role="alert">
+                This technician is marked <strong>{attendanceLabel(selectedMark).toLowerCase()}</strong> on {formatIsoDate(jobDate)}.
+                {selectedMark.status === "absent" ? " Select another technician if possible." : " Check that the job time is in the half they work."}
+              </p>
+            )}
             <label className="booking-form-wide">Assignment notes
               <textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
             </label>

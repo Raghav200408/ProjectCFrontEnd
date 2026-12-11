@@ -5,14 +5,16 @@ import { Empty, PageHeader, Stat, VehicleCard } from "../components/portal/Porta
 import { useNavigate } from "react-router-dom";
 import { FaArrowRight, FaCalendarAlt, FaCar, FaHistory, FaTools } from "react-icons/fa";
 import { date } from "../components/portal/portalFormat.js";
+import LiveUpdateNote from "../components/LiveUpdateNote.jsx";
+import "../styles/Bookings.css";
 
 export default function CustomerDashboard() {
   const user = useSessionUser();
-  const portal = usePortalData();
-  return <PortalPageState {...portal}>{<div className="customer-portal"><DashboardContent user={user} data={portal.data} /></div>}</PortalPageState>;
+  const portal = usePortalData({ poll: true });
+  return <PortalPageState {...portal}>{<div className="customer-portal"><DashboardContent user={user} data={portal.data} lastUpdated={portal.lastUpdated} /></div>}</PortalPageState>;
 }
 
-function DashboardContent({ user, data }) {
+function DashboardContent({ user, data, lastUpdated }) {
   const navigate = useNavigate();
   const active = data.bookings.filter((b) =>
     ["requested", "confirmed", "assigned", "in_progress"].includes(b.status),
@@ -33,6 +35,7 @@ function DashboardContent({ user, data }) {
       <PageHeader
         title={`Welcome back, ${user.firstName}!`}
         subtitle="Manage your vehicles and keep them in top condition."
+        action={<LiveUpdateNote lastUpdated={lastUpdated} />}
       />
       <section className="cp-hero">
         <div>
