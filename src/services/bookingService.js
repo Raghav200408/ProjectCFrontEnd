@@ -78,13 +78,19 @@ export async function cancelBooking(id) {
   return Promise.all(ids.map((bookingId) => updateBookingStatus(bookingId, "cancelled")));
 }
 
+export function markBookingReadyForPickup(id) {
+  return apiRequest(`/api/bookings/${id}/status`, {
+    method: "PUT", body: { status: "ready_for_pickup" },
+  });
+}
+
 async function updateBookingStatus(id, status) {
   // Read the current values so the PUT does not clear notes or scheduling fields.
   const booking = await apiRequest(`/api/bookings/${id}`);
   if (status === "confirmed" && booking.status !== "requested") {
     throw new Error("Only pending bookings can be confirmed. Refresh the list and try again.");
   }
-  if (status === "cancelled" && ["completed", "cancelled", "rejected"].includes(booking.status)) {
+  if (status === "cancelled" && ["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status)) {
     throw new Error("This booking can no longer be cancelled. Refresh the list and try again.");
   }
   const fields = ["customerId", "vehicleId", "serviceCatalogId", "serviceId",
@@ -141,7 +147,7 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
         ? []
         : [...new Set(assignments[index]
             .filter((assignment) => assignment.status === "completed"
-              || ["completed", "waiting_for_parts"].includes(booking.status))
+              || ["completed", "ready_for_pickup", "waiting_for_parts"].includes(booking.status))
             .map((assignment) => assignment.technicianProfileId))],
       currentTechnicians: assignments[index] === null ? [] : assignments[index]
         .filter((assignment) => ["assigned", "accepted", "in_progress", "paused"].includes(assignment.status))

@@ -337,11 +337,13 @@ async function upsertBookingInspections(assignment, bodies) {
 
 export async function saveTechnicianInspectionProgress(
   assignment,
-  { inspectionStatus = "in_progress" } = {},
+  { inspectionStatus = "in_progress", checklistId = null, checklistItemId = null } = {},
 ) {
   requireAssignmentIds(assignment);
 
-  const entries = touchedDraftEntries(assignment);
+  const entries = touchedDraftEntries(assignment).filter((entry) =>
+    checklistId == null || (String(entry.checklistId) === String(checklistId)
+      && String(entry.checklistItemId) === String(checklistItemId)));
   // null means there was nothing to save.
   if (entries.length === 0) return null;
 
@@ -384,7 +386,7 @@ export async function saveTechnicianInspectionProgress(
   });
 
   await upsertBookingInspections(assignment, bodies);
-  return getTechnicianCompletionReviewItems(assignment);
+  return checklistId == null ? getTechnicianCompletionReviewItems(assignment) : true;
 }
 
 // Saves the Job Completion answers. `answers` maps item key to "done" or "not_applicable".

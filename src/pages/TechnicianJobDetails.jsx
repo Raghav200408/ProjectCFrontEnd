@@ -6,7 +6,6 @@ import {
   FaCheckCircle,
   FaMapMarkerAlt,
   FaPause,
-  FaSave,
   FaPlay,
   FaRedo,
   FaTools,
@@ -31,6 +30,7 @@ import {
 } from "../services/technicianService.js";
 import { useSessionUser } from "../services/session.js";
 import TechnicianChecklistPanel from "./TechnicianChecklistPanel.jsx";
+import TechnicianPartsPanel from "./TechnicianPartsPanel.jsx";
 import VehicleReportPanel from "./VehicleReportPanel.jsx";
 import "../styles/TechnicianJobDetails.css";
 
@@ -89,12 +89,13 @@ export default function TechnicianJobDetails() {
   );
   const [completing, setCompleting] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [pauseDialogOpen, setPauseDialogOpen] = useState(false);
+  const [pauseReason, setPauseReason] = useState("");
   const [loadingCompletionReview, setLoadingCompletionReview] = useState(false);
   const [completionReviewItems, setCompletionReviewItems] = useState(null);
   const [checklistCompletionAnswers, setChecklistCompletionAnswers] = useState({});
   const [completionItems, setCompletionItems] = useState([]);
   const [completionAnswers, setCompletionAnswers] = useState({});
-  const [savingProgress, setSavingProgress] = useState(false);
   const [progressMessage, setProgressMessage] = useState("");
   const [restoreError, setRestoreError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -175,37 +176,20 @@ export default function TechnicianJobDetails() {
     }
   };
 
-  const canSaveProgress = Boolean(assignment)
-    && !["completed", "cancelled", "rejected"].includes(assignmentStatus);
-
-  const saveProgress = async () => {
-    if (!canSaveProgress) return;
-    setSavingProgress(true);
-    setActionError("");
-    setProgressMessage("");
-    try {
-      if (vehicleReportOpened) await vehicleReportRef.current?.save();
-      const saved = await saveTechnicianInspectionProgress(assignment);
-      setProgressMessage(
-        saved === null
-          ? (vehicleReportOpened ? "Vehicle details saved." : "There are no checklist answers to save yet.")
-          : `Progress saved at ${new Date().toLocaleTimeString("en-IN", { timeStyle: "short" })}.`,
-      );
-    } catch (failure) {
-      setActionError(failure.message || "Could not save your progress.");
-    } finally {
-      setSavingProgress(false);
-    }
-  };
-
   // Pause <-> Resume, and Completed -> In Progress (Reopen) so the technician can change answers and complete again.
-  const togglePause = async () => {
+  const togglePause = async (reason) => {
     if (!assignment || !["in_progress", "paused", "completed"].includes(assignmentStatus)) return;
     const nextStatus = assignmentStatus === "in_progress" ? "paused" : "in_progress";
+    if (nextStatus === "paused" && !reason?.trim()) {
+      setActionError("Enter a reason before pausing the job.");
+      return;
+    }
     setUpdatingStatus(true);
     setActionError("");
     try {
-      await updateTechnicianBookingStatus(assignment, nextStatus);
+      await updateTechnicianBookingStatus(assignment, nextStatus, reason?.trim());
+      setPauseDialogOpen(false);
+      setPauseReason("");
       setAssignmentStatus(nextStatus);
       setAssignment((current) => current
         ? { ...current, status: nextStatus, bookingStatus: nextStatus, assignmentStatus: nextStatus }
@@ -230,6 +214,7 @@ export default function TechnicianJobDetails() {
     setCompleting(true);
     setActionError("");
     try {
+      if (vehicleReportOpened) await vehicleReportRef.current?.flush();
       await saveTechnicianInspectionProgress(assignment, {
         inspectionStatus: "completed",
       });
@@ -315,17 +300,9 @@ export default function TechnicianJobDetails() {
               <div className="tjd-header-actions">
                 <button
                   type="button"
-                  className="tjd-pause tjd-save-progress"
-                  onClick={saveProgress}
-                  disabled={savingProgress || completing || updatingStatus || !canSaveProgress}
-                >
-                  <FaSave />
-                  {savingProgress ? "Saving…" : "Save Progress"}
-                </button>
-                <button
-                  type="button"
                   className="tjd-pause"
-                  onClick={togglePause}
+                  onClick={() => assignmentStatus === "in_progress"
+                    ? setPauseDialogOpen(true) : togglePause()}
                   disabled={updatingStatus || completing || !["in_progress", "paused", "completed"].includes(assignmentStatus)}
                 >
                   {assignmentStatus === "completed" ? <FaRedo /> : assignmentStatus === "paused" ? <FaPlay /> : <FaPause />}
@@ -400,10 +377,8 @@ export default function TechnicianJobDetails() {
               >
                 Service Checklist
               </button>
-              <button type="button">Repair Tasks</button>
-              <button type="button">Parts</button>
-              <button type="button">Notes</button>
-              <button type="button">Customer</button>
+              <button type="button" className={activeTab === "repair-tasks" ? "active" : ""}
+                onClick={() => setActiveTab("repair-tasks")}>Repair Tasks</button>
             </nav>
 
             {activeTab === "overview" && (
@@ -536,9 +511,35 @@ export default function TechnicianJobDetails() {
                 />
               </div>
             )}
+            {activeTab === "repair-tasks" && <TechnicianPartsPanel bookingId={bookingId}
+              assignmentStatus={assignmentStatus} readyOnly />}
             {vehicleReportOpened && (
               <div hidden={activeTab !== "vehicle-report"}>
                 <VehicleReportPanel ref={vehicleReportRef} vehicleId={details.vehicleId} />
+              </div>
+            )}
+            {pauseDialogOpen && (
+              <div className="tjd-review-backdrop">
+                <form className="tjd-review-dialog tjd-pause-dialog" role="dialog" aria-modal="true"
+                  aria-labelledby="tjd-pause-title" onSubmit={(event) => {
+                    event.preventDefault();
+                    togglePause(pauseReason);
+                  }}>
+                  <h2 id="tjd-pause-title">Pause job</h2>
+                  <p>Tell the manager why this booking is paused.</p>
+                  <label htmlFor="tjd-pause-reason">Reason *</label>
+                  <textarea id="tjd-pause-reason" required maxLength={2000} rows={4}
+                    value={pauseReason} onChange={(event) => setPauseReason(event.target.value)}
+                    placeholder="Describe what is blocking the job" />
+                  <div className="tjd-review-actions">
+                    <button type="button" onClick={() => { setPauseDialogOpen(false); setPauseReason(""); }}
+                      disabled={updatingStatus}>Cancel</button>
+                    <button type="submit" className="tjd-review-confirm"
+                      disabled={updatingStatus || !pauseReason.trim()}>
+                      {updatingStatus ? "Pausing…" : "Pause Job"}
+                    </button>
+                  </div>
+                </form>
               </div>
             )}
             {completionReviewItems !== null && (

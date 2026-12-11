@@ -10,6 +10,7 @@ import {
   addServiceToBooking,
   loadBookingOptions,
   listBookings,
+  markBookingReadyForPickup,
 } from "../services/bookingService.js";
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
@@ -23,6 +24,7 @@ const TABS = [
   { label: "All", status: "" },
   { label: "Pending", status: "requested" },
   { label: "Confirmed", status: "confirmed" },
+  { label: "Paused", status: "paused" },
   { label: "Waiting for Parts", status: "waiting_for_parts" },
   { label: "Rescheduled", status: "rescheduled" },
   { label: "Cancelled", status: "cancelled" },
@@ -52,6 +54,7 @@ function ManagerBookings() {
   const [reassigning, setReassigning] = useState(false);
   const [detailsBookingId, setDetailsBookingId] = useState(null);
   const [resultBooking, setResultBooking] = useState(null);
+  const [progressBooking, setProgressBooking] = useState(null);
   const [rescheduling, setRescheduling] = useState(null);
   const [success, setSuccess] = useState("");
   const [confirmingId, setConfirmingId] = useState(null);
@@ -73,9 +76,11 @@ function ManagerBookings() {
       const bookingIds = booking.bookingIds ?? [booking.id];
       await (action === "cancel"
         ? cancelBooking(bookingIds)
-        : confirmBooking(bookingIds));
+        : action === "ready-for-pickup"
+          ? Promise.all(bookingIds.map(markBookingReadyForPickup))
+          : confirmBooking(bookingIds));
       setSuccess(
-        `Booking ${booking.bookingReference} ${action === "cancel" ? "cancelled" : "confirmed"} successfully.`,
+        `Booking ${booking.bookingReference} ${action === "cancel" ? "cancelled" : action === "ready-for-pickup" ? "marked ready for pickup" : "confirmed"} successfully.`,
       );
       setLoading(true);
       // A pending row disappears after confirmation; restart pagination to avoid an empty last page.
@@ -179,6 +184,7 @@ function ManagerBookings() {
           <BookingInspectionResultsModal
             booking={resultBooking}
             canAddParts
+            onPartStatusChanged={() => { setStatus(""); setRetry((value) => value + 1); }}
             onPartsAdded={() => {
               setStatus("waiting_for_parts");
               setPage(0);
@@ -189,6 +195,18 @@ function ManagerBookings() {
           />
         </Suspense>
       )}
+      {progressBooking && <Suspense fallback={<p role="status">Opening booking progress…</p>}>
+        <BookingInspectionResultsModal booking={progressBooking} initialTab="progress" showProgress
+          canAddParts showManagerInvoice
+          onPartStatusChanged={() => { setStatus(""); setRetry((value) => value + 1); }}
+          onPartsAdded={() => {
+            setStatus("waiting_for_parts");
+            setPage(0);
+            setLoading(true);
+            setRetry((value) => value + 1);
+          }}
+          onClose={() => setProgressBooking(null)} />
+      </Suspense>}
       {!isCustomer && assigningBooking && (
         <AssignTechnicianModal
           booking={assigningBooking}
@@ -275,7 +293,7 @@ function ManagerBookings() {
                 label={isCustomer ? "Your service bookings" : "Customer bookings"}
                 captionClassName="bookings-table-caption"
                 className="bookings-table"
-                headers={["Booking Ref", "Date & Time", "Customer", "Vehicle", "Service", "Status", "Technician", ...(isManager ? ["View Result"] : []), "Actions"]}
+                headers={["Booking Ref", "Date & Time", "Customer", "Vehicle", "Service", "Status", "Technician", "Result", "Actions"]}
                 rows={result.content.map((booking) => ({
                       id: booking.id,
                       cells: [
@@ -326,22 +344,23 @@ function ManagerBookings() {
                           className={`booking-status booking-status--${booking.status}`}
                         >
                           {statusLabel(booking.status)}
-                        </span></div>,
+                        </span>{booking.status === "paused" && booking.pauseReason && (
+                          <small className="booking-pause-reason">Reason: {booking.pauseReason}</small>
+                        )}</div>,
                         booking.technicians === null
                           ? "Unavailable"
                           : booking.technicians.length
                             ? booking.technicians.join(", ")
                             : "Unassigned",
-                        ...(isManager ? [<div key="cell-7"><button
-                            type="button"
-                            className="booking-view-result-button"
-                            disabled={
-                              !booking.completedTechnicianProfileIds?.length
-                            }
-                            onClick={() => setResultBooking(booking)}
-                          >
-                            View Result
-                          </button></div>] : []),
+                        <div key="cell-7">{(["completed", "ready_for_pickup"].includes(booking.status)
+                          || ["in_progress", "paused", "waiting_for_parts", "all_parts_arrived"].includes(booking.status)) && <button
+                          type="button"
+                          className="booking-view-result-button"
+                          onClick={() => ["completed", "ready_for_pickup"].includes(booking.status)
+                            ? setResultBooking(booking) : setProgressBooking(booking)}
+                        >
+                          {["completed", "ready_for_pickup"].includes(booking.status) ? "View Result" : "View Progress"}
+                        </button>}</div>,
                         <div key="cell-8"><select
                           className="booking-action-select"
                           value=""
@@ -378,6 +397,9 @@ function ManagerBookings() {
                             <option value="add-service" disabled={booking.status !== "completed"}>Add New Service</option>
                           )}
                           {!isCustomer && (
+                            <option value="ready-for-pickup" disabled={booking.status !== "completed"}>Ready for Pickup</option>
+                          )}
+                          {!isCustomer && (
                             <option
                               value="confirm"
                               disabled={booking.status !== "requested"}
@@ -389,7 +411,7 @@ function ManagerBookings() {
                             <option
                               value="assign"
                               disabled={
-                                booking.status !== "confirmed" ||
+                                !["confirmed", "all_parts_arrived"].includes(booking.status) ||
                                 booking.currentTechnicians?.length !== 0
                               }
                             >
@@ -401,7 +423,7 @@ function ManagerBookings() {
                               value="reassign"
                               disabled={
                                 !booking.currentTechnicians?.length ||
-                                ["completed", "cancelled", "rejected"].includes(
+                                ["completed", "ready_for_pickup", "cancelled", "rejected"].includes(
                                   booking.status,
                                 )
                               }
@@ -424,6 +446,7 @@ function ManagerBookings() {
                             value="cancel"
                             disabled={[
                               "completed",
+                              "ready_for_pickup",
                               "cancelled",
                               "rejected",
                             ].includes(booking.status)}

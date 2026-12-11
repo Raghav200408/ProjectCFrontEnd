@@ -82,9 +82,12 @@
 .booking-reference { font-weight: 600; }
 .booking-status { display: inline-block; padding: 5px 10px; border-radius: 5px; background: #eef2f7; color: #46546b; text-transform: capitalize; white-space: nowrap; font-size: 12px; }
 .booking-status--requested { color: #906000; background: #fff5d9; }
-.booking-status--confirmed, .booking-status--completed { color: #176d44; background: #e5f8ed; }
+.booking-status--confirmed, .booking-status--completed, .booking-status--ready_for_pickup { color: #176d44; background: #e5f8ed; }
 .booking-status--assigned, .booking-status--in_progress { color: #245eaa; background: #eaf2ff; }
 .booking-status--waiting_for_parts { color: #906000; background: #fff5d9; }
+.booking-status--all_parts_arrived { color: #176d44; background: #e5f8ed; }
+.booking-status--paused { color: #b72a35; background: #fff0f1; }
+.booking-pause-reason { display: block; margin-top: 6px; color: #b72a35; line-height: 1.4; overflow-wrap: anywhere; }
 .booking-status--cancelled, .booking-status--rejected { color: #b72a35; background: #fff0f1; }
 .bookings-feedback { padding: 50px 24px; text-align: center; color: var(--muted); }
 .bookings-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
@@ -107,6 +110,7 @@
 .booking-linked-parts-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .booking-linked-parts-table th, .booking-linked-parts-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
 .booking-linked-parts-table th { position: sticky; top: 0; background: #f0f4f9; color: #46546b; font-size: 10px; text-transform: uppercase; }
+.booking-linked-parts-table select { min-width: 120px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: inherit; }
 .booking-part-rows { display: flex; flex-direction: column; gap: 12px; }
 .booking-part-row { display: grid; grid-template-columns: minmax(220px, 1fr) 110px 150px auto; align-items: end; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; }
 .booking-part-row label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; }

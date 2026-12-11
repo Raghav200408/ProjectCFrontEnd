@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { apiRequest } from "../services/apiClient.js";
 import "../styles/VehicleReportPanel.css";
 
@@ -84,6 +84,12 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
   const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const formRef = useRef(form);
+  const saveTimerRef = useRef(null);
+  const saveQueueRef = useRef(Promise.resolve());
+  const editVersionRef = useRef(0);
+  const savedVersionRef = useRef(0);
+  const queuedVersionRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,7 +103,12 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
 
     apiRequest(`/api/vehicles/${encodeURIComponent(vehicleId)}`)
       .then((vehicle) => {
-        if (!cancelled) setForm(toForm(vehicle));
+        if (!cancelled) {
+          const loaded = toForm(vehicle);
+          formRef.current = loaded;
+          setForm(loaded);
+          editVersionRef.current = savedVersionRef.current = queuedVersionRef.current = 0;
+        }
       })
       .catch((failure) => {
         if (!cancelled) setError(failure.message || "Unable to load vehicle information.");
@@ -109,18 +120,26 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
   }, [vehicleId, attempt]);
 
   const updateField = (name, value) => {
-    setForm((current) => ({ ...current, [name]: value }));
+    const next = { ...formRef.current, [name]: value };
+    formRef.current = next;
+    setForm(next);
+    editVersionRef.current += 1;
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      queueSave().catch(() => {});
+    }, 900);
     setError("");
     setFieldErrors({});
     setSuccess("");
   };
 
-  const save = async () => {
+  const save = async (values, version) => {
     setSaving(true);
     setError("");
     setFieldErrors({});
     setSuccess("");
-    const body = Object.fromEntries(Object.entries(form).map(([name, value]) => [
+    const body = Object.fromEntries(Object.entries(values).map(([name, value]) => [
       name,
       NUMERIC_FIELDS.has(name) ? (value === "" ? null : Number(value)) : (value.trim() || null),
     ]));
@@ -130,8 +149,13 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
         method: "POST",
         body,
       });
-      setForm(toForm(savedVehicle));
-      setSuccess("Vehicle report saved.");
+      savedVersionRef.current = version;
+      if (editVersionRef.current === version) {
+        const savedForm = toForm(savedVehicle);
+        formRef.current = savedForm;
+        setForm(savedForm);
+        setSuccess("Vehicle details saved automatically.");
+      }
       return savedVehicle;
     } catch (failure) {
       setError(failure.message || "Unable to save vehicle report.");
@@ -142,7 +166,32 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
     }
   };
 
-  useImperativeHandle(ref, () => ({ save }));
+  const queueSave = () => {
+    if (editVersionRef.current === savedVersionRef.current) return saveQueueRef.current;
+    if (editVersionRef.current === queuedVersionRef.current) return saveQueueRef.current;
+    const values = { ...formRef.current };
+    const version = editVersionRef.current;
+    queuedVersionRef.current = version;
+    saveQueueRef.current = saveQueueRef.current.catch(() => {}).then(() => save(values, version))
+      .catch((failure) => {
+        if (queuedVersionRef.current === version) queuedVersionRef.current = savedVersionRef.current;
+        throw failure;
+      });
+    return saveQueueRef.current;
+  };
+
+  useImperativeHandle(ref, () => ({ flush: () => {
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = null;
+    return queueSave();
+  } }));
+
+  useEffect(() => () => {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      queueSave().catch(() => {});
+    }
+  }, [vehicleId]);
 
   if (loading) return <p role="status">Loading vehicle report…</p>;
 
@@ -164,7 +213,7 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
         <p className="tjd-report-message error" key={field}>{field}: {message}</p>
       ))}
 
-      <form onSubmit={(event) => { event.preventDefault(); save().catch(() => {}); }}>
+      <form onSubmit={(event) => { event.preventDefault(); queueSave().catch(() => {}); }}>
         {FIELDS.map(({ name, label, group, options, ...props }) => (
           <div key={name}>
             {group && <h3 className="tjd-report-group">{group}</h3>}
@@ -204,11 +253,7 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
           />
         </label>
 
-        <div className="tjd-report-actions">
-          <button type="submit" className="tjd-complete" disabled={saving || vehicleId == null}>
-            {saving ? "Saving…" : "Save Vehicle Report"}
-          </button>
-        </div>
+        {saving && <p role="status">Saving vehicle details…</p>}
       </form>
     </section>
   );

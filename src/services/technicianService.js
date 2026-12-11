@@ -67,7 +67,7 @@ export async function getTechnicianDashboardAssignments(userId) {
   }));
 }
 
-export function updateTechnicianAssignmentStatus(assignment, status) {
+export function updateTechnicianAssignmentStatus(assignment, status, pauseReason) {
   if (
     assignment?.assignmentId == null ||
     assignment.bookingId == null ||
@@ -86,13 +86,14 @@ export function updateTechnicianAssignmentStatus(assignment, status) {
       technicianProfileId: assignment.technicianProfileId,
       assignedByManagerId: assignment.assignedByManagerId,
       status,
+      ...(status === "paused" ? { pauseReason } : {}),
       notes: assignment.notes ?? null,
     },
   });
 }
 
-export function updateTechnicianBookingStatus(assignment, status) {
-  return updateTechnicianAssignmentStatus(assignment, status);
+export function updateTechnicianBookingStatus(assignment, status, pauseReason) {
+  return updateTechnicianAssignmentStatus(assignment, status, pauseReason);
 }
 export function saveTechnician(id, fields) {
   const body = {

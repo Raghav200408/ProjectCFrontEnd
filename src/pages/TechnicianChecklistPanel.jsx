@@ -6,6 +6,7 @@ import {
   getInspectionTypes,
   inspectionTypeOf,
   readTechnicianInspectionDraft,
+  saveTechnicianInspectionProgress,
   technicianInspectionDraftKey,
 } from "../services/inspectionChecklistService.js";
 import "./TechnicianInspection.css";
@@ -147,6 +148,9 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
   const draftKey = technicianInspectionDraftKey(assignment, type);
   const [draft, setDraft] = useState(() => readTechnicianInspectionDraft(assignment, type));
   const draftRef = useRef(draft);
+  const saveTimersRef = useRef(new Map());
+  const saveQueueRef = useRef(Promise.resolve());
+  const [serverSaveError, setServerSaveError] = useState("");
   const [inspections, setInspections] = useState([]);
   const [inspectionLoading, setInspectionLoading] = useState(true);
   const [inspectionError, setInspectionError] = useState("");
@@ -170,6 +174,16 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
     setSelectedInspectionId(restored.selectedInspectionId);
     setSelectedChecklistName(restored.selectedChecklistName);
   }, [draftKey]);
+
+  useEffect(() => () => {
+    for (const [key, timer] of saveTimersRef.current) {
+      window.clearTimeout(timer);
+      const [checklistId, checklistItemId] = key.split(":");
+      saveQueueRef.current = saveQueueRef.current.catch(() => {}).then(() =>
+        saveTechnicianInspectionProgress(assignment, { checklistId, checklistItemId }));
+    }
+    saveTimersRef.current.clear();
+  }, [assignment, draftKey]);
 
   const updateDraft = (updater) => {
     const current = draftRef.current;
@@ -279,6 +293,18 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
         [key]: { ...currentEntry, ...patch, touched: true },
       },
     }));
+    const previousTimer = saveTimersRef.current.get(key);
+    if (previousTimer) window.clearTimeout(previousTimer);
+    saveTimersRef.current.set(key, window.setTimeout(() => {
+      saveTimersRef.current.delete(key);
+      saveQueueRef.current = saveQueueRef.current.catch(() => {}).then(() =>
+        saveTechnicianInspectionProgress(assignment, {
+          checklistId: item.checklistId,
+          checklistItemId: item.id,
+        }));
+      saveQueueRef.current.then(() => setServerSaveError("")).catch((failure) =>
+        setServerSaveError(failure.message || "Could not sync this checklist change. Use Save Progress to retry."));
+    }, 800));
   };
 
   const selectInspection = (inspection) => {
@@ -392,10 +418,11 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
             {details?.registrationNumber || "Registration unavailable"}
           </p>
         </div>
-        <p className="td-autosave-note">Changes save automatically for this tab.</p>
+        <p className="td-autosave-note">Changes sync automatically to booking progress.</p>
       </div>
 
       {storageError && <p role="alert">{storageError}</p>}
+      {serverSaveError && <p role="alert">{serverSaveError}</p>}
       {photoMessage && <p role="status">{photoMessage}</p>}
 
       {inspectionLoading ? (
