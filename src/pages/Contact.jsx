@@ -206,7 +206,7 @@ export default function Contact() {
             <form onSubmit={handleSubmit}>
               <div className="form-grid">
                 <label className="form-field">
-                  <span>Full Name *</span>
+                  <span>Full Name</span>
                   <div className="input-wrap">
                     <User size={17} />
                     <input
@@ -222,7 +222,7 @@ export default function Contact() {
                 </label>
 
                 <label className="form-field">
-                  <span>Email Address *</span>
+                  <span>Email Address</span>
                   <div className="input-wrap">
                     <Mail size={17} />
                     <input
@@ -238,7 +238,7 @@ export default function Contact() {
                 </label>
 
                 <label className="form-field">
-                  <span>Phone Number *</span>
+                  <span>Phone Number</span>
                   <div className="input-wrap">
                     <Phone size={17} />
                     <input
@@ -254,7 +254,7 @@ export default function Contact() {
                 </label>
 
                 <label className="form-field">
-                  <span>Subject *</span>
+                  <span>Subject</span>
                   <select
                     name="subject"
                     value={form.subject}
@@ -276,7 +276,7 @@ export default function Contact() {
               </div>
 
               <label className="form-field message-field">
-                <span>Your Message *</span>
+                <span>Your Message</span>
                 <textarea
                   name="message"
                   placeholder="Tell us how we can help you..."

@@ -1,3 +1,5 @@
+import PopupFormHeader from "./PopupFormHeader.jsx";
+import { isDialogBackdropClick } from "./isDialogBackdropClick.js";
 import { useEffect, useRef, useState } from "react";
 import { FaPen, FaEye } from "react-icons/fa";
 import BookingDetailsModal from "./BookingDetailsModal.jsx";
@@ -92,10 +94,12 @@ function CustomerModal({ customerId, onClose, onCreated, onUpdated, onActivityUp
   };
   return (
     <dialog className="customer-modal" ref={dialog} aria-labelledby="customer-modal-title"
+      onClick={(event) => {
+        if (isDialogBackdropClick(event) && !busy.current && !childBusyRef.current) onClose();
+      }}
       onCancel={(event) => { event.preventDefault(); if (!busy.current && !childBusyRef.current) { if (childFormOpen) backToCustomer(); else onClose(); } }}>
       {childFormOpen && <button type="button" className="customer-back-button" disabled={childBusy} onClick={backToCustomer}>← Back to Customer</button>}
-      <div className="customer-modal-header"><h2 id="customer-modal-title" tabIndex={-1}>{viewingBookingId !== null ? "Booking Details" : editingVehicle ? "Edit Vehicle" : addingVehicle ? "Add Vehicle" : addingBooking ? "Add Booking" : editing ? "Edit Customer" : viewing ? "Customer Details" : "Add Customer"}</h2>
-        <button type="button" aria-label="Close customer popup" disabled={submitting || childBusy} onClick={onClose}>×</button></div>
+      <PopupFormHeader title={viewingBookingId !== null ? "Booking Details" : editingVehicle ? "Edit Vehicle" : addingVehicle ? "Add Vehicle" : addingBooking ? "Add Booking" : editing ? "Edit Customer" : viewing ? "Customer Details" : "Add Customer"} titleId="customer-modal-title" titleTabIndex={-1} closeLabel="Close customer popup" disabled={submitting || childBusy} onClose={onClose} />
       {!childFormOpen && <>
       {error && <div role="alert" className="customer-error"><p>{error}</p>
         {Object.entries(errors).map(([field, message]) => <p key={field}>{field}: {message}</p>)}
@@ -135,14 +139,18 @@ function CustomerModal({ customerId, onClose, onCreated, onUpdated, onActivityUp
         </li>)}</ul> : <p>No bookings yet.</p>}
       </> : <form onSubmit={submit}>
         <fieldset className="customer-form" disabled={submitting}>
+          <h3 className="popup-form-section">Contact details</h3>
           {[
             { name: "firstName", label: "First name", maxLength: 100, required: true, autoComplete: "given-name" },
             { name: "lastName", label: "Last name", maxLength: 100, autoComplete: "family-name" },
             { name: "email", label: "Email", type: "email", maxLength: 320, required: true, autoComplete: "off" },
             { name: "phone", label: "Phone", type: "tel", pattern: "[0-9]{10}", maxLength: 10, required: true, title: "Enter a 10-digit phone number", autoComplete: "off" },
+            { name: "account-heading", section: "Account access" },
             { name: "password", label: "Password", type: "password", minLength: 8, maxLength: 72, required: true, autoComplete: "new-password" },
             { name: "confirmPassword", label: "Confirm password", type: "password", minLength: 8, maxLength: 72, required: true, autoComplete: "new-password" },
-          ].filter((field) => !editing || !["password", "confirmPassword"].includes(field.name)).map(({ name, label, ...props }) => <label key={name}>{label}{props.required ? " *" : ""}
+          ].filter((field) => !editing || !["account-heading", "password", "confirmPassword"].includes(field.name)).map(({ name, label, section, ...props }) => section
+            ? <h3 key={name} className="popup-form-section">{section}</h3>
+            : <label key={name}>{label}
             <input {...props} name={name} value={form[name]} onChange={update} />
           </label>)}
         </fieldset>

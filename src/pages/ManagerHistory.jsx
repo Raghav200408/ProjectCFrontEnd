@@ -34,6 +34,7 @@ export default function ManagerHistory() {
         <BookingInspectionResultsModal
           booking={selectedBooking}
           showManagerInvoice
+          showFinalInvoiceOverview
           onClose={() => setSelectedBooking(null)}
         />
       </Suspense>

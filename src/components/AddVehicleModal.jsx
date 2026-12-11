@@ -1,4 +1,7 @@
+import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
+import { LuCarFront, LuImage } from "react-icons/lu";
+import "../styles/Customers.css";
 import { createCustomerVehicle, updateCustomerVehicle } from "../services/customerService.js";
 
 const VEHICLE_DROPDOWNS = [
@@ -96,32 +99,37 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
   };
   const Container = embedded ? "div" : "dialog";
   return (
-    <Container ref={dialog} className={embedded ? "customer-embedded-form" : "customer-modal"}
-      {...(!embedded ? { "aria-labelledby": "add-vehicle-title", onCancel: (event) => { event.preventDefault(); if (!busy.current) onClose(); } } : {})}>
-      {!embedded && <div className="customer-modal-header"><h2 id="add-vehicle-title">{existingVehicle ? "Edit Vehicle" : "Add Vehicle"}</h2>
-        <button type="button" aria-label="Close vehicle form" disabled={submitting} onClick={onClose}>×</button></div>}
-      <p>Customer: {customer.firstName} {customer.lastName}</p>
+    <Container ref={dialog} className={embedded ? "customer-embedded-form" : "customer-modal vehicle-form-dialog"}
+      {...(!embedded ? { closedby: "any", "aria-labelledby": "add-vehicle-title", onCancel: (event) => { event.preventDefault(); if (!busy.current) onClose(); } } : {})}>
+      {!embedded && (
+        <PopupFormHeader title={existingVehicle ? "Edit Vehicle" : "Add Vehicle"} subtitle={`${customer.firstName} ${customer.lastName}`} titleId="add-vehicle-title" icon={LuCarFront} closeLabel="Close vehicle form" disabled={submitting} onClose={onClose} />
+      )}
+      {embedded && <p>Customer: {customer.firstName} {customer.lastName}</p>}
       {error && <div className="customer-error" role="alert"><p>{error}</p>
         {Object.entries(errors).map(([field, message]) => <p key={field}>{field}: {message}</p>)}
       </div>}
       <form onSubmit={submit}>
         <fieldset className="customer-form" disabled={submitting}>
+          <h3 className="popup-form-section">Vehicle details</h3>
           {[
             { name: "make", label: "Make", required: true, maxLength: 100 },
             { name: "model", label: "Model", required: true, maxLength: 100 },
             { name: "manufacturingYear", label: "Manufacturing year", required: true, type: "number", min: 1900, max: 2200, step: 1 },
             { name: "registrationNumber", label: "Registration number", maxLength: 30 },
             { name: "registrationRegion", label: "Registration region", maxLength: 50 },
+            { name: "colour", label: "Colour", maxLength: 50 },
+            { section: "Specifications" },
             { name: "series", label: "Series", maxLength: 100 },
             { name: "variant", label: "Variant", maxLength: 100 },
-            { name: "colour", label: "Colour", maxLength: 50 },
-          ].map(({ name, label, ...props }) => <label key={name}>{label}{props.required ? " *" : ""}
+          ].map(({ name, label, section, ...props }) => section
+            ? <h3 key={section} className="popup-form-section">{section}</h3>
+            : <label key={name}>{label}
             <input {...props} name={name} value={form[name]} onChange={(event) => {
               setForm((previous) => ({ ...previous, [name]: event.target.value })); setError(""); setErrors({});
             }} />
           </label>)}
           {VEHICLE_DROPDOWNS.map(({ name, label, options }) => (
-            <label key={name}>{label} *
+            <label key={name}>{label}
               <select name={name} value={form[name]} required onChange={(event) => {
                 setForm((previous) => ({ ...previous, [name]: event.target.value }));
                 setError(""); setErrors({});
@@ -131,18 +139,26 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
               </select>
             </label>
           ))}
-          <label className="vehicle-picture-field">Vehicle picture (optional)
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={selectImage} />
-            <small>JPEG, PNG, or WebP. Maximum size: 2 MB.</small>
-            {imageBase64 && <img className="vehicle-picture-preview" src={imageBase64} alt="Vehicle preview" />}
-          </label>
           {existingVehicle && <label>Status
             <select value={form.status} onChange={(event) => {
               setForm((previous) => ({ ...previous, status: event.target.value })); setError(""); setErrors({});
             }}><option value="active">Active</option><option value="inactive">Inactive</option></select>
           </label>}
+          <h3 className="popup-form-section">Vehicle photo <small>Optional</small></h3>
+          <div className="vehicle-picture-field">
+            {imageBase64 ? (
+              <img className="vehicle-picture-preview" src={imageBase64} alt="Vehicle preview" />
+            ) : (
+              <div className="vehicle-form-photo-placeholder" aria-hidden="true"><LuImage /></div>
+            )}
+            <label>
+              Choose a vehicle photo
+              <small>JPEG, PNG, or WebP. Maximum size: 2 MB.</small>
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={selectImage} />
+            </label>
+          </div>
         </fieldset>
-        <div className="customer-modal-actions"><button type="button" disabled={submitting} onClick={onClose}>Cancel</button>
+        <div className="customer-modal-actions"><button type="button" className="vehicle-form-cancel" disabled={submitting} onClick={onClose}>Cancel</button>
           <button type="submit" className="customer-primary" disabled={submitting}>{submitting ? "Saving…" : existingVehicle ? "Save Changes" : "Add Vehicle"}</button></div>
       </form>
     </Container>

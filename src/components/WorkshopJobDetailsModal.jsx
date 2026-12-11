@@ -1,3 +1,4 @@
+import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { getWorkshopJob, getWorkshopJobEvents } from "../services/workshopJobService.js";
 import "../styles/Customers.css";
@@ -46,10 +47,10 @@ function WorkshopJobDetailsModal({ jobId, onClose }) {
     } finally { pending.current = false; if (mounted.current) setLoadingActivity(false); }
   };
   return (
-    <dialog ref={dialog} className="customer-modal" aria-labelledby="workshop-job-details-title"
+    <dialog closedby="any" ref={dialog} className="customer-modal job-details-modal" aria-labelledby="workshop-job-details-title"
       onCancel={(event) => { event.preventDefault(); onClose(); }}>
-      <div className="customer-modal-header"><h2 id="workshop-job-details-title">Job Details</h2>
-        <button type="button" aria-label="Close job details" onClick={onClose}>×</button></div>
+      <PopupFormHeader title="Job Details" titleId="workshop-job-details-title" closeLabel="Close job details" onClose={onClose} />
+      <div className="job-details-content">
       {loading ? <p role="status">Loading job details…</p> : error ? <div role="alert" className="customer-error"><p>{error}</p>
         <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt((value) => value + 1); }}>Try again</button></div> : details && <>
         <p className="job-board-reference">{details.job.reference}</p>
@@ -87,6 +88,7 @@ function WorkshopJobDetailsModal({ jobId, onClose }) {
           {activity && !activity.last && !activityError && <button className="job-board-refresh" type="button" disabled={loadingActivity} onClick={() => loadActivity(activity.number + 1)}>Load more activity</button>}
         </>}
       </>}
+      </div>
       <div className="customer-modal-actions"><button type="button" onClick={onClose}>Close</button></div>
     </dialog>
   );

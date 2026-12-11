@@ -1,3 +1,4 @@
+import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { getBookingDetails } from "../services/bookingService.js";
 
@@ -36,11 +37,8 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel =
   const Container = embedded ? "div" : "dialog";
   return (
     <Container ref={dialog} className={embedded ? "customer-embedded-form" : "booking-modal"}
-      {...(!embedded ? { "aria-labelledby": "booking-details-title", onCancel: (event) => { event.preventDefault(); onClose(); } } : {})}>
-      {!embedded && <div className="booking-modal-header">
-        <div><h2 id="booking-details-title">Booking Details</h2><p>{details?.booking.bookingReference}</p></div>
-        <button type="button" aria-label="Close booking details" onClick={onClose}>×</button>
-      </div>}
+      {...(!embedded ? { closedby: "any", "aria-labelledby": "booking-details-title", onCancel: (event) => { event.preventDefault(); onClose(); } } : {})}>
+      {!embedded && <PopupFormHeader title="Booking Details" subtitle={details?.booking.bookingReference} titleId="booking-details-title" closeLabel="Close booking details" onClose={onClose} />}
       {loading ? <p role="status">Loading booking details…</p> : error ? (
         <div role="alert" className="booking-form-error"><p>{error}</p>
           <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt((value) => value + 1); }}>Try again</button>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createOrLoadInvoice, saveInvoice, finalizeInvoice } from "../services/invoiceService.js";
+import ManagerInvoiceOverview from "./ManagerInvoiceOverview.jsx";
 
 const field = (label, value, onChange, type = "text") => (
   <label className="mi-field">
@@ -17,7 +18,7 @@ const money = (value, currency) =>
     currency: currency || "INR",
   }).format(Number(value) || 0);
 
-export default function ManagerInvoiceEditor({ booking, parts = [] }) {
+export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInvoiceOverview = false }) {
   const [invoice, setInvoice] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -123,6 +124,10 @@ export default function ManagerInvoiceEditor({ booking, parts = [] }) {
         index === i ? { ...line, [key]: value } : line,
       ),
     );
+  if (showFinalInvoiceOverview && invoice?.status === "final") {
+    return <ManagerInvoiceOverview invoice={invoice} booking={booking} />;
+  }
+
   return (
     <div className="mi-wrap">
       {error && <p role="alert" className="booking-form-error">{error}</p>}
@@ -318,7 +323,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [] }) {
           <span>Customer signature</span>
         </div>
       </article>
-      <style>{`.mi-wrap{max-height:65vh;overflow:auto}.mi-toolbar{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin:12px 0}.mi-toolbar strong{margin-right:auto}.mi-toolbar button{padding:9px 14px}.mi-paper{background:white;color:#17263b;border:1px solid #d9e1eb;padding:24px;font-size:14px}.mi-paper h2{margin:0 0 10px}.mi-paper h3{margin:8px 0}.mi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.mi-field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}.mi-field input,.mi-field textarea,.mi-field select,.mi-lines input{border:1px solid #cbd5e1;padding:7px;background:white;color:#17263b;min-width:0}.mi-lines{overflow:auto}.mi-lines table{width:100%;border-collapse:collapse}.mi-lines th,.mi-lines td{padding:6px;border-bottom:1px solid #d9e1eb;text-align:left}.mi-lines input{width:100%;max-width:120px}.mi-totals{margin:12px 0 12px auto;width:min(320px,100%);text-align:right}.mi-totals input{width:55px}.mi-signatures{display:flex;justify-content:space-between;margin-top:42px;padding-top:8px;border-top:1px solid #738095}.mi-paper hr{border:0;border-top:1px solid #738095;margin:14px 0}@media print{@page{size:A4;margin:12mm}body *{visibility:hidden!important}.booking-results-modal[open]{position:static!important;display:block!important;inset:auto!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;box-shadow:none!important}.booking-modal-header,.booking-results-tabs,.booking-modal-actions,.mi-toolbar{display:none!important}.mi-wrap{position:static!important;display:block!important;max-height:none!important;overflow:visible!important}.mi-paper,.mi-paper *{visibility:visible!important}.mi-paper{position:static!important;display:block!important;inset:auto!important;width:100%!important;max-height:none!important;overflow:visible!important;border:0!important;padding:0!important;font-size:10pt!important;color:#000!important}.mi-paper input,.mi-paper textarea,.mi-paper select{border:0!important;padding:0!important;appearance:none!important;color:#000!important;background:transparent!important}.mi-grid{display:grid!important;grid-template-columns:1fr 1fr!important;break-inside:avoid}.mi-lines{overflow:visible!important}.mi-lines table{display:table!important}.mi-lines thead{display:table-header-group!important}.mi-lines tbody{display:table-row-group!important}.mi-lines tr{break-inside:avoid}.mi-lines th,.mi-lines td{padding:4px!important}.mi-lines input{max-width:none!important;width:100%!important}.mi-no-print{display:none!important}.mi-signatures{break-inside:avoid}}`}</style>
+      <style>{`.mi-wrap{max-height:65vh;overflow:auto}.mi-toolbar{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin:12px 0}.mi-toolbar strong{margin-right:auto}.mi-toolbar button{padding:9px 14px}.mi-paper{background:white;color:#17263b;border:1px solid #d9e1eb;padding:24px;font-size:14px}.mi-paper h2{margin:0 0 10px}.mi-paper h3{margin:8px 0}.mi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.mi-field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}.mi-field input,.mi-field textarea,.mi-field select,.mi-lines input{border:1px solid #cbd5e1;padding:7px;background:white;color:#17263b;min-width:0}.mi-lines{overflow:auto}.mi-lines table{width:100%;border-collapse:collapse}.mi-lines th,.mi-lines td{padding:6px;border-bottom:1px solid #d9e1eb;text-align:left}.mi-lines input{width:100%;max-width:120px}.mi-totals{margin:12px 0 12px auto;width:min(320px,100%);text-align:right}.mi-totals input{width:55px}.mi-signatures{display:flex;justify-content:space-between;margin-top:42px;padding-top:8px;border-top:1px solid #738095}.mi-paper hr{border:0;border-top:1px solid #738095;margin:14px 0}@media print{@page{size:A4;margin:12mm}body *{visibility:hidden!important}.booking-results-modal[open]{position:static!important;display:block!important;inset:auto!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;box-shadow:none!important}.popup-form-header,.booking-results-tabs,.booking-modal-actions,.mi-toolbar{display:none!important}.mi-wrap{position:static!important;display:block!important;max-height:none!important;overflow:visible!important}.mi-paper,.mi-paper *{visibility:visible!important}.mi-paper{position:static!important;display:block!important;inset:auto!important;width:100%!important;max-height:none!important;overflow:visible!important;border:0!important;padding:0!important;font-size:10pt!important;color:#000!important}.mi-paper input,.mi-paper textarea,.mi-paper select{border:0!important;padding:0!important;appearance:none!important;color:#000!important;background:transparent!important}.mi-grid{display:grid!important;grid-template-columns:1fr 1fr!important;break-inside:avoid}.mi-lines{overflow:visible!important}.mi-lines table{display:table!important}.mi-lines thead{display:table-header-group!important}.mi-lines tbody{display:table-row-group!important}.mi-lines tr{break-inside:avoid}.mi-lines th,.mi-lines td{padding:4px!important}.mi-lines input{max-width:none!important;width:100%!important}.mi-no-print{display:none!important}.mi-signatures{break-inside:avoid}}`}</style>
     </div>
   );
 }

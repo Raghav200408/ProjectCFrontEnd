@@ -155,8 +155,8 @@
 }
 
 .td-checklist-picker button.active {
-  border-bottom-color: var(--red);
-  color: var(--red);
+  border-bottom-color: var(--accent);
+  color: var(--navy);
   font-weight: 600;
 }
 
@@ -193,7 +193,7 @@
   display: grid;
   gap: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .td-measurement input {
@@ -240,9 +240,8 @@
   background: var(--head);
 }
 .td-tabs button.active {
-  border-left-color: var(--red);
-  background: var(--tab-on);
-  color: var(--red);
+  border-left-color: var(--accent);
+  color: var(--navy);
   font-weight: 600;
 }
 .td-table-wrap {

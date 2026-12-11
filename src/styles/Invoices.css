@@ -1,0 +1,130 @@
+.invoice-statement {
+  --statement-ink: #16263e;
+  --statement-muted: #526780;
+  --statement-line: #d8e2ee;
+  --statement-accent: #c82038;
+  width: min(866px, calc(100% - 32px));
+  max-height: 90vh;
+  padding: clamp(14px, 3vw, 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--statement-line);
+  border-top: 4px solid var(--statement-accent);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--statement-ink);
+  box-shadow: 0 12px 28px #10244024;
+  font: 14px/1.45 "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.invoice-statement :is(h2, p, dl, dd) { margin: 0; }
+.invoice-statement-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.invoice-statement-heading > div { min-width: 0; }
+.invoice-statement-brand { font-size: 20px; font-style: italic; font-weight: 850; letter-spacing: -.6px; }
+.invoice-statement-brand span { color: var(--statement-accent); }
+.invoice-statement h2 { margin-top: 3px; font-size: 24px; line-height: 1.25; }
+.invoice-statement .invoice-statement-reference { margin-top: 4px; color: var(--statement-muted); font-size: 13px; overflow-wrap: anywhere; }
+
+.invoice-statement button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid var(--statement-line);
+  border-radius: 9px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.invoice-statement button svg { width: 15px; height: 15px; }
+.invoice-statement button:hover { background: #eff4fa; }
+.invoice-statement button:focus-visible, .invoice-statement summary:focus-visible {
+  outline: 2px solid var(--statement-accent);
+  outline-offset: 2px;
+}
+.invoice-statement .invoice-statement-close { flex: 0 0 40px; background: #eff4fa; color: var(--statement-accent); }
+
+.invoice-statement .invoice-statement-facts {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 10px 20px;
+  margin-block: 12px;
+  padding-block: 11px;
+  border-block: 1px solid var(--statement-line);
+}
+.invoice-statement dt { color: var(--statement-muted); font-size: 13px; }
+.invoice-statement dd { overflow-wrap: anywhere; }
+.invoice-statement-facts dd { font-weight: 600; }
+.invoice-statement-facts dd + dt { margin-top: 5px; }
+
+.invoice-statement table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.invoice-statement thead { color: var(--statement-muted); }
+.invoice-statement :is(th, td) { padding: 9px 7px; border-bottom: 1px solid var(--statement-line); text-align: right; }
+.invoice-statement th:first-child { text-align: left; }
+.invoice-statement tbody th { font-weight: 400; overflow-wrap: anywhere; }
+
+.invoice-statement-footer { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin-top: 14px; }
+.invoice-statement-actions { display: grid; justify-items: start; gap: 6px; }
+.invoice-statement .invoice-statement-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e8eef5;
+  color: var(--statement-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.invoice-statement-status[data-status="pending"] { background: #fff0ce; color: #784800; }
+.invoice-statement-status[data-status="paid"] { background: #dcf4e7; color: #195c3a; }
+.invoice-statement-status svg { width: 13px; height: 13px; }
+.invoice-statement-method { color: var(--statement-muted); font-size: 13px; }
+.invoice-statement-totals { width: min(100%, 265px); }
+.invoice-statement-totals > div { display: flex; justify-content: space-between; gap: 10px; padding-block: 3px; }
+.invoice-statement-totals dd { text-align: right; }
+.invoice-statement-totals > div:last-child { margin-top: 5px; padding-top: 8px; border-top: 1px solid var(--statement-line); font-size: 17px; font-weight: 700; }
+.invoice-statement-totals > div:last-child dt { font: inherit; color: inherit; }
+
+.invoice-statement-additional { margin-top: 14px; padding-block: 8px; border-top: 1px solid var(--statement-line); }
+.invoice-statement-additional summary { font-weight: 600; cursor: pointer; }
+.invoice-statement-additional dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px 14px; margin-top: 8px; }
+
+@media screen and (max-width: 510px) {
+  .invoice-statement thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .invoice-statement tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--statement-line); }
+  .invoice-statement :is(th, td) { padding: 7px 4px; border: 0; overflow-wrap: anywhere; }
+  .invoice-statement tbody th { grid-column: span 2; }
+  .invoice-statement td:last-child { grid-area: 1 / 3; align-self: center; font-weight: 700; }
+  .invoice-statement td[data-label] { text-align: left; }
+  .invoice-statement td[data-label]::before { display: block; content: attr(data-label); color: var(--statement-muted); font-size: 12px; }
+  .invoice-statement-footer { flex-direction: column-reverse; align-items: stretch; }
+  .invoice-statement-totals { width: 100%; }
+}
+
+@media print {
+  body:has(.invoice-statement[open])
+    *:not(:has(.invoice-statement)):not(.invoice-statement, .invoice-statement *) { display: none !important; }
+  body:has(.invoice-statement[open]) :is(#root, #root *):has(.invoice-statement) {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  .invoice-statement[open] { position: static; width: 100%; max-width: none; max-height: none; margin: 0; overflow: visible; box-shadow: none; }
+  .invoice-statement::backdrop, .invoice-statement button, .invoice-statement summary { display: none; }
+  .invoice-statement-additional::details-content { content-visibility: visible; }
+  .invoice-statement :is(header, tr, footer) { break-inside: avoid; }
+}

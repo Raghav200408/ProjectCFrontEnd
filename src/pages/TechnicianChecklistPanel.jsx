@@ -1,3 +1,4 @@
+import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CreatableSelect from "react-select/creatable";
 import { components as selectComponents } from "react-select";
@@ -670,7 +671,7 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
           if (event.target === event.currentTarget) setPhotoChooserKey(null);
         }}>
           <section className="cam-box" role="dialog" aria-modal="true" aria-labelledby="photo-choice-title">
-            <h3 id="photo-choice-title">Add checklist photo</h3>
+            <PopupFormHeader title="Add checklist photo" titleId="photo-choice-title" onClose={() => setPhotoChooserKey(null)} />
             <p>Would you like to upload an image or open the camera?</p>
             <div className="cam-actions">
               <button type="button" className="btn-ghost" onClick={() => setPhotoChooserKey(null)}>Cancel</button>
@@ -686,9 +687,9 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
       )}
 
       {cameraKey != null && (
-        <div className="cam-overlay">
+        <div className="cam-overlay" onClick={(event) => { if (event.target === event.currentTarget) setCameraKey(null); }}>
           <section className="cam-box" role="dialog" aria-modal="true" aria-labelledby="camera-title">
-            <h3 id="camera-title">Take checklist photo</h3>
+            <PopupFormHeader title="Take checklist photo" titleId="camera-title" onClose={() => setCameraKey(null)} />
             {cameraError ? (
               <div className="cam-fallback">
                 <p role="alert">{cameraError}</p>

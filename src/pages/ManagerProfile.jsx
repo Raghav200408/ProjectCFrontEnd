@@ -1,3 +1,4 @@
+import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import { useEffect, useState } from "react";
 import ProfileLayout from "../components/portal/ProfileLayout.jsx";
 import { apiRequest } from "../services/apiClient.js";
@@ -88,7 +89,7 @@ export default function ManagerProfile() {
           </label>
           <label>
             Joining date
-            <input
+            <CalendarInput
               type="date"
               value={form.joiningDate}
               onChange={(event) =>

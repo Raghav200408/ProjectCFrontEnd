@@ -4,7 +4,7 @@ import { FaArrowRight, FaCheckCircle, FaPlus, FaTools } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import { createBooking } from "../services/bookingService.js";
 import { date, money, name, today } from "../components/portal/portalFormat.js";
-import { PageHeader } from "../components/portal/PortalUi.jsx";
+import { CalendarInput, PageHeader } from "../components/portal/PortalUi.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { PortalPageState } from "../components/portal/PortalUi.jsx";
 import { useSessionUser } from "../services/session.js";
@@ -154,7 +154,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         subtitle="Schedule expert care for your vehicle in a few simple steps."
         action={
           <button
-            className="cp-secondary"
+            className="cp-primary"
             onClick={() => setVehicleModal(true)}
           >
             <FaPlus /> Add vehicle
@@ -191,7 +191,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         {step === 1 && (
           <div className="cp-step-panel">
             <label>
-              Select your vehicle
+              <span className="cp-book-field-label">Select your vehicle</span>
               <select
                 value={form.vehicleId}
                 onChange={(e) =>
@@ -209,10 +209,10 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               </select>
             </label>
             <div>
-              <span className="cp-label">
+              <span className="cp-label cp-book-field-label">
                 Add services or packages to your cart
               </span>
-              <div className="cp-service-options">
+              <div className="cp-service-options cp-book-service-tiles">
                 {options.map((o) => {
                   const selected = form.selections.includes(o.key);
                   const mixedWithCart =
@@ -224,6 +224,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                       type="button"
                       key={o.key}
                       className={selected ? "selected" : ""}
+                      aria-pressed={selected}
                       disabled={mixedWithCart}
                       onClick={() => toggleSelection(o.key)}
                     >
@@ -271,7 +272,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
             <div className="cp-form-row">
               <label>
                 Preferred date
-                <input
+                <CalendarInput
                   type="date"
                   min={today}
                   value={form.preferredDate}

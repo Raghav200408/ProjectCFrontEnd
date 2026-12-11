@@ -1,3 +1,4 @@
+import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaClipboardList, FaEdit, FaPlus, FaToggleOff, FaToggleOn } from "react-icons/fa";
 import {
@@ -471,25 +472,13 @@ export default function ManagerChecklists() {
           }}
         >
           <form className="mc-dialog" onSubmit={saveDialog}>
-            <header>
-              <div>
-                <p className="mc-eyebrow">
-                  {dialog.value.id ? "Update existing" : "Create new"}
-                </p>
-                <h2>
-                  {dialog.kind === "checklist"
-                    ? `${dialog.value.id ? "Edit" : "Add"} checklist`
-                    : `${dialog.value.id ? "Edit" : "Add"} checklist item`}
-                </h2>
-              </div>
-              <button
-                type="button"
-                aria-label="Close dialog"
-                onClick={() => setDialog(null)}
-              >
-                ×
-              </button>
-            </header>
+            <PopupFormHeader
+              title={`${dialog.value.id ? "Edit" : "Add"} ${dialog.kind === "checklist" ? "checklist" : "checklist item"}`}
+              onClose={() => setDialog(null)}
+            />
+            <h3 className="popup-form-section">
+              {dialog.kind === "checklist" ? "Checklist details" : "Item details"}
+            </h3>
             <label>
               {dialog.kind === "checklist" ? "Checklist name" : "Item name"}
               <input

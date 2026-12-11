@@ -4,7 +4,7 @@ import { FaArrowRight, FaCheckCircle, FaPlus, FaTools } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import { createBooking } from "../services/bookingService.js";
 import { date, money, name, today } from "../components/portal/portalFormat.js";
-import { PageHeader } from "../components/portal/PortalUi.jsx";
+import { CalendarInput, PageHeader } from "../components/portal/PortalUi.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { PortalPageState } from "../components/portal/PortalUi.jsx";
 import { useSessionUser } from "../services/session.js";
@@ -292,7 +292,7 @@ function ManagerBookForm({ user, data, refresh, setVehicleModal }) {
             <div className="cp-form-row">
               <label>
                 Preferred date
-                <input
+                <CalendarInput
                   type="date"
                   min={today}
                   value={form.preferredDate}
