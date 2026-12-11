@@ -1,3 +1,4 @@
+import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import "./TechnicianInspection.css";
 
@@ -257,12 +258,13 @@ function CameraCapture({ title, onCapture, onClose }) {
   return (
     <div
       className="cam-overlay"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
       aria-label={`Photo for ${title}`}
     >
       <div className="cam-box">
-        <h3>{title}</h3>
+        <PopupFormHeader title={title} onClose={onClose} />
 
         {fallback ? (
           <div className="cam-fallback">

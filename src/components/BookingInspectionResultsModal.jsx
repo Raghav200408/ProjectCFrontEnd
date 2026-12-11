@@ -1,13 +1,16 @@
+import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { VideoThumbs } from "./InspectionVideos.jsx";
 import { useInspectionVideos } from "../hooks/useInspectionVideos.js";
 import "../styles/InspectionVideos.css";
+import { LuClock3, LuPrinter } from "react-icons/lu";
 import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
 import BookingProgressModal from "./BookingProgressModal.jsx";
-import { money } from "./portal/portalFormat.js";
+import { date, money } from "./portal/portalFormat.js";
 import { getBookingInspectionResults } from "../services/bookingService.js";
 import { sameData, usePolling } from "../hooks/usePolling.js";
 import LiveUpdateNote from "./LiveUpdateNote.jsx";
+import "../styles/Bookings.css";
 import {
   addBookingParts,
   getBookingParts,
@@ -93,6 +96,7 @@ function BookingInspectionResultsModal({
   onPartStatusChanged,
   showCustomerInvoice = false,
   showManagerInvoice = false,
+  showFinalInvoiceOverview = false,
   showProgress = false,
   customerInvoice = null,
   customerInvoiceLoading = false,
@@ -313,7 +317,7 @@ function BookingInspectionResultsModal({
 
   return (
     <>
-      <dialog
+      <dialog closedby="any"
         ref={dialogRef}
         className="booking-modal booking-results-modal"
         aria-labelledby="booking-results-title"
@@ -322,13 +326,9 @@ function BookingInspectionResultsModal({
           onClose();
         }}
       >
-        <div className="booking-modal-header">
-          <div>
-            <h2 id="booking-results-title">{activeTab === "progress" ? "Booking Progress" : "Booking Results"}</h2>
-            <p>{booking.bookingReference} · <LiveUpdateNote lastUpdated={resultsUpdated} /></p>
-          </div>
-          <button type="button" aria-label="Close inspection results" onClick={onClose}>×</button>
-        </div>
+        <PopupFormHeader title={activeTab === "progress" ? "Booking Progress" : "Booking Results"}
+          subtitle={<>{booking.bookingReference} · <LiveUpdateNote lastUpdated={resultsUpdated} /></>}
+          titleId="booking-results-title" closeLabel="Close inspection results" onClose={onClose} />
 
         <div className="booking-results-tabs" role="tablist" aria-label="Booking result sections">
           {showProgress && <button type="button" role="tab" aria-selected={activeTab === "progress"}
@@ -446,35 +446,61 @@ function BookingInspectionResultsModal({
           customerInvoiceLoading ? (
             <p role="status">Loading invoice…</p>
           ) : customerInvoice ? (
-            <section className="customer-result-invoice">
-              <div className="booking-modal-actions">
-                <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
-              </div>
-              <h2>{customerInvoice.document?.workshopName || "AutoCare"}</h2>
-              <p>Invoice {customerInvoice.invoiceNumber} · Booking {customerInvoice.document?.bookingReference || booking.bookingReference}</p>
-              <p>Date: {customerInvoice.document?.invoiceDate || "—"}</p>
-              <p>Vehicle: {customerInvoice.document?.vehicleName || "—"} · {customerInvoice.document?.vehicleRegistration || "—"}</p>
-              <table className="booking-results-table">
+            <section className="customer-result-invoice" aria-labelledby="customer-result-invoice-title">
+              <header className="customer-result-invoice-header">
+                <div>
+                  <p className="customer-result-invoice-brand">
+                    {customerInvoice.document?.workshopName && customerInvoice.document.workshopName !== "AutoCare"
+                      ? customerInvoice.document.workshopName
+                      : <>Auto<span>Care</span></>}
+                  </p>
+                  <h2 id="customer-result-invoice-title">Service invoice</h2>
+                  <p className="customer-result-invoice-vehicle">
+                    {[customerInvoice.document?.vehicleName, customerInvoice.document?.vehicleRegistration].filter(Boolean).join(" · ") || "—"}
+                  </p>
+                  <dl className="customer-result-invoice-details">
+                    <div><dt>Invoice number</dt><dd>{customerInvoice.invoiceNumber}</dd></div>
+                    <div><dt>Date issued</dt><dd>{date(customerInvoice.document?.invoiceDate)}</dd></div>
+                  </dl>
+                  <p className="customer-result-invoice-booking">Booking {customerInvoice.document?.bookingReference || booking.bookingReference}</p>
+                </div>
+                <div className="customer-result-invoice-payment">
+                  <p className="customer-result-invoice-status" data-status={customerInvoice.document?.paymentStatus?.toLowerCase()}>
+                    {customerInvoice.document?.paymentStatus?.toLowerCase() === "pending" && <LuClock3 aria-hidden="true" />}
+                    {customerInvoice.document?.paymentStatus ? `Payment ${customerInvoice.document.paymentStatus.toLowerCase()}` : "Payment status unavailable"}
+                  </p>
+                  <p className="customer-result-invoice-amount">{money(customerInvoice.grandTotal, customerInvoice.currency)}</p>
+                  <p className="customer-result-invoice-method">Payment method · {customerInvoice.document?.paymentMode || "—"}</p>
+                </div>
+              </header>
+              <table className="customer-result-invoice-table">
                 <thead>
-                  <tr><th>Description</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Amount</th></tr>
+                  <tr><th scope="col">Service</th><th scope="col">Qty</th><th scope="col">Rate</th><th scope="col">Discount</th><th scope="col">Amount</th></tr>
                 </thead>
                 <tbody>
                   {(customerInvoice.document?.lines || []).map((line, index) => (
                     <tr key={index}>
-                      <td>{line.description}</td>
-                      <td>{line.qty}</td>
-                      <td>{money(line.rate, customerInvoice.currency)}</td>
-                      <td>{money(line.discount, customerInvoice.currency)}</td>
-                      <td>{money(Number(line.qty) * Number(line.rate) - Number(line.discount), customerInvoice.currency)}</td>
+                      <th scope="row">{line.description}</th>
+                      <td data-label="Qty">{line.qty}</td>
+                      <td data-label="Rate">{money(line.rate, customerInvoice.currency)}</td>
+                      <td data-label="Discount">{money(line.discount, customerInvoice.currency)}</td>
+                      <td data-label="Amount">{money(Number(line.qty) * Number(line.rate) - Number(line.discount), customerInvoice.currency)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <p>Subtotal: {money(customerInvoice.subtotal, customerInvoice.currency)}</p>
-              <p>CGST: {money(customerInvoice.cgstAmount, customerInvoice.currency)} · SGST: {money(customerInvoice.sgstAmount, customerInvoice.currency)}</p>
-              <h3>Grand total: {money(customerInvoice.grandTotal, customerInvoice.currency)}</h3>
-              <p>Payment: {customerInvoice.document?.paymentStatus || "—"} · {customerInvoice.document?.paymentMode || "—"}</p>
-              <p>Next service due: {customerInvoice.document?.nextDue || "—"}</p>
+              <footer className="customer-result-invoice-footer">
+                <div className="customer-result-invoice-actions">
+                  {customerInvoice.document?.nextDue && <p>Next service due · {customerInvoice.document.nextDue}</p>}
+                  <button type="button" onClick={() => window.print()}><LuPrinter aria-hidden="true" /> Print / Save PDF</button>
+                </div>
+                <dl className="customer-result-invoice-totals">
+                  <div><dt>Subtotal</dt><dd>{money(customerInvoice.subtotal, customerInvoice.currency)}</dd></div>
+                  <div><dt>CGST</dt><dd>{money(customerInvoice.cgstAmount, customerInvoice.currency)}</dd></div>
+                  <div><dt>SGST</dt><dd>{money(customerInvoice.sgstAmount, customerInvoice.currency)}</dd></div>
+                  <div><dt>Grand total</dt><dd>{money(customerInvoice.grandTotal, customerInvoice.currency)}</dd></div>
+                </dl>
+              </footer>
             </section>
           ) : (
             <p className="booking-results-empty" role="status">No finalized invoice is available for this booking.</p>
@@ -618,7 +644,7 @@ function BookingInspectionResultsModal({
         ) : (
           <>
             {partsSuccess && <p className="booking-success" role="status">{partsSuccess}</p>}
-            <ManagerInvoiceEditor booking={booking} parts={linkedParts} />
+            <ManagerInvoiceEditor booking={booking} parts={linkedParts} showFinalInvoiceOverview={showFinalInvoiceOverview} />
           </>
         )}
         {(isResultTab || activeTab === "customer-invoice") && (
@@ -628,7 +654,7 @@ function BookingInspectionResultsModal({
         )}
       </dialog>
 
-      <dialog
+      <dialog closedby="any"
         ref={photoDialogRef}
         className="booking-photo-modal"
         aria-label="Uploaded checklist photo"

@@ -1,12 +1,111 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LuClock3, LuPrinter, LuX } from "react-icons/lu";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import {
   PortalPageState,
   Empty,
   PageHeader,
 } from "../components/portal/PortalUi.jsx";
-import { money } from "../components/portal/portalFormat.js";
+import { date, money } from "../components/portal/portalFormat.js";
 import { listMyInvoices } from "../services/invoiceService.js";
+import "../styles/Invoices.css";
+
+function InvoiceStatement({ invoice, onClose }) {
+  const dialogRef = useRef(null);
+  const { document: details, currency } = invoice;
+  const paymentStatus = details.paymentStatus?.toLowerCase();
+  const additionalDetails = [
+    ["Workshop address", details.address],
+    ["Workshop contact", details.phoneEmail],
+    ["GSTIN / Tax ID", details.gstin],
+    ["Customer phone", details.customerPhone],
+    ["Customer address", details.customerAddress],
+    ["VIN", details.vin],
+    ["Odometer", details.odometer != null && details.odometer !== "" ? `${details.odometer} km` : null],
+    ["Next service due", details.nextDue],
+    ["Terms", details.terms],
+  ].filter(([, value]) => value != null && String(value).trim() !== "");
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="invoice-statement"
+      aria-labelledby="invoice-statement-title"
+      closedby="any"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <header className="invoice-statement-heading">
+        <div>
+          <p className="invoice-statement-brand">
+            {details.workshopName && details.workshopName !== "AutoCare"
+              ? details.workshopName
+              : <>Auto<span>Care</span></>}
+          </p>
+          <h2 id="invoice-statement-title">Service invoice</h2>
+          <p className="invoice-statement-reference">{invoice.invoiceNumber}</p>
+        </div>
+        <button className="invoice-statement-close" type="button" aria-label="Close invoice" onClick={onClose}>
+          <LuX aria-hidden="true" />
+        </button>
+      </header>
+      <dl className="invoice-statement-facts">
+        <div>
+          <dt>Billed to</dt><dd>{details.customerName || "—"}</dd>
+          <dt>Date issued</dt><dd>{date(details.invoiceDate)}</dd>
+        </div>
+        <div>
+          <dt>Vehicle</dt><dd>{[details.vehicleName, details.vehicleRegistration].filter(Boolean).join(" · ") || "—"}</dd>
+          <dt>Booking reference</dt><dd>{details.bookingReference || "—"}</dd>
+        </div>
+      </dl>
+      <table aria-label="Service charges">
+        <thead><tr><th scope="col">Service</th><th scope="col">Qty</th><th scope="col">Rate</th><th scope="col">Discount</th><th scope="col">Amount</th></tr></thead>
+        <tbody>
+          {(details.lines || []).map((line, index) => (
+            <tr key={index}>
+              <th scope="row">{line.description}</th>
+              <td data-label="Qty">{line.qty}</td>
+              <td data-label="Rate">{money(line.rate, currency)}</td>
+              <td data-label="Discount">{money(line.discount, currency)}</td>
+              <td>{money(Number(line.qty) * Number(line.rate) - Number(line.discount), currency)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <footer className="invoice-statement-footer">
+        <div className="invoice-statement-actions">
+          <p className="invoice-statement-status" data-status={paymentStatus}>
+            {paymentStatus === "pending" && <LuClock3 aria-hidden="true" />}
+            {paymentStatus ? `Payment ${paymentStatus}` : "Payment status unavailable"}
+          </p>
+          {details.paymentMode && <p className="invoice-statement-method">Payment method · {details.paymentMode}</p>}
+          <button type="button" onClick={() => window.print()}><LuPrinter aria-hidden="true" /> Print / Save PDF</button>
+        </div>
+        <dl className="invoice-statement-totals">
+          <div><dt>Subtotal</dt><dd>{money(invoice.subtotal, currency)}</dd></div>
+          <div><dt>CGST</dt><dd>{money(invoice.cgstAmount, currency)}</dd></div>
+          <div><dt>SGST</dt><dd>{money(invoice.sgstAmount, currency)}</dd></div>
+          <div><dt>Grand total</dt><dd>{money(invoice.grandTotal, currency)}</dd></div>
+        </dl>
+      </footer>
+      {additionalDetails.length > 0 && (
+        <details className="invoice-statement-additional">
+          <summary>Additional invoice details</summary>
+          <dl>{additionalDetails.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        </details>
+      )}
+    </dialog>
+  );
+}
 
 export default function Invoices() {
   const portal = usePortalData();
@@ -81,93 +180,8 @@ export default function Invoices() {
         ) : (
           <Empty text="No finalized invoices yet" />
         )}
-        {selected && (
-          <div
-            className="invoice-view-backdrop"
-            onClick={() => setSelected(null)}
-          >
-            <section
-              className="invoice-view"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Invoice"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="invoice-view-actions">
-                <button type="button" onClick={() => window.print()}>
-                  Print / Save PDF
-                </button>
-                <button type="button" onClick={() => setSelected(null)}>
-                  Close
-                </button>
-              </div>
-              <h2>{selected.document.workshopName || "AutoCare"}</h2>
-              <p>
-                {selected.document.address} {selected.document.phoneEmail}
-              </p>
-              <p>GSTIN / Tax ID: {selected.document.gstin || "—"}</p>
-              <h3>Invoice {selected.invoiceNumber}</h3>
-              <p>
-                Date: {selected.document.invoiceDate} · Booking:{" "}
-                {selected.document.bookingReference}
-              </p>
-              <p>
-                Customer: {selected.document.customerName} ·{" "}
-                {selected.document.customerPhone}
-              </p>
-              <p>Customer address: {selected.document.customerAddress || "—"}</p>
-              <p>
-                Vehicle: {selected.document.vehicleName} ·{" "}
-                {selected.document.vehicleRegistration}
-              </p>
-              <p>VIN: {selected.document.vin || "—"} · Odometer: {selected.document.odometer || "—"} km</p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Description</th>
-                    <th>Qty</th>
-                    <th>Rate</th>
-                    <th>Discount</th>
-                    <th>Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(selected.document.lines || []).map((line, index) => (
-                    <tr key={index}>
-                      <td>{line.description}</td>
-                      <td>{line.qty}</td>
-                      <td>{money(line.rate, selected.currency)}</td>
-                      <td>{money(line.discount, selected.currency)}</td>
-                      <td>
-                        {money(
-                          Number(line.qty) * Number(line.rate) -
-                            Number(line.discount),
-                          selected.currency,
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p>Subtotal: {money(selected.subtotal, selected.currency)}</p>
-              <p>
-                CGST: {money(selected.cgstAmount, selected.currency)} · SGST:{" "}
-                {money(selected.sgstAmount, selected.currency)}
-              </p>
-              <h3>
-                Grand total: {money(selected.grandTotal, selected.currency)}
-              </h3>
-              <p>
-                Payment: {selected.document.paymentStatus} ·{" "}
-                {selected.document.paymentMode}
-              </p>
-              <p>Next service due: {selected.document.nextDue || "—"}</p>
-              <p>{selected.document.terms}</p>
-            </section>
-          </div>
-        )}
+        {selected && <InvoiceStatement invoice={selected} onClose={() => setSelected(null)} />}
       </div>
-      <style>{`.invoice-view-backdrop{position:fixed;inset:0;background:#0009;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px}.invoice-view{background:#fff;color:#17263b;max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:28px}.invoice-view-actions{display:flex;justify-content:flex-end;gap:12px}.invoice-view table{width:100%;border-collapse:collapse}.invoice-view th,.invoice-view td{padding:8px;border-bottom:1px solid #ddd;text-align:left}@media print{body *{visibility:hidden!important}.invoice-view,.invoice-view *{visibility:visible!important}.invoice-view{position:fixed;inset:0;max-width:none;max-height:none;overflow:visible}.invoice-view-actions{display:none!important}}`}</style>
     </PortalPageState>
   );
 }

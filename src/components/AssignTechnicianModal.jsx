@@ -1,3 +1,4 @@
+import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { assignTechnician, loadAssignmentOptions } from "../services/bookingService.js";
 import { attendanceLabel, getAttendanceSheet } from "../services/attendanceService.js";
@@ -77,12 +78,9 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
   };
 
   return (
-    <dialog ref={dialog} className="booking-modal" aria-labelledby="assign-technician-title"
+    <dialog closedby="any" ref={dialog} className="booking-modal" aria-labelledby="assign-technician-title"
       onCancel={(event) => { event.preventDefault(); if (!busy.current) onClose(); }}>
-      <div className="booking-modal-header">
-        <div><h2 id="assign-technician-title">{title}</h2><p>{booking.bookingReference}</p></div>
-        <button type="button" aria-label="Close assignment form" disabled={submitting} onClick={onClose}>×</button>
-      </div>
+      <PopupFormHeader title={title} subtitle={booking.bookingReference} titleId="assign-technician-title" closeLabel="Close assignment form" disabled={submitting} onClose={onClose} />
       {error && <p className="booking-form-error" role="alert">{error}</p>}
       {reassign && (
         <p className="booking-reassign-current">
@@ -95,7 +93,7 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
       ) : options.technicians.filter((technician) => !currentIds.has(String(technician.profileId))).length === 0 ? <p role="status">No other available technicians. Update technician availability and try again.</p> : (
         <form onSubmit={submit}>
           <fieldset className="booking-form-fields" disabled={submitting}>
-            <label className="booking-form-wide">Technician *
+            <label className="booking-form-wide">Technician
               <select required value={technicianId} onChange={(event) => setTechnicianId(event.target.value)} autoFocus>
                 <option value="">Select available technician</option>
                 {options.technicians.filter((technician) => !currentIds.has(String(technician.profileId))).map((technician) => <option key={technician.profileId} value={technician.profileId}>

@@ -1,7 +1,9 @@
+import { CalendarInput } from "./portal/PortalUi.jsx";
+import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
+import { rescheduleBooking } from "../services/bookingService.js";
 import { useHolidays } from "../hooks/useHolidays.js";
 import { bookingDateError } from "../utils/bookingDates.js";
-import { rescheduleBooking } from "../services/bookingService.js";
 
 function RescheduleBookingModal({ booking, onClose, onRescheduled }) {
   const dialog = useRef(null);
@@ -45,24 +47,24 @@ function RescheduleBookingModal({ booking, onClose, onRescheduled }) {
     }
   };
   return (
-    <dialog ref={dialog} className="booking-modal" aria-labelledby="reschedule-title"
+    <dialog closedby="any" ref={dialog} className="booking-modal" aria-labelledby="reschedule-title"
       onCancel={(event) => { event.preventDefault(); if (!busy.current) onClose(); }}>
-      <div className="booking-modal-header">
-        <div><h2 id="reschedule-title">Reschedule Booking</h2><p>{booking.bookingReference}</p></div>
-        <button type="button" disabled={submitting} aria-label="Close reschedule form" onClick={onClose}>×</button>
+      <PopupFormHeader title="Reschedule Booking" subtitle={booking.bookingReference} titleId="reschedule-title" closeLabel="Close reschedule form" disabled={submitting} onClose={onClose} />
+      <div className="popup-form-summary">
+        <strong>Current appointment</strong>
+        <span>{booking.scheduledAt ? new Date(booking.scheduledAt).toLocaleString("en-IN")
+          : `${booking.preferredDate} (${booking.preferredTime?.replaceAll("_", " ")}, preferred)`}</span>
       </div>
-      <p>Current appointment: {booking.scheduledAt ? new Date(booking.scheduledAt).toLocaleString("en-IN")
-        : `${booking.preferredDate} (${booking.preferredTime?.replaceAll("_", " ")}, preferred)`}</p>
       {error && <p role="alert" className="booking-form-error">{error}</p>}
       <form onSubmit={submit}>
         <fieldset className="booking-form-fields" disabled={submitting}>
           <label className="booking-form-wide">New date and time (your local time) *
-            <input type="datetime-local" required value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} autoFocus
+            <CalendarInput type="datetime-local" required value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} autoFocus
               aria-invalid={closedNote ? "true" : undefined} />
             {closedNote ? <small role="alert" className="booking-date-error">{closedNote}</small>
               : <small className="booking-date-help">The workshop is closed on Sundays and holidays.</small>}
           </label>
-          <label className="booking-form-wide">Reason *
+          <label className="booking-form-wide">Reason
             <textarea rows={3} required maxLength={2000} value={reason} onChange={(event) => setReason(event.target.value)} />
           </label>
         </fieldset>

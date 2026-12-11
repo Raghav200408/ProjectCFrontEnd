@@ -1,3 +1,4 @@
+import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -552,15 +553,23 @@ export default function TechnicianJobDetails() {
               </div>
             )}
             {completionReviewItems !== null && (
-              <div className="tjd-review-backdrop">
+              <div
+                className="tjd-review-backdrop"
+                onClick={(event) => {
+                  if (event.target === event.currentTarget && !completing) {
+                    setCompletionReviewItems(null);
+                  }
+                }}
+              >
                 <section
                   className="tjd-review-dialog"
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="tjd-review-title"
                 >
-                  <h2 id="tjd-review-title">Job completion review</h2>
-                  <p>Mark each checklist and final check Done or Not Applicable.</p>
+                  <PopupFormHeader title="Job completion review" titleId="tjd-review-title"
+                    subtitle="Mark each checklist and final check Done or Not Applicable."
+                    disabled={completing} onClose={() => setCompletionReviewItems(null)} />
                   <fieldset className="tjd-completion">
                     <legend>Job Completion</legend>
                   {completionReviewItems.length === 0 ? (

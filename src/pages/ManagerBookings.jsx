@@ -1,3 +1,5 @@
+import { BookingActions } from "../components/portal/PortalUi.jsx";
+import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FaPlus, FaSyncAlt } from "react-icons/fa";
 import AddBookingModal from "../components/AddBookingModal.jsx";
@@ -41,7 +43,6 @@ const statusLabel = (status) =>
 function ManagerBookings() {
   const user = useSessionUser();
   const isCustomer = false;
-  const isManager = true;
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
@@ -367,13 +368,24 @@ function ManagerBookings() {
                         >
                           {["completed", "ready_for_pickup"].includes(booking.status) ? "View Result" : "View Progress"}
                         </button>}</div>,
-                        <div key="cell-8"><select
-                          className="booking-action-select"
-                          value=""
-                          aria-label={`Actions for booking ${booking.bookingReference}`}
+                        <div key="cell-8"><BookingActions
+                          reference={booking.bookingReference}
                           disabled={confirmingId !== null}
-                          onChange={(event) => {
-                            const action = event.target.value;
+                          updating={confirmingId === booking.id}
+                          available={{
+                            view: true,
+                            ...(!isCustomer && {
+                              "add-service": booking.status === "completed",
+                              "ready-for-pickup": booking.status === "completed",
+                              confirm: booking.status === "requested",
+                              assign: ["confirmed", "all_parts_arrived"].includes(booking.status) && booking.currentTechnicians?.length === 0,
+                              reassign: !!booking.currentTechnicians?.length &&
+                                !["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status),
+                            }),
+                            reschedule: ["requested", "confirmed", "assigned"].includes(booking.status),
+                            cancel: !["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status),
+                          }}
+                          onAction={(action) => {
                             if (action === "view")
                               setDetailsBookingId(booking.id);
                             else if (action === "add-service")
@@ -392,74 +404,7 @@ function ManagerBookings() {
                               setAssigningBooking(booking);
                             } else if (action)
                               handleStatusAction(booking, action);
-                          }}
-                        >
-                          <option value="" disabled>
-                            {confirmingId === booking.id
-                              ? "Updating…"
-                              : "Actions"}
-                          </option>
-                          {!isCustomer && (
-                            <option value="add-service" disabled={booking.status !== "completed"}>Add New Service</option>
-                          )}
-                          {!isCustomer && (
-                            <option value="ready-for-pickup" disabled={booking.status !== "completed"}>Ready for Pickup</option>
-                          )}
-                          {!isCustomer && (
-                            <option
-                              value="confirm"
-                              disabled={booking.status !== "requested"}
-                            >
-                              Confirm
-                            </option>
-                          )}
-                          {!isCustomer && (
-                            <option
-                              value="assign"
-                              disabled={
-                                !["confirmed", "all_parts_arrived"].includes(booking.status) ||
-                                booking.currentTechnicians?.length !== 0
-                              }
-                            >
-                              Assign Technician
-                            </option>
-                          )}
-                          {!isCustomer && (
-                            <option
-                              value="reassign"
-                              disabled={
-                                !booking.currentTechnicians?.length ||
-                                ["completed", "ready_for_pickup", "cancelled", "rejected"].includes(
-                                  booking.status,
-                                )
-                              }
-                            >
-                              Reassign Technician
-                            </option>
-                          )}
-                          <option value="view">View Details</option>
-                          <option
-                            value="reschedule"
-                            disabled={
-                              !["requested", "confirmed", "assigned"].includes(
-                                booking.status,
-                              )
-                            }
-                          >
-                            Reschedule
-                          </option>
-                          <option
-                            value="cancel"
-                            disabled={[
-                              "completed",
-                              "ready_for_pickup",
-                              "cancelled",
-                              "rejected",
-                            ].includes(booking.status)}
-                          >
-                            Cancel Booking
-                          </option>
-                        </select></div>,
+                          }} /></div>,
                       ],
                     }))}
               />
@@ -497,10 +442,16 @@ function ManagerBookings() {
 }
 
 function AddServiceModal({ booking, onClose, onSaved }) {
+  const dialog = useRef(null);
   const [options, setOptions] = useState(null);
   const [selection, setSelection] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
   useEffect(() => {
     Promise.all([
       loadBookingOptions("/api/serviceCatalogs?status=active"),
@@ -518,10 +469,11 @@ function AddServiceModal({ booking, onClose, onSaved }) {
       onSaved();
     } catch (failure) { setError(failure.message || "Unable to add service."); setSaving(false); }
   };
-  return <dialog className="booking-modal" open>
-    <div className="booking-modal-header"><div><h2>Add New Service</h2><p>{booking.bookingReference}</p></div><button type="button" onClick={onClose}>×</button></div>
+  return <dialog ref={dialog} className="booking-modal" closedby="any"
+    onCancel={(event) => { event.preventDefault(); if (!saving) onClose(); }}>
+    <PopupFormHeader title="Add New Service" subtitle={booking.bookingReference} onClose={onClose} />
     {error && <div className="booking-form-error">{error}</div>}
-    {!options ? <p>Loading services…</p> : <form onSubmit={submit}><label className="booking-form-wide">Service or package *<select value={selection} onChange={(event) => setSelection(event.target.value)} required><option value="">Select service or package</option><optgroup label="Packages">{options.packages.map((item) => <option key={item.id} value={`package:${item.id}`}>{item.name}</option>)}</optgroup><optgroup label="Individual services">{options.services.map((item) => <option key={item.id} value={`service:${item.id}`}>{item.name}</option>)}</optgroup></select></label><div className="booking-modal-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" className="bookings-add-button" disabled={saving}>{saving ? "Adding…" : "Add service"}</button></div></form>}
+    {!options ? <p>Loading services…</p> : <form onSubmit={submit}><label className="booking-form-wide">Service or package<select value={selection} onChange={(event) => setSelection(event.target.value)} required><option value="">Select service or package</option><optgroup label="Packages">{options.packages.map((item) => <option key={item.id} value={`package:${item.id}`}>{item.name}</option>)}</optgroup><optgroup label="Individual services">{options.services.map((item) => <option key={item.id} value={`service:${item.id}`}>{item.name}</option>)}</optgroup></select></label><div className="booking-modal-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" className="bookings-add-button" disabled={saving}>{saving ? "Adding…" : "Add service"}</button></div></form>}
   </dialog>;
 }
 

@@ -465,7 +465,7 @@ body,
 .showcase-service-category {
   margin-bottom: 7px;
   color: #7a858b;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 750;
   letter-spacing: 1.3px;
 }
@@ -610,7 +610,7 @@ body,
     padding: 17px 16px 18px;
   }
   .showcase-service-category {
-    font-size: 10px;
+    font-size: 11px;
   }
   .showcase-service-content h3 {
     min-height: 0;
@@ -652,7 +652,7 @@ body,
   }
   .showcase-book-btn {
     padding: 10px 12px;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 /* ACCESSIBILITY */
@@ -920,7 +920,7 @@ body,
   color: #fff;
   background: #ed3036;
   border-radius: 5px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.5px;
 }
@@ -955,7 +955,7 @@ body,
   color: #e52f36;
   background: #ffeded;
   border-radius: 20px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.5px;
 }
@@ -982,7 +982,7 @@ body,
 }
 .performance-old-price {
   color: #8993a0;
-  font-size: 11px;
+  font-size: 12px;
   text-decoration: line-through;
 }
 /* ANGULAR PERFORMANCE BUTTON */

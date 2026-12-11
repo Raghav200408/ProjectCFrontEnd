@@ -1,3 +1,4 @@
+import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import { useEffect, useRef, useState } from "react";
 import { getJobHistory } from "../services/jobHistoryService.js";
 import { useSessionUser } from "../services/session.js";
@@ -180,7 +181,7 @@ export default function JobHistory() {
                 ].map(([key, label]) => (
                   <label className="jh-field" key={key}>
                     {label}
-                    <input
+                    <CalendarInput
                       type="date"
                       value={range[key]}
                       onChange={(e) =>

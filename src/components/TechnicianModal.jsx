@@ -1,3 +1,6 @@
+import PopupFormHeader from "./PopupFormHeader.jsx";
+import { CalendarInput } from "./portal/PortalUi.jsx";
+import { isDialogBackdropClick } from "./isDialogBackdropClick.js";
 import { useEffect, useRef, useState } from "react";
 import { FaEye } from "react-icons/fa";
 import BookingDetailsModal from "./BookingDetailsModal.jsx";
@@ -73,11 +76,13 @@ function TechnicianModal({ technicianId, onClose, onSaved }) {
   };
   return (
     <dialog ref={dialog} className="customer-modal" aria-labelledby="technician-modal-title"
+      onClick={(event) => {
+        if (isDialogBackdropClick(event) && !busy.current) onClose();
+      }}
       onCancel={(event) => { event.preventDefault(); if (!busy.current) { if (viewingBookingId !== null) backToTechnician(); else if (editing && !creating) { setEditing(false); setError(""); } else onClose(); } }}>
       {viewingBookingId !== null && <button type="button" className="customer-back-button" onClick={backToTechnician}>← Back to Technician</button>}
       {editing && !creating && <button type="button" className="customer-back-button" disabled={submitting} onClick={() => { setEditing(false); setError(""); setErrors({}); }}>← Back to Technician</button>}
-      <div className="customer-modal-header"><h2 id="technician-modal-title" tabIndex={-1}>{viewingBookingId !== null ? "Booking Details" : creating ? "Add Technician" : editing ? "Edit Technician" : "Technician Details"}</h2>
-        <button type="button" aria-label="Close technician popup" disabled={submitting} onClick={onClose}>×</button></div>
+      <PopupFormHeader title={viewingBookingId !== null ? "Booking Details" : creating ? "Add Technician" : editing ? "Edit Technician" : "Technician Details"} titleId="technician-modal-title" titleTabIndex={-1} closeLabel="Close technician popup" disabled={submitting} onClose={onClose} />
       {viewingBookingId !== null ? <BookingDetailsModal embedded bookingId={viewingBookingId} backLabel="Back to Technician" onClose={backToTechnician} /> : <>
       {error && <div role="alert" className="customer-error"><p>{error}</p>
         {Object.entries(errors).map(([field, message]) => <p key={field}>{field}: {message}</p>)}
@@ -86,24 +91,31 @@ function TechnicianModal({ technicianId, onClose, onSaved }) {
       {success && <p role="status" className="customer-success">{success}</p>}
       {loading ? <p role="status">Loading technician details…</p> : editing ? <form onSubmit={submit}>
         <fieldset className="customer-form" disabled={submitting}>
+          <h3 className="popup-form-section">Contact details</h3>
           {[
             { name: "firstName", label: "First name", required: true, maxLength: 100 },
             { name: "lastName", label: "Last name", maxLength: 100 },
             { name: "email", label: "Email", type: "email", required: true, maxLength: 320 },
             { name: "phone", label: "Phone", type: "tel", pattern: "[0-9]{10}", maxLength: 10, required: true, title: "Enter a 10-digit phone number" },
+            { name: "employment-heading", section: "Employment details" },
             { name: "employeeCode", label: "Employee code", required: true, maxLength: 50 },
             { name: "joiningDate", label: "Joining date", type: "date", max: today },
             { name: "specialization", label: "Skills / specialization", maxLength: 150 },
             { name: "experienceYears", label: "Experience (years)", type: "number", min: 0, max: 32767, step: 1 },
             ...(creating ? [
+              { name: "account-heading", section: "Account access" },
               { name: "password", label: "Password", type: "password", minLength: 8, maxLength: 72, required: true, autoComplete: "new-password" },
               { name: "confirmPassword", label: "Confirm password", type: "password", minLength: 8, maxLength: 72, required: true, autoComplete: "new-password" },
             ] : []),
-          ].map(({ name, label: text, ...props }) => <label key={name}>{text}{props.required ? " *" : ""}
-            <input {...props} name={name} value={form[name]} onChange={(event) => {
-              setForm((previous) => ({ ...previous, [name]: event.target.value })); setError(""); setErrors({});
-            }} />
-          </label>)}
+          ].map(({ name, label: text, section, ...props }) => {
+            if (section) return <h3 key={name} className="popup-form-section">{section}</h3>;
+            const Input = props.type === "date" ? CalendarInput : "input";
+            return <label key={name}>{text}
+              <Input {...props} name={name} value={form[name]} onChange={(event) => {
+                setForm((previous) => ({ ...previous, [name]: event.target.value })); setError(""); setErrors({});
+              }} />
+            </label>;
+          })}
           {!creating && <label>Availability<select value={form.availabilityStatus} onChange={(event) => setForm((previous) => ({ ...previous, availabilityStatus: event.target.value }))}>
             <option value="available">Available</option><option value="unavailable">Unavailable</option><option value="on_leave">On leave</option>
           </select></label>}

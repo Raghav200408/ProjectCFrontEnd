@@ -1,9 +1,10 @@
+import { CalendarInput } from "./portal/PortalUi.jsx";
 import { CUSTOMER_WINDOW_DAYS, addDaysIso, bookingDateError, formatIsoDate, localToday } from "../utils/bookingDates.js";
 
 /**
  * Date input for a booking, with the closed-day and 30-day rules.
- * Browsers cannot grey out single days in a date input, so the field shows the closed days
- * in range and an error when a closed day is selected.
+ * Uses the shared calendar picker. The picker cannot grey out single days, so the field shows
+ * the closed days in range and an error when a closed day is selected.
  */
 function BookingDateField({ value, onChange, customer, holidays, label = "Preferred date", name, required, className }) {
   const today = localToday();
@@ -18,7 +19,7 @@ function BookingDateField({ value, onChange, customer, holidays, label = "Prefer
   return (
     <label className={className}>
       {label}
-      <input type="date" name={name} min={today} max={max} value={value} required={required}
+      <CalendarInput type="date" name={name} min={today} max={max} value={value} required={required}
         aria-invalid={error ? "true" : undefined} aria-describedby={error ? errorId : undefined}
         onChange={onChange} />
       {error ? (

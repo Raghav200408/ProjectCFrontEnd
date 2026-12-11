@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { LuImage, LuWrench } from "react-icons/lu";
+import PopupFormHeader from "../components/PopupFormHeader.jsx";
+import { useEffect, useRef, useState } from "react";
 import { FaEdit, FaPlus, FaTools } from "react-icons/fa";
 import { createService, getManagedCatalogs, getManagedServices, updateCatalog, updateService } from "../services/customerPortalService.js";
 import "../styles/ManagerServices.css";
@@ -103,5 +105,115 @@ export default function ManagerServices() {
     </section>
   );
 }
-function CatalogImageDialog({value,onClose,onSaved}){const [imageUrl,setImageUrl]=useState(value.imageUrl||""),[saving,setSaving]=useState(false),[error,setError]=useState("");const choose=e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")||file.size>2*1024*1024){setError("Choose an image no larger than 2 MB.");return;}const reader=new FileReader();reader.onload=()=>{setImageUrl(reader.result);setError("")};reader.onerror=()=>setError("Could not read this image.");reader.readAsDataURL(file)};const save=async e=>{e.preventDefault();setSaving(true);try{await updateCatalog(value.id,{name:value.name,description:value.description,estimatedDurationMinutes:value.estimatedDurationMinutes,packagePrice:value.packagePrice,currency:value.currency,status:value.status,imageUrl});onSaved()}catch(err){setError(err.message)}finally{setSaving(false)}};return <div className="ms-backdrop"><form className="ms-dialog" onSubmit={save}><header><h2>Package picture</h2><button type="button" onClick={onClose}>×</button></header><p>{value.name}</p>{error&&<div className="ms-error">{error}</div>}<label>Upload picture<input type="file" accept="image/*" onChange={choose}/><small>Image up to 2 MB.</small></label>{imageUrl&&<div className="ms-image-preview"><img src={imageUrl} alt="Package preview"/><button type="button" onClick={()=>setImageUrl("")}>Remove image</button></div>}<footer><button type="button" onClick={onClose}>Cancel</button><button disabled={saving}>{saving?"Saving…":"Save picture"}</button></footer></form></div>}
-function ServiceDialog({value,catalogs,onClose,onSaved}){const [form,setForm]=useState(value),[saving,setSaving]=useState(false),[error,setError]=useState("");const change=e=>setForm({...form,[e.target.name]:e.target.type==="checkbox"?e.target.checked:e.target.value});const imageChange=e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){setError("Choose an image file.");e.target.value="";return;}if(file.size>2*1024*1024){setError("Image must be 2 MB or smaller.");e.target.value="";return;}const reader=new FileReader();reader.onload=()=>{setError("");setForm(current=>({...current,imageUrl:reader.result}))};reader.onerror=()=>setError("Could not read this image.");reader.readAsDataURL(file)};const submit=async e=>{e.preventDefault();setSaving(true);setError("");const body={...form,serviceCatalogId:Number(form.serviceCatalogId),estimatedDurationMinutes:Number(form.estimatedDurationMinutes),individualPrice:Number(form.individualPrice)};delete body.id;delete body.createdAt;delete body.updatedAt;delete body.deletedAt;try{value.id?await updateService(value.id,body):await createService(body);onSaved()}catch(err){setError(err.message)}finally{setSaving(false)}};return <div className="ms-backdrop"><form className="ms-dialog" onSubmit={submit}><header><h2>{value.id?"Edit service":"Add service"}</h2><button type="button" onClick={onClose}>×</button></header>{error&&<div className="ms-error">{error}</div>}<label>Package<select name="serviceCatalogId" required value={form.serviceCatalogId} onChange={change}>{catalogs.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Service name<input name="name" required maxLength="150" value={form.name} onChange={change}/></label><label>Description<textarea name="description" rows="3" value={form.description||""} onChange={change}/></label><label>Service picture<input type="file" accept="image/*" onChange={imageChange}/><small>Upload an image up to 2 MB.</small></label>{form.imageUrl&&<div className="ms-image-preview"><img src={form.imageUrl} alt="Service preview"/><button type="button" onClick={()=>setForm({...form,imageUrl:""})}>Remove image</button></div>}<div className="ms-row"><label>Duration (minutes)<input name="estimatedDurationMinutes" type="number" min="1" required value={form.estimatedDurationMinutes} onChange={change}/></label><label>Price (INR)<input name="individualPrice" type="number" min="0" step="0.01" required value={form.individualPrice} onChange={change}/></label></div><label className="ms-check"><input name="individuallyBookable" type="checkbox" checked={form.individuallyBookable} onChange={change}/> Individually bookable</label><footer><button type="button" onClick={onClose}>Cancel</button><button disabled={saving}>{saving?"Saving…":"Save service"}</button></footer></form></div>}
+function CatalogImageDialog({value,onClose,onSaved}){const [imageUrl,setImageUrl]=useState(value.imageUrl||""),[saving,setSaving]=useState(false),[error,setError]=useState("");const choose=e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")||file.size>2*1024*1024){setError("Choose an image no larger than 2 MB.");return;}const reader=new FileReader();reader.onload=()=>{setImageUrl(reader.result);setError("")};reader.onerror=()=>setError("Could not read this image.");reader.readAsDataURL(file)};const save=async e=>{e.preventDefault();setSaving(true);try{await updateCatalog(value.id,{name:value.name,description:value.description,estimatedDurationMinutes:value.estimatedDurationMinutes,packagePrice:value.packagePrice,currency:value.currency,status:value.status,imageUrl});onSaved()}catch(err){setError(err.message)}finally{setSaving(false)}};return <div className="ms-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}><form className="ms-dialog" onSubmit={save}><PopupFormHeader title="Package picture" onClose={onClose} /><p>{value.name}</p>{error&&<div className="ms-error">{error}</div>}<label className="popup-form-upload">Upload picture<input type="file" accept="image/*" onChange={choose}/><small>Image up to 2 MB.</small></label>{imageUrl&&<div className="ms-image-preview"><img src={imageUrl} alt="Package preview"/><button type="button" onClick={()=>setImageUrl("")}>Remove image</button></div>}<footer><button type="button" onClick={onClose}>Cancel</button><button disabled={saving}>{saving?"Saving…":"Save picture"}</button></footer></form></div>}
+function ServiceDialog({ value, catalogs, onClose, onSaved }) {
+  const imageInput = useRef(null);
+  const [form, setForm] = useState(value);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const change = (event) => {
+    const { name, type, checked, value: fieldValue } = event.target;
+    setForm((current) => ({ ...current, [name]: type === "checkbox" ? checked : fieldValue }));
+  };
+
+  const imageChange = (event) => {
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) {
+      setError("Choose an image up to 2 MB.");
+      input.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setError("");
+      setForm((current) => ({ ...current, imageUrl: reader.result }));
+    };
+    reader.onerror = () => setError("Could not read this image.");
+    reader.readAsDataURL(file);
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    const body = {
+      ...form,
+      serviceCatalogId: Number(form.serviceCatalogId),
+      estimatedDurationMinutes: Number(form.estimatedDurationMinutes),
+      individualPrice: Number(form.individualPrice),
+    };
+    delete body.id;
+    delete body.createdAt;
+    delete body.updatedAt;
+    delete body.deletedAt;
+    try {
+      if (value.id) await updateService(value.id, body);
+      else await createService(body);
+      onSaved();
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="ms-backdrop" onClick={(event) => {
+      if (event.target === event.currentTarget && !saving) onClose();
+    }}>
+      <form className="ms-dialog ms-service-dialog" role="dialog" aria-modal="true"
+        aria-labelledby="ms-service-title" onSubmit={submit}>
+        <PopupFormHeader title={value.id ? "Edit service" : "Add service"}
+          titleId="ms-service-title" icon={LuWrench} onClose={onClose} disabled={saving} />
+        <div className="ms-service-content">
+          {error && <p className="ms-error" role="alert">{error}</p>}
+          <fieldset className="ms-service-fields" disabled={saving}>
+            <label>Package
+              <select name="serviceCatalogId" required value={form.serviceCatalogId} onChange={change}>
+                {catalogs.map((catalog) => <option key={catalog.id} value={catalog.id}>{catalog.name}</option>)}
+              </select>
+            </label>
+            <label>Service name
+              <input name="name" required maxLength={150} value={form.name} onChange={change} />
+            </label>
+            <label>Duration (minutes)
+              <input name="estimatedDurationMinutes" type="number" min={1} required value={form.estimatedDurationMinutes} onChange={change} />
+            </label>
+            <label>Price (INR)
+              <input name="individualPrice" type="number" min={0} step="0.01" required value={form.individualPrice} onChange={change} />
+            </label>
+            <label className="ms-service-wide">Description
+              <textarea name="description" rows={2} value={form.description || ""} onChange={change} />
+            </label>
+            <label className="ms-check ms-service-wide">
+              <input name="individuallyBookable" type="checkbox" checked={form.individuallyBookable} onChange={change} />
+              Individually bookable
+            </label>
+            <div className="ms-service-image ms-service-wide">
+              {form.imageUrl
+                ? <img src={form.imageUrl} alt="Service preview" />
+                : <span className="ms-service-image-icon"><LuImage aria-hidden="true" /></span>}
+              <div className="ms-service-upload">
+                <label>Service picture <small>Optional · Up to 2 MB</small>
+                  <input ref={imageInput} type="file" accept="image/*" onChange={imageChange} />
+                </label>
+                {form.imageUrl && <button type="button" className="ms-remove-image"
+                  onClick={() => {
+                    imageInput.current.value = "";
+                    setForm((current) => ({ ...current, imageUrl: "" }));
+                  }}>Remove image</button>}
+              </div>
+            </div>
+          </fieldset>
+        </div>
+        <footer>
+          <button type="button" disabled={saving} onClick={onClose}>Cancel</button>
+          <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save service"}</button>
+        </footer>
+      </form>
+    </div>
+  );
+}

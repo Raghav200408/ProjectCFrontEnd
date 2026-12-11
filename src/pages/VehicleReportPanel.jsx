@@ -1,3 +1,4 @@
+import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { apiRequest } from "../services/apiClient.js";
 import "../styles/VehicleReportPanel.css";
@@ -214,11 +215,13 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
       ))}
 
       <form onSubmit={(event) => { event.preventDefault(); queueSave().catch(() => {}); }}>
-        {FIELDS.map(({ name, label, group, options, ...props }) => (
+        {FIELDS.map(({ name, label, group, options, ...props }) => {
+          const Input = props.type === "date" ? CalendarInput : "input";
+          return (
           <div key={name}>
             {group && <h3 className="tjd-report-group">{group}</h3>}
             <label className="tjd-report-field">
-              <span>{label}{props.required ? " *" : ""}</span>
+              <span>{label}</span>
               {options ? (
                 <select
                   name={name}
@@ -231,7 +234,7 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
                   ))}
                 </select>
               ) : (
-                <input
+                <Input
                   {...props}
                   name={name}
                   value={form[name]}
@@ -240,7 +243,8 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
               )}
             </label>
           </div>
-        ))}
+          );
+        })}
 
         <label className="tjd-report-field tjd-report-description">
           <span>Description</span>

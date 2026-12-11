@@ -188,7 +188,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         subtitle="Schedule expert care for your vehicle in a few simple steps."
         action={
           <button
-            className="cp-secondary"
+            className="cp-primary"
             onClick={() => setVehicleModal(true)}
           >
             <FaPlus /> Add vehicle
@@ -221,7 +221,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         {step === 1 && (
           <div className="cp-step-panel">
             <label>
-              Select your vehicle
+              <span className="cp-book-field-label">Select your vehicle</span>
               <select
                 value={form.vehicleId}
                 onChange={(e) =>
@@ -239,10 +239,10 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               </select>
             </label>
             <div>
-              <span className="cp-label">
+              <span className="cp-label cp-book-field-label">
                 Add services or packages to your cart
               </span>
-              <div className="cp-service-options">
+              <div className="cp-service-options cp-book-service-tiles">
                 {options.map((o) => {
                   const selected = form.selections.includes(o.key);
                   const mixedWithCart =
@@ -254,6 +254,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                       type="button"
                       key={o.key}
                       className={selected ? "selected" : ""}
+                      aria-pressed={selected}
                       disabled={mixedWithCart}
                       onClick={() => toggleSelection(o.key)}
                     >
