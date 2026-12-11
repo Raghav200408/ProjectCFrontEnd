@@ -3,6 +3,7 @@ import { VideoThumbs } from "./InspectionVideos.jsx";
 import { useInspectionVideos } from "../hooks/useInspectionVideos.js";
 import "../styles/InspectionVideos.css";
 import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
+import BookingProgressModal from "./BookingProgressModal.jsx";
 import { money } from "./portal/portalFormat.js";
 import { getBookingInspectionResults } from "../services/bookingService.js";
 import { sameData, usePolling } from "../hooks/usePolling.js";
@@ -12,6 +13,7 @@ import {
   getBookingParts,
   getBookingPartOptions,
   markBookingWaitingForParts,
+  updateBookingPartStatus,
 } from "../services/bookingPartService.js";
 
 const resultLabels = {
@@ -34,6 +36,14 @@ const partFindingStatuses = new Set([
   "urgent_upgrade",
   "client_concern",
 ]);
+
+const partStatuses = [
+  ["requested", "Requested"],
+  ["ordered", "Ordered"],
+  ["arrived", "Arrived"],
+  ["installed", "Installed"],
+  ["cancelled", "Cancelled"],
+];
 
 const normalizedPartName = (name) => String(name ?? "").trim().toLocaleLowerCase();
 
@@ -80,8 +90,10 @@ function BookingInspectionResultsModal({
   initialTab = "inspection",
   canAddParts = false,
   onPartsAdded,
+  onPartStatusChanged,
   showCustomerInvoice = false,
   showManagerInvoice = false,
+  showProgress = false,
   customerInvoice = null,
   customerInvoiceLoading = false,
 }) {
@@ -103,6 +115,8 @@ function BookingInspectionResultsModal({
   const [linkedPartsLoading, setLinkedPartsLoading] = useState(false);
   const [linkedPartsError, setLinkedPartsError] = useState("");
   const [linkedPartsAttempt, setLinkedPartsAttempt] = useState(0);
+  const [updatingPartId, setUpdatingPartId] = useState(null);
+  const [partStatusError, setPartStatusError] = useState("");
   const [partsLoading, setPartsLoading] = useState(false);
   const [partsLoadError, setPartsLoadError] = useState("");
   const [partsDraft, setPartsDraft] = useState([newPartRow()]);
@@ -242,6 +256,20 @@ function BookingInspectionResultsModal({
     ));
   };
 
+  const changePartStatus = async (part, status) => {
+    setUpdatingPartId(part.id);
+    setPartStatusError("");
+    try {
+      const saved = await updateBookingPartStatus(part.id, status);
+      setLinkedParts((current) => current.map((row) => row.id === part.id ? saved : row));
+      onPartStatusChanged?.();
+    } catch (failure) {
+      setPartStatusError(failure.message || "Unable to update the part status.");
+    } finally {
+      setUpdatingPartId(null);
+    }
+  };
+
   const submitParts = async (event) => {
     event.preventDefault();
     if (partsSubmitting || partsSubmitted) return;
@@ -296,13 +324,16 @@ function BookingInspectionResultsModal({
       >
         <div className="booking-modal-header">
           <div>
-            <h2 id="booking-results-title">Booking Results</h2>
+            <h2 id="booking-results-title">{activeTab === "progress" ? "Booking Progress" : "Booking Results"}</h2>
             <p>{booking.bookingReference} · <LiveUpdateNote lastUpdated={resultsUpdated} /></p>
           </div>
           <button type="button" aria-label="Close inspection results" onClick={onClose}>×</button>
         </div>
 
         <div className="booking-results-tabs" role="tablist" aria-label="Booking result sections">
+          {showProgress && <button type="button" role="tab" aria-selected={activeTab === "progress"}
+            className={activeTab === "progress" ? "is-active" : ""}
+            onClick={() => setActiveTab("progress")}>Live Progress</button>}
           {RESULT_TABS.map((tab) => (
             <button
               key={tab.key}
@@ -343,7 +374,9 @@ function BookingInspectionResultsModal({
           )}
         </div>
 
-        {isResultTab ? (
+        {activeTab === "progress" ? (
+          <BookingProgressModal booking={booking} />
+        ) : isResultTab ? (
           loading ? (
             <p role="status">Loading inspection results…</p>
           ) : error ? (
@@ -471,13 +504,23 @@ function BookingInspectionResultsModal({
                           <td>{part.name}</td>
                           <td>{part.quantity}</td>
                           <td>{formatPartPrice(part.unitPrice, booking.currency || "INR")}</td>
-                          <td>{part.status?.replaceAll("_", " ") || "—"}</td>
+                          <td>
+                            <select
+                              aria-label={`Status for ${part.name}`}
+                              value={part.status || "requested"}
+                              disabled={updatingPartId === part.id}
+                              onChange={(event) => changePartStatus(part, event.target.value)}
+                            >
+                              {partStatuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                            </select>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               )}
+              {partStatusError && <p className="booking-form-error" role="alert">{partStatusError}</p>}
             </section>
             <div>
               <h3>Add parts from inspection findings</h3>

@@ -27,6 +27,20 @@ export function addBookingParts(bookingId, parts) {
   });
 }
 
+export function updateBookingPartStatus(partId, status) {
+  return apiRequest(`/api/bookingParts/${partId}/status`, {
+    method: "PUT",
+    body: { status },
+  });
+}
+
+export function updateBookingPartWorkStatus(partId, status, technicianNotes, imageBase64) {
+  return apiRequest(`/api/bookingParts/${partId}/work-status`, {
+    method: "PUT",
+    body: { status, technicianNotes, imageBase64 },
+  });
+}
+
 export function markBookingWaitingForParts(bookingId) {
   return apiRequest(`/api/bookings/${bookingId}/status`, {
     method: "PUT",

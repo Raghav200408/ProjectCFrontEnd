@@ -63,6 +63,9 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel =
           <div><dt>Vehicle</dt><dd>{details.vehicle ? `${details.vehicle.make} ${details.vehicle.model}` : `Vehicle #${details.booking.vehicleId}`}</dd></div>
           <div><dt>Registration</dt><dd>{details.vehicle?.registrationNumber || "—"}</dd></div>
           <div><dt>Booking status</dt><dd className="booking-details-status">{label(details.booking.status)}</dd></div>
+          {details.booking.status === "paused" && details.booking.pauseReason && (
+            <div><dt>Pause reason</dt><dd>{details.booking.pauseReason}</dd></div>
+          )}
           <div><dt>Scheduled</dt><dd>{dateTime(details.booking.scheduledAt)}</dd></div>
           <div><dt>Preferred date</dt><dd>{details.booking.preferredDate}</dd></div>
           <div><dt>Preferred time</dt><dd>{label(details.booking.preferredTime)}</dd></div>

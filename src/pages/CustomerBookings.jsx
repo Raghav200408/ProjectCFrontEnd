@@ -44,6 +44,7 @@ function CustomerBookings() {
   const [assigningBooking, setAssigningBooking] = useState(null);
   const [detailsBookingId, setDetailsBookingId] = useState(null);
   const [resultBooking, setResultBooking] = useState(null);
+  const [progressBooking, setProgressBooking] = useState(null);
   const [rescheduling, setRescheduling] = useState(null);
   const [success, setSuccess] = useState("");
   const [confirmingId, setConfirmingId] = useState(null);
@@ -122,6 +123,10 @@ function CustomerBookings() {
           <BookingInspectionResultsModal booking={resultBooking} onClose={() => setResultBooking(null)} />
         </Suspense>
       )}
+      {progressBooking && <Suspense fallback={<p role="status">Opening booking progress…</p>}>
+        <BookingInspectionResultsModal booking={progressBooking} initialTab="progress" showProgress
+          onClose={() => setProgressBooking(null)} />
+      </Suspense>}
       {!isCustomer && assigningBooking && <AssignTechnicianModal booking={assigningBooking}
         managerUserId={user.userId ?? user.id}
         onClose={() => setAssigningBooking(null)} onAssigned={() => {
@@ -189,7 +194,7 @@ function CustomerBookings() {
                 label={isCustomer ? "Your service bookings" : "Customer bookings"}
                 captionClassName="bookings-table-caption"
                 className="bookings-table"
-                headers={["Booking Ref", "Date & Time", "Customer", "Vehicle", "Service", "Status", "Technician", ...(isManager ? ["View Result"] : []), "Actions"]}
+                headers={["Booking Ref", "Date & Time", "Customer", "Vehicle", "Service", "Status", "Technician", "Result", "Actions"]}
                 rows={result.content.map((booking) => ({
                       id: booking.id,
                       cells: [
@@ -244,14 +249,15 @@ function CustomerBookings() {
                         booking.technicians === null
                         ? "Unavailable"
                         : booking.technicians.length ? booking.technicians.join(", ") : "Unassigned",
-                        ...(isManager ? [<div key="cell-7"><button
-                            type="button"
-                            className="booking-view-result-button"
-                            disabled={!booking.completedTechnicianProfileIds?.length}
-                            onClick={() => setResultBooking(booking)}
-                          >
-                            View Result
-                          </button></div>] : []),
+                        <div key="cell-7">{(["completed", "ready_for_pickup"].includes(booking.status)
+                          || ["in_progress", "paused", "waiting_for_parts", "all_parts_arrived"].includes(booking.status)) && <button
+                          type="button"
+                          className="booking-view-result-button"
+                          onClick={() => ["completed", "ready_for_pickup"].includes(booking.status)
+                            ? setResultBooking(booking) : setProgressBooking(booking)}
+                        >
+                          {["completed", "ready_for_pickup"].includes(booking.status) ? "View Result" : "View Progress"}
+                        </button>}</div>,
                         <div key="cell-8"><select className="booking-action-select" value=""
                           aria-label={`Actions for booking ${booking.bookingReference}`}
                           disabled={confirmingId !== null}
@@ -268,7 +274,7 @@ function CustomerBookings() {
                           {!isCustomer && <option value="assign" disabled={booking.status !== "confirmed" || booking.technicians?.length !== 0}>Assign Technician</option>}
                           <option value="view">View Details</option>
                           <option value="reschedule" disabled={!["requested", "confirmed", "assigned"].includes(booking.status)}>Reschedule</option>
-                          <option value="cancel" disabled={["completed", "cancelled", "rejected"].includes(booking.status)}>Cancel Booking</option>
+                          <option value="cancel" disabled={["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status)}>Cancel Booking</option>
                         </select></div>,
                       ],
                     }))}

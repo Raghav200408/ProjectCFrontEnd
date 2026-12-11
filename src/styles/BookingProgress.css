@@ -1,0 +1,24 @@
+.booking-progress-content { color: #142237; }
+.booking-progress-header, .booking-progress-item > div, .booking-progress-assignment, .booking-progress-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.booking-progress-header h2 { margin: 0 0 4px; }
+.booking-progress-header p { margin: 0; color: #71819a; }
+.booking-progress-header > button { border: 0; background: none; font-size: 30px; cursor: pointer; }
+.booking-progress-content h3 { margin: 25px 0 12px; }
+.booking-progress-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+.booking-progress-summary > div, .booking-progress-assignment, .booking-progress-item { padding: 14px; border: 1px solid #dce3ed; border-radius: 8px; }
+.booking-progress-summary span, .booking-progress-summary strong { display: block; }
+.booking-progress-summary span, .booking-progress-content small { color: #71819a; }
+.booking-progress-assignment { flex-wrap: wrap; margin-bottom: 8px; }
+.booking-progress-assignment small { width: 100%; }
+.booking-progress-activity { display: grid; gap: 9px; }
+.booking-progress-table-wrap { overflow-x: auto; }
+.booking-progress-table { width: 100%; border-collapse: collapse; text-align: left; }
+.booking-progress-table th, .booking-progress-table td { padding: 11px; border-bottom: 1px solid #dce3ed; }
+.booking-progress-table th { background: #f0f4f9; font-size: 12px; }
+.booking-progress-table td small { display: block; margin-top: 4px; }
+.booking-progress-item > div span { color: #e52530; font-weight: 600; }
+.booking-progress-item small { display: block; margin-top: 7px; }
+.booking-progress-item p { margin: 8px 0 0; overflow-wrap: anywhere; }
+.booking-progress-footer { justify-content: flex-end; margin-top: 24px; }
+.booking-progress-footer button { padding: 10px 14px; border: 1px solid #dce3ed; border-radius: 7px; background: white; cursor: pointer; }
+@media (max-width: 520px) { .booking-progress-summary { grid-template-columns: 1fr; } }
