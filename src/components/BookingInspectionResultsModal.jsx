@@ -243,14 +243,18 @@ function BookingInspectionResultsModal({
     loading, partOptions, partOptionsLoaded, partsAutofilled, results]);
 
   const closePhoto = () => setSelectedPhoto(null);
-  const hasMultipleTechnicians = new Set(results.map((row) => row.technicianProfileId).filter(Boolean)).size > 1;
+  // A row without a result is shown only when the technician attached something to it.
+  const hasAttachment = (row) => Boolean(row.imageBase64 || row.technicianNotes || measurementSummary(row)
+    || (row.checklistItemId != null && media.byItem(row.checklistItemId).length > 0));
+  const visibleResults = results.filter((row) => row.result !== "not_checked" || hasAttachment(row));
+  const hasMultipleTechnicians = new Set(visibleResults.map((row) => row.technicianProfileId).filter(Boolean)).size > 1;
   const isResultTab = RESULT_TAB_KEYS.includes(activeTab);
   const activeResultTab = RESULT_TABS.find((tab) => tab.key === activeTab);
-  const tabRows = results.filter((row) => (row.inspectionType ?? "inspection") === activeTab);
+  const tabRows = visibleResults.filter((row) => (row.inspectionType ?? "inspection") === activeTab);
   const isCompletionTab = activeTab === "completion";
   // Old rows can have an area that is not the checklist name. Show the column only then.
   const showArea = !isCompletionTab && tabRows.some((row) => row.area && row.area !== row.checklistName);
-  const tabCount = (key) => results.filter((row) => (row.inspectionType ?? "inspection") === key).length;
+  const tabCount = (key) => visibleResults.filter((row) => (row.inspectionType ?? "inspection") === key).length;
 
   const updatePartRow = (rowId, field, value) => {
     setPartsDraft((current) => current.map((row) =>
