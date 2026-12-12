@@ -1,4 +1,5 @@
 import { FaBars, FaSignOutAlt, FaTimes } from "react-icons/fa";
+import NotificationBell from "./components/NotificationBell.jsx";
 import { useNavigate } from "react-router-dom";
 import { clearSession, useSessionUser } from "./services/session.js";
 
@@ -30,6 +31,7 @@ function Navbar({ menuOpen, onMenuToggle }) {
       </span>
 
       <div className="navbar-actions">
+        <NotificationBell userId={user?.id} />
         <div className="navbar-user">
           <span className="navbar-avatar" aria-hidden="true">
             {initials.toUpperCase()}
