@@ -1,0 +1,13 @@
+.notification-bell { position: relative; }
+.notification-bell-button { position: relative; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 8px; background: white; color: #172338; cursor: pointer; }
+.notification-bell-count { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: white; font-size: 10px; line-height: 18px; }
+.notification-bell-panel { position: absolute; top: 46px; right: 0; z-index: 50; width: min(360px, calc(100vw - 24px)); max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; background: white; box-shadow: 0 15px 40px #14223730; }
+.notification-bell-header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: white; border-bottom: 1px solid var(--border); }
+.notification-bell-header button { border: 0; background: none; color: var(--accent); cursor: pointer; }
+.notification-bell-header button:disabled { opacity: .5; cursor: default; }
+.notification-bell-list { display: grid; }
+.notification-bell-item { display: grid; gap: 4px; width: 100%; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--border); background: white; color: #172338; text-align: left; cursor: pointer; }
+.notification-bell-item.unread { background: #fff4f4; }
+.notification-bell-item span, .notification-bell-item small { color: #64748b; }
+.notification-bell-empty, .notification-bell-error { margin: 0; padding: 16px; color: #64748b; }
+.notification-bell-error { color: #b91c1c; }
