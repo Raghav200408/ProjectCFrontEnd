@@ -1,0 +1,267 @@
+.customer-dashboard {
+  --cd-navy: #0d1c35;
+  --cd-red: #cf1025;
+  --cd-border: #dbe2ef;
+  display: grid;
+  gap: 14px;
+  max-width: 1240px;
+  margin-inline: auto;
+  container-type: inline-size;
+  color: var(--cd-navy);
+}
+
+.cd-overview, .cd-extras {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+}
+
+.cd-extras { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+
+.cd-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(18px, 2.4cqi, 28px);
+  border-radius: 12px;
+  color: #fff;
+}
+
+.cd-welcome {
+  min-height: 184px;
+  background:
+    linear-gradient(90deg, #0b1930 12%, #0b1930eb 39%, #0b193014 100%),
+    url("../assets/secondcar.png") right center / auto 115% no-repeat,
+    var(--cd-navy);
+}
+
+.cd-promo {
+  min-height: 168px;
+  background:
+    linear-gradient(90deg, #0b1930 12%, #0b1930ea 38%, #0b193019 100%),
+    url("../assets/mechanic-bmw.jpg") right center / cover,
+    var(--cd-navy);
+}
+
+.customer-dashboard :is(h1, h2, h3, p) { margin: 0; }
+.customer-dashboard h1 { font-size: clamp(1.7rem, 3.8cqi, 2.7rem); line-height: 1.1; }
+.customer-dashboard h2 { font-size: 1.18rem; }
+.customer-dashboard h3 { font-size: 1.22rem; overflow-wrap: anywhere; }
+.customer-dashboard .cd-promo h2 { font-size: clamp(1.55rem, 2.6vw, 2.2rem); line-height: 1.1; }
+.customer-dashboard .cd-banner p { margin: 7px 0 13px; }
+
+.cd-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cd-primary { background: var(--cd-red); color: white; }
+.cd-outline { background: transparent; border-color: var(--cd-red); color: #a90c1c; }
+.cd-neutral { background: #edf1f8; border-color: var(--cd-border); color: inherit; }
+.cd-banner .cd-button { padding: 11px 17px; border-radius: 20px; }
+.cd-button:hover { filter: brightness(.9); }
+.cd-button:disabled { opacity: .6; cursor: wait; }
+.customer-dashboard :is(a, button):focus-visible { outline: 2px solid #1f72d6; outline-offset: 3px; }
+
+.cd-card {
+  min-width: 0;
+  border: 1px solid var(--cd-border);
+  border-radius: 12px;
+  background: #fcfdff;
+  box-shadow: 0 2px 5px #0d1c3508;
+}
+
+.cd-welcome { --cd-section-accent: #e5344c; }
+.cd-vehicle-card { --cd-section-accent: #2d60cf; }
+.cd-appointments-card { --cd-section-accent: #14845d; }
+.cd-reminder { --cd-section-accent: #c47b0e; }
+.cd-quick-card { --cd-section-accent: #7744bf; }
+.cd-promo { --cd-section-accent: #159eaa; }
+.cd-tips { --cd-section-accent: #526f9f; }
+
+.customer-dashboard :is(.cd-card, .cd-banner) { position: relative; }
+
+.customer-dashboard :is(.cd-card, .cd-banner)::after {
+  position: absolute;
+  inset: 0;
+  border-left: 3px solid var(--cd-section-accent);
+  border-radius: inherit;
+  pointer-events: none;
+  content: "";
+}
+
+.customer-dashboard :is(.cd-card, .cd-banner):focus-within::after {
+  border-left-width: 5px;
+}
+
+@media (hover: hover) {
+  .customer-dashboard :is(.cd-card, .cd-banner):hover::after {
+    border-left-width: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .customer-dashboard :is(.cd-card, .cd-banner)::after {
+    transition: border-left-width 150ms ease-out;
+  }
+}
+
+.cd-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 13px;
+}
+
+.cd-heading h2, .cd-dark a, .cd-appointment-details p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cd-heading h2 svg { flex: none; }
+.cd-dark { border-radius: 11px 11px 0 0; background: var(--cd-navy); color: white; }
+.cd-dark a { color: inherit; font-size: .88rem; font-weight: 700; }
+.cd-vehicle, .cd-appointment { display: flex; gap: 12px; padding: 12px 13px; }
+.cd-vehicle { align-items: center; }
+.cd-appointment { align-items: flex-start; flex-wrap: wrap; }
+.cd-appointment-details { flex: 1 1 125px; min-width: 0; }
+.cd-vehicle-art {
+  display: grid;
+  flex: 0 0 43%;
+  min-width: 0;
+  min-height: 85px;
+  place-items: center;
+  color: #284069;
+  font-size: 3.1rem;
+}
+
+.cd-vehicle-art img { width: 100%; max-height: 106px; object-fit: contain; }
+.customer-dashboard :is(.cd-vehicle, .cd-appointment-details) p { margin-top: 5px; overflow-wrap: anywhere; }
+.cd-muted, .cd-empty { color: #4a5b75; }
+.cd-empty, .cd-feedback { padding: 16px; }
+.cd-feedback { background: #e9f3ff; border-radius: 9px; }
+.cd-error { background: #fce8e9; color: #930c1a; }
+
+.cd-date {
+  display: grid;
+  flex: 0 0 66px;
+  overflow: hidden;
+  text-align: center;
+  border: 1px solid #f3bac2;
+  border-radius: 8px;
+}
+
+.cd-date span { background: var(--cd-red); color: white; font-weight: 700; }
+.cd-date strong { font-size: 1.85rem; line-height: 1.3; }
+.cd-date small { padding-bottom: 5px; }
+.cd-booking-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 0 13px 10px; }
+
+.cd-reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px;
+  border-color: #efc7ce;
+  background: #fbe2e4;
+}
+
+.cd-reminder > svg { flex: none; font-size: 1.85rem; color: var(--cd-red); }
+.cd-reminder h2 { color: #920c1b; }
+.customer-dashboard .cd-reminder p { margin: 8px 0 12px; }
+
+.cd-quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.cd-quick > * {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  min-height: 64px;
+  padding: 8px 4px;
+  border: 1px solid var(--cd-border);
+  border-radius: 8px;
+  background: #f7f9fd;
+  color: inherit;
+  font: inherit;
+  font-size: .85rem;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cd-quick > :hover { background: #edf1f8; }
+.cd-quick svg { font-size: 1.3rem; }
+
+.cd-tips {
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+  background:
+    linear-gradient(90deg, #fcfdff 49%, #fcfdffec 60%, #fcfdff65 100%),
+    url("../assets/wheel-alignment.png") right center / 55% auto no-repeat,
+    #fcfdff;
+}
+
+.cd-tips h2 svg { color: #936100; }
+.cd-tip-content { flex: 1; overflow: hidden; padding-inline: 16px; }
+.cd-tip-content p { max-width: 24ch; animation: cd-tip-enter 220ms ease-out; }
+
+@keyframes cd-tip-enter {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-tip-content p { animation: none; }
+}
+.cd-tip-controls { display: flex; justify-content: center; padding: 4px; }
+.cd-tip-controls button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cd-tip-controls button::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 10px;
+  background: #8b98af;
+  content: "";
+}
+
+.cd-tip-controls button[aria-pressed="true"]::before { width: 17px; background: var(--cd-red); }
+
+@container (max-width: 660px) {
+  .cd-overview, .cd-extras { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container (max-width: 400px) {
+  .cd-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cd-welcome { background-size: auto, auto 90%; }
+}

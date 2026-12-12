@@ -7,7 +7,10 @@ export default function ProfileLayout({
   form,
   setForm,
   message,
+  messageIsError = false,
   loading,
+  saving = false,
+  avatar,
   onSubmit,
   children,
 }) {
@@ -23,13 +26,13 @@ export default function ProfileLayout({
       />
       <div className="cp-profile">
         <aside>
-          <span><FaUser /></span>
+          <span aria-hidden="true">{avatar || <FaUser />}</span>
           <strong>{user.firstName} {user.lastName}</strong>
           <small>{roleLabel}</small>
         </aside>
         <form onSubmit={onSubmit}>
           <h2>Personal Information</h2>
-          {message && <div className="cp-message">{message}</div>}
+          {message && <div className="cp-message" role={messageIsError ? "alert" : "status"}>{message}</div>}
           {loading ? (
             <p>Loading {roleLabel.toLowerCase()} profile…</p>
           ) : (
@@ -51,26 +54,29 @@ export default function ProfileLayout({
                   />
                 </label>
               </div>
-              <label>
-                Email
-                <input
-                  required
-                  type="email"
-                  value={form.email}
-                  onChange={(event) => update("email", event.target.value)}
-                />
-              </label>
-              <label>
-                Phone
-                <input
-                  pattern="[0-9]{10}"
-                  value={form.phone || ""}
-                  onChange={(event) => update("phone", event.target.value)}
-                />
-              </label>
+              <div className="cp-profile-contact">
+                <label>
+                  Email
+                  <input
+                    required
+                    type="email"
+                    value={form.email}
+                    onChange={(event) => update("email", event.target.value)}
+                  />
+                </label>
+                <label>
+                  Phone
+                  <input
+                    type="tel"
+                    pattern="[0-9]{10}"
+                    value={form.phone || ""}
+                    onChange={(event) => update("phone", event.target.value)}
+                  />
+                </label>
+              </div>
               {children}
               <div className="cp-form-actions">
-                <button>Save changes</button>
+                <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
               </div>
             </>
           )}

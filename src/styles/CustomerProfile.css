@@ -1,0 +1,81 @@
+.customer-profile {
+  --profile-border: #dce4ee;
+  --profile-accent: #ad192f;
+  max-width: 940px;
+  container-type: inline-size;
+}
+
+.customer-profile .cp-page-header { margin-bottom: 16px; }
+.customer-profile .cp-page-header p { color: #53637a; }
+.customer-profile .cp-profile {
+  grid-template-columns: minmax(0, 195px) minmax(0, 1fr);
+  border: 1px solid var(--profile-border);
+  border-radius: 12px;
+  box-shadow: 0 3px 12px #14233d0a;
+}
+
+.customer-profile .cp-profile aside {
+  padding: 26px 14px;
+  border-right: 1px solid var(--profile-border);
+  border-bottom: 0;
+  background: #fcf8f9;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.customer-profile .cp-profile aside span {
+  width: 68px;
+  height: 68px;
+  background: #f6e1e5;
+  color: #852035;
+  font-weight: 750;
+}
+
+.customer-profile .cp-profile aside strong { color: #14233d; }
+.customer-profile .cp-profile aside small { margin-top: 4px; color: #53637a; }
+.customer-profile .cp-profile form { min-width: 0; padding: clamp(16px, 3cqi, 28px); }
+.customer-profile .cp-profile h2 {
+  margin: 0 0 16px;
+  padding: 9px 12px;
+  border-left: 3px solid var(--profile-accent);
+  border-radius: 4px;
+  background: #fff4f6;
+  color: #78192c;
+}
+
+.customer-profile .cp-profile :is(.cp-form-row, .cp-profile-contact) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+
+.customer-profile .cp-profile input { min-width: 0; width: 100%; font-size: 1rem; }
+.customer-profile .cp-profile :is(input, button):focus-visible { outline: 2px solid #2c64ad; outline-offset: 2px; }
+
+.customer-profile .cp-form-actions { padding-top: 10px; border-top: 1px solid var(--profile-border); }
+.customer-profile .cp-form-actions button { border-color: var(--profile-accent); background: var(--profile-accent); }
+.customer-profile .cp-form-actions button:hover:enabled { background: #8d1024; }
+.customer-profile .cp-form-actions button:disabled { opacity: .65; cursor: wait; }
+.customer-profile .cp-message[role="status"] { background: #e8f6ee; color: #196040; }
+
+@container (max-width: 620px) {
+  .customer-profile .cp-profile { grid-template-columns: minmax(0, 1fr); }
+  .customer-profile .cp-profile aside {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 12px;
+    padding: 14px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--profile-border);
+    text-align: left;
+  }
+  .customer-profile .cp-profile aside span { grid-row: span 2; width: 46px; height: 46px; font-size: 18px; }
+  .customer-profile .cp-profile aside strong { align-self: end; margin: 0; }
+  .customer-profile .cp-profile aside small { align-self: start; margin: 0; }
+}
+
+@container (max-width: 420px) {
+  .customer-profile .cp-profile :is(.cp-form-row, .cp-profile-contact) { grid-template-columns: minmax(0, 1fr); }
+  .customer-profile .cp-form-actions button { width: 100%; justify-content: center; }
+}

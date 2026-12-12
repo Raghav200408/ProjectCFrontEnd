@@ -39,6 +39,7 @@ export default function ReusableAgGrid({
   captionClassName,
   className = "",
   headers,
+  columnMinWidths,
   rows,
   emptyMessage = "No records found.",
   pageSize,
@@ -57,8 +58,8 @@ export default function ReusableAgGrid({
         ? a - b
         : String(a ?? "").localeCompare(String(b ?? ""));
     } : undefined,
-    minWidth: header === "Options" ? 300 : header === "Actions" ? 180 : 120,
-  })), [headers, sortable]);
+    minWidth: columnMinWidths?.[header] ?? (header === "Options" ? 300 : header === "Actions" ? 180 : 120),
+  })), [columnMinWidths, headers, sortable]);
 
   return (
     <section aria-label={label}>

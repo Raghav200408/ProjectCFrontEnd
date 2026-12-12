@@ -17,6 +17,7 @@ import {
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
+import { bookingColumnMinWidths, bookingHeaders } from "../components/portal/bookingGridColumns.js";
 
 const BookingInspectionResultsModal = lazy(
   () => import("../components/BookingInspectionResultsModal.jsx"),
@@ -293,8 +294,9 @@ function ManagerBookings() {
               <ReusableAgGrid
                 label={isCustomer ? "Your service bookings" : "Customer bookings"}
                 captionClassName="bookings-table-caption"
-                className="bookings-table"
-                headers={["Booking Ref", "Date & Time", "Customer", "Vehicle", "Service", "Status", "Technician", "Result", "Actions"]}
+                className="bookings-table bookings-grid"
+                headers={bookingHeaders}
+                columnMinWidths={bookingColumnMinWidths}
                 rows={result.content.map((booking) => ({
                       id: booking.id,
                       cells: [

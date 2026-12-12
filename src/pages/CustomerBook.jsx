@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaArrowRight, FaCheckCircle, FaPlus, FaTools } from "react-icons/fa";
+import { FaArrowRight, FaCar, FaCheckCircle, FaPlus, FaTools } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import { createBooking } from "../services/bookingService.js";
 import { date, money, name, today } from "../components/portal/portalFormat.js";
@@ -8,13 +8,14 @@ import { CalendarInput, PageHeader } from "../components/portal/PortalUi.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { PortalPageState } from "../components/portal/PortalUi.jsx";
 import { useSessionUser } from "../services/session.js";
+import "../styles/CustomerBook.css";
 
 export default function CustomerBook() {
   const user = useSessionUser();
   const portal = usePortalData();
   const [vehicleModal, setVehicleModal] = useState(false);
   const customerId = user?.id ?? user?.userId;
-  return <PortalPageState {...portal}><div className="customer-portal">
+  return <PortalPageState {...portal}><div className="customer-portal customer-book">
     <CustomerBookForm user={user} data={portal.data} refresh={portal.refresh} setVehicleModal={setVehicleModal} />
     {vehicleModal && <AddVehicleModal customer={{ id: customerId, firstName: user.firstName, lastName: user.lastName }} onClose={() => setVehicleModal(false)} onCreated={() => { setVehicleModal(false); portal.refresh(); }} />}
   </div></PortalPageState>;
@@ -118,7 +119,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
   };
   const submit = async (e) => {
     e.preventDefault();
-    if (step !== 3) return;
+    if (step !== 3 || saving) return;
     setSaving(true);
     setMessage("");
     try {
@@ -152,28 +153,23 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
       <PageHeader
         title="Book a Service"
         subtitle="Schedule expert care for your vehicle in a few simple steps."
-        action={
-          <button
-            className="cp-primary"
-            onClick={() => setVehicleModal(true)}
-          >
-            <FaPlus /> Add vehicle
-          </button>
-        }
       />
-      <form className="cp-book-form" onSubmit={(event) => event.preventDefault()}>
-        <div className="cp-steps">
+      <form className="cp-book-form" onSubmit={submit}>
+        <ol className="cp-steps" aria-label="Booking steps">
           {[
             { number: 1, label: "Service details" },
             { number: 2, label: "Schedule" },
             { number: 3, label: "Confirm" },
           ].map((item, index) => (
-            <div className="cp-step-wrap" key={item.number}>
+            <li className="cp-step-wrap" key={item.number} aria-current={step === item.number ? "step" : undefined}>
               <button
                 type="button"
                 className={`${step === item.number ? "active" : ""} ${step > item.number ? "complete" : ""}`}
+                disabled={item.number >= step || saving}
+                aria-label={item.label}
                 onClick={() => {
-                  if (item.number < step) setStep(item.number);
+                  setMessage("");
+                  setStep(item.number);
                 }}
               >
                 {step > item.number ? <FaCheckCircle /> : item.number}
@@ -182,36 +178,48 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                 {item.label}
               </span>
               {index < 2 && (
-                <i className={step > item.number ? "complete" : ""} />
+                <i aria-hidden="true" className={step > item.number ? "complete" : ""} />
               )}
-            </div>
+            </li>
           ))}
-        </div>
-        {message && <div className="cp-form-error">{message}</div>}
+        </ol>
+        {message && <div className="cp-form-error" role="alert">{message}</div>}
         {step === 1 && (
           <div className="cp-step-panel">
-            <label>
-              <span className="cp-book-field-label">Select your vehicle</span>
-              <select
-                value={form.vehicleId}
-                onChange={(e) =>
-                  setForm({ ...form, vehicleId: e.target.value })
-                }
-              >
-                <option value="">Choose a vehicle</option>
-                {data.vehicles
-                  .filter((v) => v.status === "active")
-                  .map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.make} {v.model} · {v.registrationNumber}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <div>
-              <span className="cp-label cp-book-field-label">
-                Add services or packages to your cart
-              </span>
+            <section className="cb-vehicle-section" aria-labelledby="cb-vehicle-title">
+              <h2 id="cb-vehicle-title">Select your vehicle</h2>
+              <div className="cb-vehicle-row">
+                <div className="cb-vehicle-picker">
+                  <div className="cb-vehicle-photo">
+                    {selectedVehicle?.imageBase64
+                      ? <img src={selectedVehicle.imageBase64} alt="" />
+                      : <FaCar aria-hidden="true" />}
+                  </div>
+                  <select
+                    aria-labelledby="cb-vehicle-title"
+                    value={form.vehicleId}
+                    onChange={(e) =>
+                      setForm({ ...form, vehicleId: e.target.value })
+                    }
+                  >
+                    <option value="">Choose a vehicle</option>
+                    {data.vehicles
+                      .filter((v) => v.status === "active")
+                      .map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.make} {v.model} · {v.registrationNumber}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <button type="button" className="cp-secondary" onClick={() => setVehicleModal(true)}>
+                  <FaPlus aria-hidden="true" /> Add Vehicle
+                </button>
+              </div>
+            </section>
+            <section aria-labelledby="cb-services-title">
+              <h2 id="cb-services-title">Select services or packages</h2>
+              {options.length === 0 && <p className="cb-empty">No services are currently available to book.</p>}
               <div className="cp-service-options cp-book-service-tiles">
                 {options.map((o) => {
                   const selected = form.selections.includes(o.key);
@@ -235,7 +243,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                           alt=""
                         />
                       ) : (
-                        <FaTools />
+                        <FaTools aria-hidden="true" />
                       )}
                       <strong>{name(o)}</strong>
                       <small>
@@ -245,7 +253,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                           : "Time not specified"}
                       </small>
                       <span className="cp-cart-toggle">
-                        {selected ? "Added to cart · Remove" : "Add to cart"}
+                        {selected ? "✓ In cart · Remove" : "Add to cart"}
                       </span>
                     </button>
                   );
@@ -264,11 +272,12 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                   <span>{selectedOptions.map(name).join(" · ")}</span>
                 )}
               </div>
-            </div>
+            </section>
           </div>
         )}
         {step === 2 && (
           <div className="cp-step-panel">
+            <h2>Choose a date and time</h2>
             <div className="cp-form-row">
               <label>
                 Preferred date
@@ -424,7 +433,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         )}
         <div className="cp-wizard-actions">
           {step > 1 && (
-            <button type="button" className="cp-secondary" onClick={back}>
+            <button type="button" className="cp-secondary" disabled={saving} onClick={back}>
               Back
             </button>
           )}
@@ -434,7 +443,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               Next <FaArrowRight />
             </button>
           ) : (
-            <button type="button" className="cp-primary" disabled={saving} onClick={submit}>
+            <button type="submit" className="cp-primary" disabled={saving}>
               {saving ? "Booking…" : "Confirm booking"} <FaCheckCircle />
             </button>
           )}

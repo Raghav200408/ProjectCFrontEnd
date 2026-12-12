@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LuClock3, LuPrinter, LuX } from "react-icons/lu";
+import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import {
   PortalPageState,
@@ -8,7 +9,10 @@ import {
 } from "../components/portal/PortalUi.jsx";
 import { date, money } from "../components/portal/portalFormat.js";
 import { listMyInvoices } from "../services/invoiceService.js";
+import "../styles/Bookings.css";
 import "../styles/Invoices.css";
+
+const invoiceHeaders = ["Invoice", "Booking", "Date", "Vehicle", "Amount", "Actions"];
 
 function InvoiceStatement({ invoice, onClose }) {
   const dialogRef = useRef(null);
@@ -131,7 +135,7 @@ export default function Invoices() {
   }, []);
   return (
     <PortalPageState {...portal}>
-      <div className="customer-portal">
+      <div className="customer-portal bookings-page">
         <PageHeader
           title="Invoices"
           subtitle="View finalized charges for your services."
@@ -141,41 +145,34 @@ export default function Invoices() {
         ) : error ? (
           <p role="alert">{error}</p>
         ) : invoices.length ? (
-          <div className="cp-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Invoice</th>
-                  <th>Booking</th>
-                  <th>Date</th>
-                  <th>Vehicle</th>
-                  <th>Amount</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.map((invoice) => (
-                  <tr key={invoice.id}>
-                    <td>{invoice.invoiceNumber}</td>
-                    <td>{invoice.document.bookingReference}</td>
-                    <td>{invoice.document.invoiceDate}</td>
-                    <td>
-                      {invoice.document.vehicleName}{" "}
-                      {invoice.document.vehicleRegistration}
-                    </td>
-                    <td>{money(invoice.grandTotal, invoice.currency)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => setSelected(invoice)}
-                      >
-                        View invoice
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="bookings-card">
+            <div className="bookings-table-wrap">
+              <ReusableAgGrid
+                label="Your service invoices"
+                captionClassName="bookings-table-caption"
+                className="bookings-table"
+                headers={invoiceHeaders}
+                rows={invoices.map((invoice) => ({
+                  id: invoice.id,
+                  cells: [
+                    <div key="invoice" className="booking-reference">{invoice.invoiceNumber}</div>,
+                    invoice.document.bookingReference,
+                    invoice.document.invoiceDate,
+                    [invoice.document.vehicleName, invoice.document.vehicleRegistration].filter(Boolean).join(" "),
+                    money(invoice.grandTotal, invoice.currency),
+                    <button
+                      key="view"
+                      className="booking-view-result-button"
+                      type="button"
+                      aria-label={`View invoice ${invoice.invoiceNumber}`}
+                      onClick={() => setSelected(invoice)}
+                    >
+                      View invoice
+                    </button>,
+                  ],
+                }))}
+              />
+            </div>
           </div>
         ) : (
           <Empty text="No finalized invoices yet" />

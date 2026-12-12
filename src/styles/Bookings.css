@@ -137,6 +137,14 @@
 .bookings-note { margin: 12px 24px; color: var(--muted); font-size: 12px; }
 .bookings-table-wrap { overflow-x: auto; }
 .bookings-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.bookings-grid { --ag-cell-horizontal-padding: 8px; max-width: 100%; }
+.bookings-grid .booking-status {
+  max-width: 100%;
+  padding-inline: 7px;
+  white-space: normal;
+}
+.bookings-grid .booking-view-result-button { padding-inline: 8px; }
+.bookings-grid .booking-actions-trigger { gap: 5px; padding-inline: 7px; }
 .bookings-table-caption {
   caption-side: top;
   padding: 20px 24px 16px;

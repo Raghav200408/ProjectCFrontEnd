@@ -1,0 +1,88 @@
+.customer-book {
+  --cb-accent: #bd142d;
+  --cb-border: #dce4ef;
+  --cb-muted: #536580;
+  max-width: 1160px;
+  container-type: inline-size;
+}
+
+.customer-book .cp-book-form { padding: clamp(12px, 2.2cqi, 24px); }
+.customer-book .cp-page-header { margin-bottom: 15px; }
+.customer-book .cp-primary { border-color: var(--cb-accent); background: var(--cb-accent); }
+.customer-book .cp-primary:hover:enabled { background: #9b1025; }
+.customer-book .cp-wizard-actions button:disabled { opacity: .65; cursor: wait; }
+
+.customer-book .cp-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 0 15px;
+  margin: 0 0 18px;
+  border-bottom: 1px solid var(--cb-border);
+  list-style: none;
+}
+
+.customer-book .cp-step-wrap { position: relative; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.customer-book .cp-step-wrap > span { display: block; margin: 0; white-space: normal; color: var(--cb-muted); }
+.customer-book .cp-step-wrap > span.active { color: var(--cb-accent); }
+.customer-book .cp-step-wrap > button { z-index: 1; background: #f4f6fa; color: var(--cb-muted); }
+.customer-book .cp-step-wrap > button.active { border-color: var(--cb-accent); background: var(--cb-accent); color: #fff; }
+.customer-book .cp-step-wrap > button.complete { border-color: #19784f; background: #19784f; color: #fff; }
+.customer-book .cp-step-wrap > i { position: absolute; top: 15px; left: 50%; width: 100%; margin: 0; }
+
+.customer-book .cp-step-panel h2, .customer-book .cp-confirm h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.cb-vehicle-section { margin-bottom: 18px; }
+.cb-vehicle-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+.cb-vehicle-picker {
+  display: flex;
+  flex: 1 0 min(100%, 290px);
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--cb-border);
+  border-radius: 8px;
+  background: #f8fafd;
+}
+.cb-vehicle-photo {
+  display: grid;
+  flex: 0 0 54px;
+  height: 36px;
+  place-items: center;
+  border-radius: 5px;
+  background: #eaf0f7;
+  color: #314665;
+}
+.cb-vehicle-photo img { display: block; width: 100%; height: 36px; object-fit: contain; }
+.cb-vehicle-picker select { flex: 1; min-width: 0; font: inherit; font-size: .875rem; }
+.cb-vehicle-row > button { justify-content: center; color: var(--cb-accent); }
+.cb-vehicle-row > button:hover { background: #fff3f5; }
+
+.customer-book .cp-book-service-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.customer-book .cp-book-service-tiles > button { padding: 10px; gap: 5px; border-color: var(--cb-border); }
+.customer-book .cp-book-service-tiles > button > strong { font-size: .86rem; }
+.customer-book .cp-book-service-tiles > button > small { color: var(--cb-muted); }
+.customer-book .cp-book-service-tiles > button.selected,
+.customer-book .cp-book-service-tiles > button:hover:enabled { border-color: var(--cb-accent); }
+.customer-book .cp-book-service-tiles > button.selected { background: #fff3f5; }
+.customer-book .cp-book-service-tiles .cp-cart-toggle { background: none; color: var(--cb-accent); padding-block: 4px; }
+.customer-book .cp-option-image { width: 56px; height: 38px; }
+.customer-book .cp-cart-summary { gap: 4px 12px; padding: 10px 12px; }
+.customer-book .cp-cart-summary span, .customer-book .cp-confirm-grid :is(span, small) { color: var(--cb-muted); }
+.cb-empty { color: var(--cb-muted); font-size: .875rem; }
+.customer-book .cp-wizard-actions { gap: 8px; margin-top: 16px; padding-top: 12px; }
+.customer-book .cp-wizard-actions button { min-width: min(90px, 100%); }
+.customer-book .cp-confirm-grid > div { min-width: 0; overflow-wrap: anywhere; }
+.customer-book .cp-book-form :is(button, input, select, textarea):focus-visible { outline: 2px solid #285da8; outline-offset: 2px; }
+
+@container (max-width: 690px) {
+  .customer-book .cp-book-service-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .customer-book .cp-form-row { grid-template-columns: 1fr; gap: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customer-book :is(.cp-step-panel, .cp-confirm) { animation: none; }
+}
