@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FaCalendarAlt,
+  FaCar,
   FaCheck,
   FaChevronRight,
   FaEllipsisV,
@@ -69,6 +70,12 @@ function formatDate(value) {
     month: "short",
     year: "numeric",
   });
+}
+
+function jobProgress(status = "") {
+  if (status === "completed") return 100;
+  if (status === "in_progress") return 60;
+  return 0;
 }
 
 export default function TechnicianDashboard() {
@@ -209,8 +216,14 @@ export default function TechnicianDashboard() {
         aria-labelledby="assigned-jobs-heading"
       >
         <header className="technician-jobs-header">
-          <h2 id="assigned-jobs-heading">My Assigned Jobs</h2>
+          <h2 id="assigned-jobs-heading"><span />My Assigned Jobs</h2>
           <div>
+            <nav className="technician-job-tabs" aria-label="Job status tabs">
+              <button type="button" className={statusFilter === "all" ? "is-active" : ""} onClick={() => setStatusFilter("all")}>All Jobs</button>
+              <button type="button" className={statusFilter === "in-progress" ? "is-active" : ""} onClick={() => setStatusFilter("in-progress")}>In Progress</button>
+              <button type="button" className={statusFilter === "pending" ? "is-active" : ""} onClick={() => setStatusFilter("pending")}>Pending</button>
+              <button type="button" className={statusFilter === "scheduled" ? "is-active" : ""} onClick={() => setStatusFilter("scheduled")}>Scheduled</button>
+            </nav>
             <select
               aria-label="Filter jobs by status"
               value={statusFilter}
@@ -256,7 +269,7 @@ export default function TechnicianDashboard() {
                       <div key="cell-0" className="technician-time"><strong>{formatDate(job.preferredDate)}</strong>
                       <small>{statusLabel(job.time)}</small></div>,
                       <div key="cell-1"><div className="technician-vehicle">
-                        <span aria-hidden="true"></span>
+                        <span aria-hidden="true"><FaCar /></span>
                         <div>
                           <strong>{job.vehicle}</strong>
                           <small>{job.registrationNumber}</small>
@@ -278,12 +291,12 @@ export default function TechnicianDashboard() {
                           </span>
                         </div>
                       </div></div>,
-                      <div key="cell-4"><span
+                      <div key="cell-4"><div className="technician-status-wrap"><span
                         className={`technician-status ${statusTone(job.assignmentStatus)}`}
                       >
                         <i />
                         {statusLabel(job.assignmentStatus)}
-                      </span></div>,
+                      </span><div className="technician-progress"><div><small>{job.assignmentStatus === "in_progress" ? "Work in progress" : job.assignmentStatus === "completed" ? "Job completed" : "Not started"}</small><b>{jobProgress(job.assignmentStatus)}%</b></div><span><i style={{ width: `${jobProgress(job.assignmentStatus)}%` }} /></span></div></div></div>,
                       <div key="cell-5"><button
                         type="button"
                         className="technician-more"
