@@ -401,6 +401,8 @@
     padding: 0 12px;
   }
 }
+.technician-location-cell { font-size: 12px; line-height: 1.4; white-space: normal; }
+.technician-location-cell small { display: block; }
 
 @media (max-width: 1100px) {
   .technician-jobs-header > div { margin-left: 0; }

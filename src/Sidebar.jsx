@@ -1,5 +1,5 @@
 import {
-  CalendarCheck, CalendarDays, CarFront, ClipboardList, FileText,
+  CalendarCheck, CalendarClock, CalendarDays, CalendarX, CarFront, ClipboardList, FileText, UserCheck,
   Gauge, Headset, History, LayoutGrid, Package, ReceiptText, Settings, UserRound, UsersRound,
   Wrench,
 } from "lucide-react";
@@ -23,6 +23,9 @@ const NAV_ITEMS = {
     ["dashboard", "Overview", Gauge],
     ["bookings", "Bookings", CalendarCheck],
     ["job-board", "Job Board", LayoutGrid],
+    ["technician-schedule", "Schedule", CalendarClock],
+    ["attendance", "Attendance", UserCheck],
+    ["holidays", "Holidays", CalendarX],
     ["customers", "Customers", UsersRound],
     ["technicians", "Technicians", Wrench],
     ["book", "Book a Service", CalendarDays],

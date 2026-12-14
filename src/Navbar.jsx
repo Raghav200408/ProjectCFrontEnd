@@ -1,4 +1,5 @@
-import { FaBars, FaBell, FaSearch, FaSignOutAlt, FaTimes } from "react-icons/fa";
+import { FaBars, FaSignOutAlt, FaTimes } from "react-icons/fa";
+import NotificationBell from "./components/NotificationBell.jsx";
 import { useNavigate } from "react-router-dom";
 import { clearSession, useSessionUser } from "./services/session.js";
 
@@ -39,6 +40,7 @@ function Navbar({ menuOpen, onMenuToggle }) {
       </span>
 
       <div className="navbar-actions">
+        <NotificationBell userId={user?.id} />
         {isTechnician && <button type="button" className="technician-navbar-bell" aria-label="Notifications"><FaBell /><i /></button>}
         <div className="navbar-user">
           <span className="navbar-avatar" aria-hidden="true">

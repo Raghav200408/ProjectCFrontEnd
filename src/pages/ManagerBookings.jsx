@@ -5,6 +5,7 @@ import { FaPlus, FaSyncAlt } from "react-icons/fa";
 import AddBookingModal from "../components/AddBookingModal.jsx";
 import AssignTechnicianModal from "../components/AssignTechnicianModal.jsx";
 import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
+import ServiceLocation from "../components/location/ServiceLocation.jsx";
 import RescheduleBookingModal from "../components/RescheduleBookingModal.jsx";
 import {
   cancelBooking,
@@ -316,14 +317,19 @@ function ManagerBookings() {
                             </small>
                           </>
                         ),
-                        booking.customer
-                          ? [
-                              booking.customer.firstName,
-                              booking.customer.lastName,
-                            ]
-                              .filter(Boolean)
-                              .join(" ")
-                          : `Customer #${booking.customerId}`,
+                        <div key="cell-2" className="booking-customer-cell">
+                          {booking.customer
+                            ? [
+                                booking.customer.firstName,
+                                booking.customer.lastName,
+                              ]
+                                .filter(Boolean)
+                                .join(" ")
+                            : `Customer #${booking.customerId}`}
+                          {booking.serviceAddress && (
+                            <small><ServiceLocation location={booking} compact /></small>
+                          )}
+                        </div>,
                         booking.vehicle ? (
                           <>
                             {booking.vehicle.make} {booking.vehicle.model}

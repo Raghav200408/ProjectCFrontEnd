@@ -1,5 +1,8 @@
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChecklistItemVideos } from "../components/InspectionVideos.jsx";
+import { useInspectionVideos } from "../hooks/useInspectionVideos.js";
+import "../styles/InspectionVideos.css";
 import CreatableSelect from "react-select/creatable";
 import { components as selectComponents } from "react-select";
 import {
@@ -167,6 +170,8 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
   const [cameraKey, setCameraKey] = useState(null);
   const [cameraError, setCameraError] = useState("");
   const [cameraReady, setCameraReady] = useState(false);
+  // Videos are uploaded at once to Cloudinary and listed from the server; they are not in the tab draft.
+  const media = useInspectionVideos(assignment?.bookingId);
 
   useEffect(() => {
     const restored = readTechnicianInspectionDraft(assignment, type);
@@ -490,6 +495,7 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
                           <th>Status</th>
                           <th>Options</th>
                           <th>Photo</th>
+                          <th>Video</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -652,6 +658,11 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
                                     <CameraIcon />
                                   </button>
                                 </div>
+                              </td>
+                              <td>
+                                {assignment?.bookingId != null
+                                  ? <ChecklistItemVideos bookingId={assignment.bookingId} item={item} media={media} />
+                                  : "—"}
                               </td>
                             </tr>
                           );

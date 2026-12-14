@@ -15,6 +15,7 @@ import {
   updateTechnicianBookingStatus,
 } from "../services/technicianService.js";
 import { useSessionUser } from "../services/session.js";
+import ServiceLocation from "../components/location/ServiceLocation.jsx";
 import "../styles/TechnicianDashboard.css";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 
@@ -262,7 +263,7 @@ export default function TechnicianDashboard() {
               label="Incomplete jobs assigned to this technician"
               captionClassName="sr-only"
               className="technician-jobs-table"
-              headers={["Date & Time", "Vehicle", "Service", "Job Notes", "Status", "More options", "Actions"]}
+              headers={["Date & Time", "Vehicle", "Location", "Service", "Job Notes", "Status", "More options", "Actions"]}
               rows={visibleJobs.map((job) => ({
                     id: job.assignmentId,
                     cells: [
@@ -275,6 +276,9 @@ export default function TechnicianDashboard() {
                           <small>{job.registrationNumber}</small>
                         </div>
                       </div></div>,
+                      <div key="cell-location" className="technician-location-cell">
+                        <ServiceLocation location={job.location} directions empty="No location given" />
+                      </div>,
                       job.service,
                       <div key="cell-3" className="technician-notes-cell"><div className="technician-job-notes">
                         <div>

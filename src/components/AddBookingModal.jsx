@@ -1,12 +1,18 @@
-import { CalendarInput } from "./portal/PortalUi.jsx";
 import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { createBooking, loadBookingOptions } from "../services/bookingService.js";
+import BookingDateField from "./BookingDateField.jsx";
+import { useHolidays } from "../hooks/useHolidays.js";
+import { bookingDateError } from "../utils/bookingDates.js";
+import { getRole } from "../services/session.js";
 import { registerCustomer } from "../services/userService.js";
 import { createCustomerVehicle } from "../services/customerService.js";
 import Select from "react-select";
 
 function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded = false, onBusyChange }) {
+  const holidays = useHolidays();
+  // Only a manager may book more than 30 days ahead (the server checks this too).
+  const customerRules = getRole() !== "manager";
   const dialog = useRef(null);
   const [options, setOptions] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -84,6 +90,8 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
   const submit = async (event) => {
     event.preventDefault();
     if (submitting) return;
+    const dateError = bookingDateError(form.preferredDate, { customer: customerRules, holidays });
+    if (dateError) { setError(dateError); return; }
     setSubmitting(true);
     onBusyChange?.(true);
     setError("");
@@ -207,7 +215,8 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
                 {selectedServices.length > 0 && <p>Selected: {selectedServices.map((item) => item.name).join(", ")}</p>}
               </div>
               <h3 className="popup-form-section">Appointment and contact</h3>
-              <label>Preferred date<CalendarInput type="date" name="preferredDate" value={form.preferredDate} onChange={updateField} required /></label>
+              <BookingDateField label="Preferred date" name="preferredDate" customer={customerRules} holidays={holidays}
+                value={form.preferredDate} onChange={updateField} required />
               <label>Preferred time<select name="preferredTime" value={form.preferredTime} onChange={updateField}>
                 <option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="no_preference">No preference</option>
               </select></label>

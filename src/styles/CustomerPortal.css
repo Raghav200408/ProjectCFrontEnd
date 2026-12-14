@@ -701,3 +701,8 @@
     width: 35px;
   }
 }
+/* Booking wizard: 4 steps (Service details, Location, Schedule, Confirm). */
+.cp-step-wrap > i { width: 70px; }
+.cp-step-hint { margin: 4px 0 0; color: #748198; font-size: 12px; }
+.cp-confirm-grid > .cp-confirm-location { grid-column: span 2; font-size: 13px; }
+@media (max-width: 700px) { .cp-step-wrap > i { width: 32px; } .cp-confirm-grid > .cp-confirm-location { grid-column: 1 / -1; } }

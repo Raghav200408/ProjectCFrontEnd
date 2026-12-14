@@ -11,7 +11,7 @@ import OtpVerification from "./otp.jsx";
 import Register from "./register.jsx";
 import { ApiError } from "./services/apiClient.js";
 import { login } from "./services/authService.js";
-import { setSessionUser } from "./services/session.js";
+import { getSignedOutMessage, setSessionUser } from "./services/session.js";
 import { registerCustomer } from "./services/userService.js";
 import "./App.css";
 
@@ -45,7 +45,8 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState("");
+  // A message from the previous page, or the reason this tab was signed out (for example an expired session).
+  const [message, setMessage] = useState(() => location.state?.message ?? getSignedOutMessage());
   const [otpMessage, setOtpMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 

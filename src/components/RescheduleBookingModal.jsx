@@ -2,6 +2,8 @@ import { CalendarInput } from "./portal/PortalUi.jsx";
 import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { rescheduleBooking } from "../services/bookingService.js";
+import { useHolidays } from "../hooks/useHolidays.js";
+import { bookingDateError } from "../utils/bookingDates.js";
 
 function RescheduleBookingModal({ booking, onClose, onRescheduled }) {
   const dialog = useRef(null);
@@ -10,6 +12,8 @@ function RescheduleBookingModal({ booking, onClose, onRescheduled }) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const holidays = useHolidays();
+  const closedNote = bookingDateError(scheduledAt.slice(0, 10), { holidays });
   useEffect(() => {
     const element = dialog.current;
     const focus = document.activeElement;
@@ -25,6 +29,8 @@ function RescheduleBookingModal({ booking, onClose, onRescheduled }) {
     if (!scheduledAt || !Number.isFinite(appointment.getTime()) || appointment <= new Date()) {
       setError("Select a future appointment date and time."); return;
     }
+    const dateError = bookingDateError(scheduledAt.slice(0, 10), { holidays });
+    if (dateError) { setError(dateError); return; }
     if (!reason.trim()) { setError("Enter a reason for rescheduling."); return; }
     busy.current = true; setSubmitting(true); setError("");
     try {
@@ -52,8 +58,11 @@ function RescheduleBookingModal({ booking, onClose, onRescheduled }) {
       {error && <p role="alert" className="booking-form-error">{error}</p>}
       <form onSubmit={submit}>
         <fieldset className="booking-form-fields" disabled={submitting}>
-          <label className="booking-form-wide">New date and time (your local time)
-            <CalendarInput type="datetime-local" required value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} autoFocus />
+          <label className="booking-form-wide">New date and time (your local time) *
+            <CalendarInput type="datetime-local" required value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} autoFocus
+              aria-invalid={closedNote ? "true" : undefined} />
+            {closedNote ? <small role="alert" className="booking-date-error">{closedNote}</small>
+              : <small className="booking-date-help">The workshop is closed on Sundays and holidays.</small>}
           </label>
           <label className="booking-form-wide">Reason
             <textarea rows={3} required maxLength={2000} value={reason} onChange={(event) => setReason(event.target.value)} />

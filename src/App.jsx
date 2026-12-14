@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import AuthPage from "./AuthPage.jsx";
 import Header from "./components/Header.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
@@ -21,10 +21,13 @@ import Services from "./pages/Services.jsx";
 import Support from "./pages/Support.jsx";
 import TechnicianJobDetails from "./pages/TechnicianJobDetails.jsx";
 import Technicians from "./pages/Technicians.jsx";
+import TechnicianSchedule from "./pages/TechnicianSchedule.jsx";
+import ManagerHolidays from "./pages/ManagerHolidays.jsx";
+import ManagerAttendance from "./pages/ManagerAttendance.jsx";
 import Unauthorized from "./pages/Unauthorized.jsx";
 import Vehicles from "./pages/Vehicles.jsx";
 import LearnMore from "./pages/learnmore.jsx";
-import { ApiError, getToken } from "./services/apiClient.js";
+import { ApiError, getToken, onSessionLost } from "./services/apiClient.js";
 import { getCurrentUser } from "./services/authService.js";
 import { clearSession, setSessionUser } from "./services/session.js";
 import "./styles/Site.css";
@@ -72,8 +75,9 @@ function App() {
         if (
           !cancelled &&
           error instanceof ApiError &&
-          [401, 403].includes(error.status)
+          error.status === 403
         ) {
+          // 401 is handled by the session-lost handler below, which keeps the reason for the login page.
           clearSession();
         }
       })
@@ -85,6 +89,14 @@ function App() {
       cancelled = true;
     };
   }, []);
+
+  // When the server refuses the token (for example it expired), clear the session and open the login page.
+  const navigate = useNavigate();
+  useEffect(() => onSessionLost(() => {
+    const message = "Your session has ended. Please sign in again.";
+    clearSession(message);
+    navigate("/login", { replace: true, state: { message } });
+  }), [navigate]);
 
   return (
     <Routes>
@@ -135,6 +147,30 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["manager"]}>
               <JobBoard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/technician-schedule"
+          element={
+            <ProtectedRoute allowedRoles={["manager"]}>
+              <TechnicianSchedule />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance"
+          element={
+            <ProtectedRoute allowedRoles={["manager"]}>
+              <ManagerAttendance />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/holidays"
+          element={
+            <ProtectedRoute allowedRoles={["manager"]}>
+              <ManagerHolidays />
             </ProtectedRoute>
           }
         />
