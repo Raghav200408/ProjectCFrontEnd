@@ -1,3 +1,4 @@
+import { CalendarInput } from "./portal/PortalUi.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { getAttendanceSummary } from "../services/attendanceService.js";
 import { addDaysIso, formatIsoDate, localToday } from "../utils/bookingDates.js";
@@ -116,8 +117,8 @@ function AttendanceSummary({ onOpenDay }) {
       </div>
       {periodId === "custom" && (
         <div className="summary-custom">
-          <label>From <input type="date" max={today} value={custom.from} onChange={(event) => setCustom({ ...custom, from: event.target.value })} /></label>
-          <label>To <input type="date" value={custom.to} onChange={(event) => setCustom({ ...custom, to: event.target.value })} /></label>
+          <label>From <CalendarInput max={today} value={custom.from} onChange={(event) => setCustom({ ...custom, from: event.target.value })} /></label>
+          <label>To <CalendarInput value={custom.to} onChange={(event) => setCustom({ ...custom, to: event.target.value })} /></label>
           {customError && <span role="alert">{customError}</span>}
         </div>
       )}

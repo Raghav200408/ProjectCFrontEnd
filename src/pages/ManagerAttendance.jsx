@@ -1,3 +1,4 @@
+import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FaCheckDouble, FaChevronLeft, FaChevronRight, FaExclamationTriangle, FaUndo } from "react-icons/fa";
@@ -220,7 +221,7 @@ function ManagerAttendance() {
             <button type="button" aria-label="Previous day" onClick={() => goTo(addDaysIso(day, -1))}><FaChevronLeft aria-hidden="true" /></button>
             <label className="attendance-date">
               <span className="sr-only-attendance">Day</span>
-              <input type="date" max={today} value={day} onChange={(event) => event.target.value && goTo(event.target.value)} />
+              <CalendarInput max={today} value={day} onChange={(event) => event.target.value && goTo(event.target.value)} />
             </label>
             <button type="button" aria-label="Next day" disabled={day >= today} onClick={() => goTo(addDaysIso(day, 1))}><FaChevronRight aria-hidden="true" /></button>
             {day !== today && <button type="button" className="attendance-today" onClick={() => goTo(today)}>Today</button>}
