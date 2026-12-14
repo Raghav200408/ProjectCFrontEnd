@@ -135,7 +135,7 @@ export function Stat({ icon, label, value }) {
   );
 }
 
-export function VehicleCard({ vehicle }) {
+export function VehicleCard({ vehicle, children }) {
   return (
     <article className="cp-vehicle-card">
       <div className="cp-car-art">
@@ -153,6 +153,7 @@ export function VehicleCard({ vehicle }) {
           {vehicle.variant ? ` · ${vehicle.variant}` : ""}
         </span>
       </div>
+      {children}
     </article>
   );
 }

@@ -1,0 +1,20 @@
+.services-catalog-art {
+  display: grid;
+  place-items: center;
+  height: var(--service-art-size, 154px);
+  background: #e8eff5;
+}
+
+.services-catalog-art > span {
+  width: var(--service-art-size, 154px);
+  height: var(--service-art-size, 154px);
+  background-image: url("../assets/service-catalog-artwork.jpg");
+  background-repeat: no-repeat;
+  background-size: 400% 200%;
+}
+
+.services-catalog-art img {
+  width: 100%;
+  height: var(--service-art-size, 154px);
+  object-fit: contain;
+}

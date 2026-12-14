@@ -337,12 +337,20 @@
 .technician-action {
   min-width: 76px;
   padding: 8px 13px;
-  border: 1px solid #d7e0eb;
+  border: 1px solid var(--accent);
   border-radius: 6px;
-  background: #fff;
-  color: #34465f;
+  background: var(--accent);
+  color: #fff;
   font-weight: 700;
   cursor: pointer;
+}
+.technician-action:hover:not(:disabled) {
+  border-color: var(--accent-dark);
+  background: var(--accent-dark);
+}
+.technician-action:disabled {
+  opacity: .55;
+  cursor: not-allowed;
 }
 
 /* ---------- Utility ---------- */

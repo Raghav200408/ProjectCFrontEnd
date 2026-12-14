@@ -4,8 +4,8 @@
 .customers-toolbar-actions .customer-primary, .customer-modal-actions .customer-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .customer-primary:hover { filter: brightness(.94); }
 .customers-toolbar-actions button:disabled, .customer-modal button:disabled { opacity: .5; cursor: not-allowed; }
-.customer-view-button { padding: 8px 12px; border: 1px solid #176d44; border-radius: 6px; background: #e5f8ed; color: #176d44; font-size: 13px; font-weight: 600; cursor: pointer; }
-.customer-view-button:hover { background: #d1f0df; }
+.customer-view-button { padding: 8px 12px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.customer-view-button:hover:not(:disabled) { border-color: var(--accent-dark); background: var(--accent-dark); }
 .customer-section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 20px 0 12px; }
 .customer-section-heading h3 { margin: 0; }
 .customer-vehicle-title { display: flex; align-items: center; gap: 8px; }

@@ -1,0 +1,1024 @@
+.customer-workspace {
+  --workspace-line: #e2e8f0;
+  --workspace-muted: #53657c;
+  --workspace-red: #bf202d;
+  --workspace-shadow: 0 2px 5px #13223808;
+  min-height: 100vh;
+  background: #f5f7fb;
+}
+
+.customer-workspace .cp-page-header {
+  margin-bottom: 18px;
+}
+
+.customer-workspace .cp-page-header h1 {
+  color: #132238;
+  font-size: clamp(23px, 2.5vw, 28px);
+}
+
+.customer-workspace .cp-page-header p {
+  color: var(--workspace-muted);
+  font-size: 14px;
+}
+
+.customer-workspace .cp-page-header .cp-primary {
+  flex: none;
+  text-decoration: none;
+}
+
+.customer-workspace :is(.cp-panel, .cp-profile, .cp-garage article) {
+  box-shadow: var(--workspace-shadow);
+}
+
+.cp-row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #dce3ed;
+  border-radius: 6px;
+  background: #fff;
+  color: #23344d;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.cp-row-action:hover {
+  border-color: #ed282e;
+  color: #bf202d;
+}
+
+.customer-workspace .cp-garage {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cp-garage .cp-vehicle-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.cp-garage .cp-car-art {
+  width: 100%;
+  height: clamp(128px, 16vw, 190px);
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.cp-garage .cp-car-art img {
+  object-fit: contain;
+}
+
+.cp-vehicle-details {
+  border-top: 1px solid var(--workspace-line);
+}
+
+.cp-vehicle-details summary,
+.cp-help-topic summary {
+  padding-block: 12px;
+  color: #23344d;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cp-vehicle-details dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.cp-vehicle-details dt {
+  color: var(--workspace-muted);
+  font-size: 12px;
+}
+
+.cp-vehicle-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.customer-workspace .cp-profile aside {
+  background: #f8fafc;
+}
+
+.customer-workspace .cp-profile aside span {
+  background: #263c55;
+  color: #fff;
+}
+
+.cp-help-topic {
+  border-top: 1px solid var(--workspace-line);
+}
+
+.cp-help-topic summary svg {
+  margin-inline: 6px 8px;
+  color: var(--workspace-red);
+  vertical-align: middle;
+}
+
+.cp-help-topic p {
+  margin: 0 0 5px;
+  color: var(--workspace-muted);
+}
+
+.cp-help-topic a {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--workspace-red);
+  font-weight: 650;
+}
+
+.cp-support-grid .cp-contact a {
+  color: #23344d;
+  overflow-wrap: anywhere;
+}
+
+.customer-workspace :is(.cp-panel, .cp-profile, .cp-garage article) {
+  border-color: var(--workspace-line);
+  border-radius: 8px;
+}
+
+.customer-workspace .cp-garage .cp-vehicle-card {
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+}
+
+.cp-vehicle-details summary {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 6px;
+  text-align: center;
+  list-style: none;
+}
+
+.cp-vehicle-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.cp-vehicle-details summary:hover,
+.cp-vehicle-details[open] summary {
+  border-color: #d9a4aa;
+  color: var(--workspace-red);
+}
+
+.cp-vehicle-details[open] dl {
+  margin-top: 12px;
+}
+
+.customer-workspace .cp-support-grid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.cp-help-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 540px);
+  padding: 0 12px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--workspace-muted);
+}
+
+.cp-help-search input {
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+}
+
+.cp-help-search:focus-within {
+  border-color: var(--workspace-red);
+}
+
+@media (max-width: 640px) {
+  .customer-workspace .cp-page-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .customer-workspace :is(.cp-garage, .cp-support-grid) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.customer-workspace .cp-profile-reference {
+  grid-template-columns: minmax(170px, 26%) minmax(0, 1fr);
+  background: #fff;
+}
+
+.cp-profile-nav {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--workspace-line);
+  background: #f8fafc;
+}
+
+.cp-profile-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #263952;
+  text-align: left;
+  font-size: 13px;
+}
+
+.cp-profile-nav button:hover {
+  background: #edf2f8;
+}
+
+.cp-profile-nav button[aria-current="true"] {
+  border-left-color: var(--workspace-red);
+  background: #fff0f1;
+  color: var(--workspace-red);
+  font-weight: 650;
+}
+
+.cp-profile-nav svg {
+  flex: none;
+}
+
+.customer-workspace .cp-profile-reference > form:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(80px, 112px) minmax(0, 1fr);
+  align-content: start;
+  column-gap: 18px;
+  padding: clamp(16px, 2.5vw, 26px);
+}
+
+.cp-profile-reference > form > :is(h2, .cp-form-actions) {
+  grid-column: 1 / -1;
+}
+
+.cp-profile-reference > form > :is(label, .cp-form-row, .cp-message) {
+  grid-column: 2;
+}
+
+.cp-profile-reference .cp-form-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cp-profile-reference input {
+  min-width: 0;
+}
+
+.cp-profile-reference > form select {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #dce2eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #172338;
+}
+
+.cp-profile-photo {
+  grid-column: 1;
+  grid-row: 2 / span 4;
+  align-self: start;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.cp-profile-photo span {
+  display: grid;
+  width: 64px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: #527089;
+  color: #fff;
+  font-size: 28px;
+}
+
+.cp-profile-photo button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #53657c;
+  font-size: 12px;
+}
+
+.cp-garage .cp-vehicle-card {
+  grid-template-rows: auto auto auto 1fr;
+  gap: 10px;
+}
+
+.cp-vehicle-service-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--workspace-line);
+}
+
+.cp-vehicle-service-dates > div {
+  padding: 10px 8px 4px 0;
+}
+
+.cp-vehicle-service-dates > div + div {
+  padding-left: 12px;
+  border-left: 1px solid var(--workspace-line);
+}
+
+.cp-vehicle-service-dates dt {
+  color: var(--workspace-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.cp-vehicle-service-dates dd {
+  margin: 3px 0 0;
+  color: #132238;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.cp-garage .cp-vehicle-details {
+  border-top: 0;
+}
+
+.cp-garage .cp-vehicle-details summary {
+  margin: 0;
+}
+
+.cp-screen-reader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.customer-workspace .cp-help-search {
+  width: 100%;
+  padding: 0;
+  gap: 0;
+}
+
+.cp-help-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+}
+
+.cp-help-topic summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+
+.cp-help-topic summary::-webkit-details-marker {
+  display: none;
+}
+
+.cp-help-topic summary svg {
+  margin: 0;
+  color: #263952;
+}
+
+.cp-help-topic summary svg:last-child {
+  margin-left: auto;
+}
+
+.cp-help-topic[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+
+.cp-support-contact > p {
+  color: var(--workspace-muted);
+  font-size: 13px;
+}
+
+.cp-support-contact .cp-contact {
+  align-items: start;
+}
+
+.cp-support-contact .cp-contact-icon {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #e2eaf5;
+  border-radius: 8px;
+  background: #f3f7fd;
+  color: #214d88;
+}
+
+@media (max-width: 640px) {
+  .customer-workspace .cp-profile-reference {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-profile-nav {
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    border-right: 0;
+    border-bottom: 1px solid var(--workspace-line);
+  }
+
+  .customer-workspace .cp-profile-reference > form:not([hidden]) {
+    grid-template-columns: 1fr;
+  }
+
+  .cp-profile-photo,
+  .cp-profile-reference > form > :is(label, .cp-form-row, .cp-message) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .cp-profile-photo {
+    justify-items: start;
+    margin-bottom: 14px;
+  }
+
+  .cp-profile-reference .cp-form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.customer-workspace .cp-reference-page {
+  max-width: 1180px;
+}
+
+.cp-reference-page .cp-page-header {
+  margin-bottom: clamp(18px, 2.5vw, 28px);
+  align-items: center;
+}
+
+.cp-reference-page .cp-page-header h1 {
+  font-size: clamp(25px, 2.6vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.cp-reference-page .cp-page-header p {
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+.customer-workspace .cp-reference-page :is(.cp-profile-reference, .cp-support-grid > .cp-panel, .cp-garage > .cp-vehicle-card) {
+  border: 1px solid #dce5ef;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px #13223805, 0 8px 20px #13223806;
+}
+
+.cp-reference-page .cp-primary {
+  min-height: 40px;
+  padding-inline: 14px;
+}
+
+.cp-reference-page .cp-profile-nav {
+  gap: 6px;
+  padding: 14px;
+}
+
+.cp-reference-page .cp-profile-nav button {
+  min-height: 42px;
+  gap: 10px;
+  border-radius: 7px;
+  line-height: 1.3;
+}
+
+.cp-reference-page .cp-profile-nav button[aria-current="true"] {
+  background: #fff0f2;
+}
+
+.cp-reference-page .cp-profile-reference > form h2 {
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edf1f6;
+  color: #132238;
+  font-size: 18px;
+}
+
+.cp-reference-page .cp-profile-photo span {
+  width: 68px;
+  box-shadow: 0 0 0 5px #eef3f8;
+}
+
+.cp-reference-page .cp-profile-reference .cp-form-actions {
+  padding-top: 12px;
+  border-top: 1px solid #edf1f6;
+}
+
+.cp-reference-page .cp-garage {
+  gap: clamp(14px, 2.2vw, 22px);
+}
+
+.cp-reference-page .cp-garage .cp-vehicle-card {
+  gap: 14px;
+  padding: clamp(14px, 2vw, 20px);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.cp-reference-page .cp-garage .cp-vehicle-card:focus-within {
+  border-color: #b7c7d9;
+  box-shadow: 0 6px 20px #13223812;
+}
+
+.cp-reference-page .cp-garage .cp-car-art {
+  height: clamp(140px, 18vw, 210px);
+  padding: 12px;
+  background: radial-gradient(ellipse at center bottom, #e1eaf4, #f7f9fc 68%);
+}
+
+.cp-reference-page .cp-garage .cp-car-art > svg {
+  width: 60px;
+  height: 60px;
+  filter: drop-shadow(0 6px 10px #13223818);
+}
+
+.cp-reference-page .cp-vehicle-card h3 {
+  margin-bottom: 4px;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.cp-reference-page .cp-vehicle-service-dates {
+  padding: 9px 11px;
+  border: 1px solid #e7edf4;
+  border-radius: 8px;
+  background: #f7f9fc;
+}
+
+.cp-reference-page .cp-vehicle-service-dates > div {
+  padding-block: 2px;
+}
+
+.cp-reference-page .cp-vehicle-service-dates dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-reference-page .cp-vehicle-details summary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.cp-reference-page .cp-vehicle-details summary:hover,
+.cp-reference-page .cp-vehicle-details[open] summary {
+  border-color: var(--accent-dark);
+  background: var(--accent-dark);
+  color: #fff;
+}
+
+.cp-help-topic-icon {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 7px;
+  background: #f0f4f9;
+}
+
+.cp-reference-page :is(button, input, a, summary):focus-visible {
+  outline: 2px solid #315e91;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .cp-reference-page .cp-page-header {
+    align-items: flex-start;
+  }
+
+  .cp-reference-page .cp-help-topic :is(p, a) {
+    margin-left: 0;
+  }
+}
+
+.cp-profile-photo img {
+  width: 68px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #eef3f8;
+}
+
+.cp-profile-photo small {
+  color: #40546c;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cp-profile-settings {
+  min-width: 0;
+  padding: clamp(16px, 2.5vw, 26px);
+  color: #23364d;
+}
+
+.cp-profile-settings h2 {
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edf1f6;
+  color: #132238;
+  font-size: 18px;
+}
+
+.cp-profile-settings form {
+  max-width: 540px;
+  padding: 0;
+}
+
+.cp-profile-settings select {
+  padding: 10px;
+  border: 1px solid #dce2eb;
+  border-radius: 7px;
+  background: #fff;
+  color: inherit;
+}
+
+.cp-profile-settings .cp-profile-checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.cp-profile-settings .cp-profile-checkbox input {
+  accent-color: var(--workspace-red);
+  width: 16px;
+  height: 16px;
+}
+
+.cp-profile-settings .cp-form-actions {
+  gap: 8px;
+  margin: 0;
+}
+
+.cp-profile-settings .cp-form-actions .cp-secondary {
+  border-color: #dce2eb;
+  background: #fff;
+  color: #23344d;
+}
+
+.cp-address-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+}
+
+.cp-address-row p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.cp-profile-page {
+  container-type: inline-size;
+}
+
+.customer-workspace .cp-profile-page .cp-profile-reference {
+  grid-template-columns: clamp(190px, 23%, 248px) minmax(0, 1fr);
+}
+
+.cp-profile-page .cp-profile-nav button {
+  font-size: 13px;
+}
+
+.cp-profile-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #edf1f6;
+}
+
+.cp-profile-section-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cp-profile-section-icon {
+  display: grid;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 8px;
+  background: #eef3f9;
+  color: #315779;
+}
+
+.cp-profile-settings .cp-profile-section-title h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  line-height: 1.25;
+}
+
+.cp-profile-section-title p {
+  margin: 4px 0 0;
+  color: var(--workspace-muted);
+  font-size: 13px;
+}
+
+.cp-profile-settings .cp-address-editor {
+  max-width: 720px;
+  padding: clamp(14px, 2.6cqw, 22px);
+  border: 1px solid #e1e8f1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.cp-address-editor h3 {
+  margin: 0 0 15px;
+  font-size: 15px;
+}
+
+.cp-address-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.cp-address-fields label {
+  min-width: 0;
+  margin: 0;
+}
+
+.cp-address-fields input {
+  min-width: 0;
+}
+
+.cp-address-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-profile-address-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 27px 14px;
+  border: 1px solid #e1e8f1;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: var(--workspace-muted);
+  text-align: center;
+}
+
+.cp-preference-form .cp-profile-checkbox {
+  justify-content: space-between;
+  padding: 12px;
+  border: 1px solid #e1e8f1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+@container (max-width: 720px) {
+  .customer-workspace .cp-profile-reference > form:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-profile-page .cp-profile-photo,
+  .cp-profile-page .cp-profile-reference > form > :is(label, .cp-form-row, .cp-message) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .cp-profile-page .cp-profile-photo {
+    justify-items: start;
+    margin-bottom: 14px;
+  }
+}
+
+@container (max-width: 570px) {
+  .customer-workspace .cp-profile-page .cp-profile-reference {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-profile-page .cp-profile-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-right: 0;
+    border-bottom: 1px solid var(--workspace-line);
+  }
+}
+
+@container (max-width: 440px) {
+  .cp-profile-page .cp-profile-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cp-address-fields,
+  .cp-profile-page .cp-profile-reference .cp-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cp-support-request-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cp-support-request-heading > div {
+  flex: 1 1 240px;
+}
+
+.cp-support-request-heading p {
+  margin: 0;
+  color: var(--workspace-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cp-support-request-form,
+.cp-support-request-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.cp-support-request-form label {
+  display: grid;
+  gap: 6px;
+  color: #23344d;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.cp-support-request-form :is(input, textarea) {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #dce3ed;
+  border-radius: 6px;
+  background: #fff;
+  color: #132238;
+  font: inherit;
+  font-weight: 400;
+}
+
+.cp-support-request-form textarea {
+  resize: vertical;
+}
+
+.cp-support-request-card {
+  margin-top: 10px;
+}
+
+.cp-support-request-card h3,
+.cp-support-request-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cp-support-request-card h3 {
+  font-size: 15px;
+}
+
+.cp-support-request-card p {
+  color: var(--workspace-muted);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.cp-support-request-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cp-support-request-actions a {
+  text-decoration: none;
+}
+
+.cp-support-page .cp-support-toolbar {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cp-support-page .cp-help-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cp-support-page .cp-help-nav button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.cp-support-page .cp-help-nav button[aria-pressed="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--accent-dark);
+}
+
+.cp-support-page .cp-help-search {
+  min-height: 42px;
+  border-color: var(--border);
+  box-shadow: 0 1px 2px #13223808;
+}
+
+.cp-support-page .cp-help-search > span {
+  align-self: stretch;
+  display: grid;
+  min-width: 44px;
+  place-items: center;
+  padding-inline: 12px;
+  border-radius: 0 5px 5px 0;
+  background: var(--accent-dark);
+  color: #fff;
+}
+
+.cp-support-page .cp-support-grid {
+  gap: clamp(14px, 2.2vw, 22px);
+}
+
+.cp-support-page .cp-support-grid > .cp-panel {
+  padding: clamp(15px, 2.2vw, 22px);
+  border-color: var(--border);
+}
+
+.cp-support-page .cp-support-grid h2 {
+  margin-bottom: 12px;
+  color: var(--navy);
+  font-size: 17px;
+}
+
+.cp-support-page .cp-help-topic summary {
+  padding: 8px 4px;
+  border-radius: 6px;
+  color: var(--navy);
+}
+
+.cp-support-page .cp-help-topic summary:hover {
+  background: #f7f9fc;
+}
+
+.cp-support-page .cp-help-topic .cp-help-topic-icon svg {
+  transform: none;
+}
+
+.cp-support-page .cp-help-topic :is(p, a) {
+  margin-left: 46px;
+}
+
+.cp-support-page .cp-support-contact .cp-contact {
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #edf1f6;
+}
+
+.cp-support-page .cp-contact-icon {
+  border-color: var(--border);
+  background: #f0f4f9;
+  color: var(--navy);
+}
+
+.cp-reference-page.cp-support-page :is(button, input, a, summary):focus-visible {
+  outline-color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .cp-support-page .cp-help-topic :is(p, a) {
+    margin-left: 0;
+  }
+}

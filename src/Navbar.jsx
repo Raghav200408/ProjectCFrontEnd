@@ -2,9 +2,11 @@ import { FaBars, FaBell, FaSearch, FaSignOutAlt, FaTimes } from "react-icons/fa"
 import NotificationBell from "./components/NotificationBell.jsx";
 import { useNavigate } from "react-router-dom";
 import { clearSession, useSessionUser } from "./services/session.js";
+import { useCustomerProfilePreferences } from "./services/customerProfileService.js";
 
-function Navbar({ menuOpen, onMenuToggle }) {
+function Navbar({ menuOpen, onMenuToggle, useProfilePreferences }) {
   const user = useSessionUser();
+  const customerPreferences = useCustomerProfilePreferences(useProfilePreferences ? user?.id ?? user?.userId : null);
   const navigate = useNavigate();
   const initials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`;
   const isTechnician = user?.role === "technician";
@@ -40,11 +42,13 @@ function Navbar({ menuOpen, onMenuToggle }) {
       </span>
 
       <div className="navbar-actions">
-        <NotificationBell userId={user?.id} />
+        <NotificationBell userId={user?.id} preferences={customerPreferences} />
         {isTechnician && <button type="button" className="technician-navbar-bell" aria-label="Notifications"><FaBell /><i /></button>}
         <div className="navbar-user">
           <span className="navbar-avatar" aria-hidden="true">
-            {initials.toUpperCase()}
+            {customerPreferences.profilePhoto
+              ? <img className="navbar-profile-photo" src={customerPreferences.profilePhoto} alt="" />
+              : initials.toUpperCase()}
           </span>
           <span className="navbar-user-text">
             <strong>

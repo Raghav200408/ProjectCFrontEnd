@@ -1,0 +1,119 @@
+.customer-book .cp-steps {
+  justify-content: center;
+  padding: 12px 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.customer-book .cp-step-wrap > button.active {
+  border-color: var(--accent-dark);
+  background: var(--accent-dark);
+  color: #fff;
+}
+
+.customer-book .cp-book-service-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.customer-book .cp-book-service-tiles > button {
+  align-items: stretch;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+  text-align: start;
+  --service-art-size: 120px;
+}
+
+.customer-book .cp-book-service-tiles > button.selected {
+  border-color: var(--accent-dark);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--accent-dark);
+}
+
+.customer-book .cp-book-service-tiles > button:not(.selected):hover:enabled {
+  border-color: #9aaac0;
+}
+
+.customer-book-option-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px;
+}
+
+.customer-book-option-kind {
+  color: var(--accent-dark);
+  font-weight: 700;
+}
+
+.customer-book-option-body > strong {
+  color: var(--navy);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.customer-book-option-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.customer-book .cp-book-service-tiles .cp-cart-toggle {
+  margin-top: 2px;
+  font-weight: 700;
+}
+
+.customer-book .cp-cart-summary {
+  background: var(--app-canvas);
+}
+
+.customer-book :is(button, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .customer-book .cp-book-service-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 580px) {
+  .customer-book .cp-book-service-tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-book .cp-steps {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 6px;
+  }
+
+  .customer-book .cp-step-wrap {
+    flex-direction: column;
+    gap: 5px;
+    text-align: center;
+  }
+
+  .customer-book .cp-step-wrap > span {
+    display: block;
+    margin: 0;
+    white-space: normal;
+  }
+
+  .customer-book .cp-step-wrap > i {
+    display: none;
+  }
+}

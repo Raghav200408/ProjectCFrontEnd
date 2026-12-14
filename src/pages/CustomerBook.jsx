@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { FaArrowRight, FaCheckCircle, FaPlus, FaTools } from "react-icons/fa";
+import { useLocation, useNavigate } from "react-router-dom";
+import { FaArrowRight, FaCheckCircle, FaPlus } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import { createBooking } from "../services/bookingService.js";
 import { date, money, name } from "../components/portal/portalFormat.js";
@@ -8,12 +8,14 @@ import BookingDateField from "../components/BookingDateField.jsx";
 import { useHolidays } from "../hooks/useHolidays.js";
 import { bookingDateError } from "../utils/bookingDates.js";
 import { PageHeader } from "../components/portal/PortalUi.jsx";
+import BookingServicePicker, { bookingServiceOptions } from "../components/portal/BookingServicePicker.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { PortalPageState } from "../components/portal/PortalUi.jsx";
 import { useSessionUser } from "../services/session.js";
 import LocationPicker from "../components/location/LocationPicker.jsx";
 import ServiceLocation from "../components/location/ServiceLocation.jsx";
 import { EMPTY_LOCATION, locationBody, locationError } from "../utils/location.js";
+import "../styles/CustomerBook.css";
 
 const STEPS = [
   { number: 1, label: "Service details" },
@@ -28,7 +30,7 @@ export default function CustomerBook() {
   const portal = usePortalData();
   const [vehicleModal, setVehicleModal] = useState(false);
   const customerId = user?.id ?? user?.userId;
-  return <PortalPageState {...portal}><div className="customer-portal">
+  return <PortalPageState {...portal}><div className="customer-portal customer-book">
     <CustomerBookForm user={user} data={portal.data} refresh={portal.refresh} setVehicleModal={setVehicleModal} />
     {vehicleModal && <AddVehicleModal customer={{ id: customerId, firstName: user.firstName, lastName: user.lastName }} onClose={() => setVehicleModal(false)} onCreated={() => { setVehicleModal(false); portal.refresh(); }} />}
   </div></PortalPageState>;
@@ -36,18 +38,20 @@ export default function CustomerBook() {
 
 function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const options = bookingServiceOptions(data);
   const [step, setStep] = useState(1);
   const holidays = useHolidays();
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(() => ({
     vehicleId: "",
-    selections: [],
+    selections: options.some((option) => option.key === state?.selection) ? [state.selection] : [],
     preferredDate: "",
     preferredTime: "",
     preferredContactMethod: "phone",
     concern: "",
     otherConcern: "",
     location: EMPTY_LOCATION,
-  });
+  }));
   // The picker sends an updater function: apply it to the location inside the form.
   const setLocation = useCallback(
     (update) => setForm((current) => ({ ...current, location: update(current.location) })),
@@ -72,20 +76,6 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
     const hour = Math.floor(minutes / 60);
     return `${String(hour % 12 || 12).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
   });
-  const options = [
-    ...data.catalogs.map((x) => ({
-      ...x,
-      key: `catalog:${x.id}`,
-      type: "Package",
-    })),
-    ...data.services
-      .filter((x) => x.individuallyBookable !== false)
-      .map((x) => ({
-        ...x,
-        key: `service:${x.id}`,
-        type: "Individual service",
-      })),
-  ];
   const selectedVehicle = data.vehicles.find(
     (v) => Number(v.id) === Number(form.vehicleId),
   );
@@ -201,6 +191,8 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
             <div className="cp-step-wrap" key={item.number}>
               <button
                 type="button"
+                aria-label={item.label}
+                aria-current={step === item.number ? "step" : undefined}
                 className={`${step === item.number ? "active" : ""} ${step > item.number ? "complete" : ""}`}
                 onClick={() => {
                   if (item.number < step) setStep(item.number);
@@ -242,45 +234,8 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               <span className="cp-label cp-book-field-label">
                 Add services or packages to your cart
               </span>
-              <div className="cp-service-options cp-book-service-tiles">
-                {options.map((o) => {
-                  const selected = form.selections.includes(o.key);
-                  const mixedWithCart =
-                    selectedOptions.length > 0 &&
-                    !selected &&
-                    selectedOptions[0].type !== o.type;
-                  return (
-                    <button
-                      type="button"
-                      key={o.key}
-                      className={selected ? "selected" : ""}
-                      aria-pressed={selected}
-                      disabled={mixedWithCart}
-                      onClick={() => toggleSelection(o.key)}
-                    >
-                      {o.imageUrl ? (
-                        <img
-                          className="cp-option-image"
-                          src={o.imageUrl}
-                          alt=""
-                        />
-                      ) : (
-                        <FaTools />
-                      )}
-                      <strong>{name(o)}</strong>
-                      <small>
-                        {o.type} ·{" "}
-                        {o.estimatedDurationMinutes
-                          ? `${o.estimatedDurationMinutes} min`
-                          : "Time not specified"}
-                      </small>
-                      <span className="cp-cart-toggle">
-                        {selected ? "Added to cart · Remove" : "Add to cart"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <BookingServicePicker options={options} selections={form.selections}
+                selectedOptions={selectedOptions} onToggle={toggleSelection} />
               <div className="cp-cart-summary">
                 <b>
                   Your cart · {selectedOptions.length} item
