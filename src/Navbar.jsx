@@ -1,4 +1,4 @@
-import { FaBars, FaSignOutAlt, FaTimes } from "react-icons/fa";
+import { FaBars, FaBell, FaSearch, FaSignOutAlt, FaTimes } from "react-icons/fa";
 import NotificationBell from "./components/NotificationBell.jsx";
 import { useNavigate } from "react-router-dom";
 import { clearSession, useSessionUser } from "./services/session.js";
