@@ -1,6 +1,6 @@
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import { useEffect, useState } from "react";
-import ProfileLayout from "../components/portal/ProfileLayout.jsx";
+import AccountProfileLayout from "../components/portal/AccountProfileLayout.jsx";
 import { apiRequest } from "../services/apiClient.js";
 import { setSessionUser, useSessionUser } from "../services/session.js";
 
@@ -72,8 +72,7 @@ export default function TechnicianProfile() {
   };
 
   return (
-    <div className="customer-portal">
-      <ProfileLayout
+    <AccountProfileLayout
         user={user}
         roleLabel="Technician"
         form={form}
@@ -139,7 +138,6 @@ export default function TechnicianProfile() {
             <option value="on_leave">On leave</option>
           </select>
         </label>
-      </ProfileLayout>
-    </div>
+    </AccountProfileLayout>
   );
 }

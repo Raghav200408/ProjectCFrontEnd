@@ -39,6 +39,7 @@ const NAV_ITEMS = {
     ["dashboard", "Dashboard", LayoutGrid],
     ["parts", "Parts Requests", Package],
     ["job-history", "Job History", History],
+    ["services", "Services", Wrench],
     ["profile", "Profile", UserRound],
   ],
 };

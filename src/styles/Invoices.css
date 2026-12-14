@@ -128,3 +128,7 @@
   .invoice-statement-additional::details-content { content-visibility: visible; }
   .invoice-statement :is(header, tr, footer) { break-inside: avoid; }
 }
+.invoice-list-view {
+  padding: 7px 11px;
+  white-space: nowrap;
+}

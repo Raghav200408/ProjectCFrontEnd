@@ -4,6 +4,7 @@ import CreateWorkshopJobModal from "../components/CreateWorkshopJobModal.jsx";
 import WorkshopJobDetailsModal from "../components/WorkshopJobDetailsModal.jsx";
 import { getJobBoard, getStageJobs } from "../services/workshopJobService.js";
 import { useSessionUser } from "../services/session.js";
+import "../styles/Bookings.css";
 import "../styles/JobBoard.css";
 
 const STAGES = [
@@ -20,25 +21,14 @@ function StagePagination({ page, busy, onPageChange }) {
   if (!page?.totalElements) return null;
   const size = page.size ?? PAGE_SIZE;
   const totalPages = page.totalPages ?? Math.ceil(page.totalElements / size);
-  const firstPage = Math.max(0, Math.min(page.number - 2, totalPages - 5));
-  const pages = Array.from({ length: Math.min(totalPages, 5) }, (_, index) => firstPage + index);
-  const start = page.number * size + 1;
-  const end = start + page.content.length - 1;
 
   return (
-    <nav className="job-board-pager" aria-label="Workshop jobs pagination">
-      <span role="status">Showing {start}–{end} of {page.totalElements} jobs</span>
-      {totalPages > 1 && (
-        <div>
-          <button type="button" disabled={busy || page.number === 0} onClick={() => onPageChange(page.number - 1)}>‹ Previous</button>
-          {pages.map((number) => (
-            <button type="button" key={number} aria-label={`Page ${number + 1}`}
-              aria-current={page.number === number ? "page" : undefined} disabled={busy || page.number === number}
-              onClick={() => onPageChange(number)}>{number + 1}</button>
-          ))}
-          <button type="button" disabled={busy || page.number >= totalPages - 1} onClick={() => onPageChange(page.number + 1)}>Next ›</button>
-        </div>
-      )}
+    <nav className="bookings-pagination" aria-label="Workshop jobs pagination">
+      <div>
+        <button type="button" disabled={busy || page.number === 0} onClick={() => onPageChange(page.number - 1)}>Previous</button>
+        <span>Page {page.number + 1} of {totalPages}</span>
+        <button type="button" disabled={busy || page.number >= totalPages - 1} onClick={() => onPageChange(page.number + 1)}>Next</button>
+      </div>
     </nav>
   );
 }
@@ -136,30 +126,32 @@ function JobBoard() {
                   <h3 id={`stage-${stage.id}`} tabIndex={-1}>{stage.label}</h3><span className="job-board-stage-count" aria-label={`${columns[stage.id]?.totalElements ?? 0} jobs`}>{columns[stage.id]?.totalElements ?? 0}</span></header>
                 <p className="job-board-stage-description">{stage.description}</p>
                 {pageLoading && <p className="job-board-notice" role="status">Loading jobs…</p>}
-                <div className="job-board-card-grid" aria-busy={pageLoading}>
-                {columns[stage.id]?.content.length ? columns[stage.id].content.map((job) => <article className="job-board-card" key={job.id}>
-                  <div className="job-board-card-meta">
-                    <span className="job-board-reference">{job.reference}</span>
-                    <span className="job-board-card-stage">{stage.label}</span>
+                <div className="bookings-card job-board-results">
+                  <div className="job-board-card-grid" aria-busy={pageLoading}>
+                  {columns[stage.id]?.content.length ? columns[stage.id].content.map((job) => <article className="job-board-card" key={job.id}>
+                    <div className="job-board-card-meta">
+                      <span className="job-board-reference">{job.reference}</span>
+                      <span className="job-board-card-stage">{stage.label}</span>
+                    </div>
+                    <h4><FaCarSide aria-hidden="true" /> {job.vehicleName}</h4>
+                    <p>{job.registrationNumber || "Registration not recorded"}</p>
+                    <p className="job-board-service">{job.serviceName}</p>
+                    <dl><div><dt>Customer</dt><dd>{job.customerName}</dd></div>
+                      <div><dt>Technician</dt><dd>{job.technicians.length ? job.technicians.map((technician) => technician.name).join(", ") : "Unassigned"}</dd></div>
+                      <div><dt>Checked in</dt><dd>{job.checkedInAt ? dateTime(job.checkedInAt) : "Not checked in"}</dd></div>
+                      <div><dt>In this stage since</dt><dd>{dateTime(job.stageEnteredAt)}</dd></div>
+                      {job.promisedAt && <div><dt>Promised completion</dt><dd>{dateTime(job.promisedAt)}</dd></div>}
+                    </dl>
+                    <div className="job-board-card-footer">
+                      <button type="button" className="job-board-open" aria-label={`View details for job ${job.reference}`}
+                        onClick={() => setSelectedJobId(job.id)}>View details <FaArrowRight aria-hidden="true" /></button>
+                    </div>
+                  </article>) : <div className="job-board-placeholder"><FaCarSide aria-hidden="true" /><span>No jobs in this stage</span></div>}
                   </div>
-                  <h4><FaCarSide aria-hidden="true" /> {job.vehicleName}</h4>
-                  <p>{job.registrationNumber || "Registration not recorded"}</p>
-                  <p className="job-board-service">{job.serviceName}</p>
-                  <dl><div><dt>Customer</dt><dd>{job.customerName}</dd></div>
-                    <div><dt>Technician</dt><dd>{job.technicians.length ? job.technicians.map((technician) => technician.name).join(", ") : "Unassigned"}</dd></div>
-                    <div><dt>Checked in</dt><dd>{job.checkedInAt ? dateTime(job.checkedInAt) : "Not checked in"}</dd></div>
-                    <div><dt>In this stage since</dt><dd>{dateTime(job.stageEnteredAt)}</dd></div>
-                    {job.promisedAt && <div><dt>Promised completion</dt><dd>{dateTime(job.promisedAt)}</dd></div>}
-                  </dl>
-                  <div className="job-board-card-footer">
-                    <button type="button" className="job-board-open" aria-label={`View details for job ${job.reference}`}
-                      onClick={() => setSelectedJobId(job.id)}>View details <FaArrowRight aria-hidden="true" /></button>
-                  </div>
-                </article>) : <div className="job-board-placeholder"><FaCarSide aria-hidden="true" /><span>No jobs in this stage</span></div>}
+                  {columnErrors[stage.id] && <p className="job-board-error" role="alert">{columnErrors[stage.id]}</p>}
+                  <StagePagination page={columns[stage.id]} busy={pageLoading}
+                    onPageChange={(page) => loadPage(stage.id, page)} />
                 </div>
-                {columnErrors[stage.id] && <p className="job-board-error" role="alert">{columnErrors[stage.id]}</p>}
-                <StagePagination page={columns[stage.id]} busy={pageLoading}
-                  onPageChange={(page) => loadPage(stage.id, page)} />
               </section>
             ))}
         </div>

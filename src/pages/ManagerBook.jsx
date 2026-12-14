@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { FaArrowRight, FaCheckCircle, FaPlus, FaTools } from "react-icons/fa";
+import { useLocation, useNavigate } from "react-router-dom";
+import { FaArrowRight, FaCheckCircle, FaPlus } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import { createBooking } from "../services/bookingService.js";
+import { getCustomer } from "../services/customerPortalService.js";
 import { date, money, name } from "../components/portal/portalFormat.js";
 import BookingDateField from "../components/BookingDateField.jsx";
 import { useHolidays } from "../hooks/useHolidays.js";
@@ -11,31 +12,28 @@ import { PageHeader } from "../components/portal/PortalUi.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { PortalPageState } from "../components/portal/PortalUi.jsx";
 import { useSessionUser } from "../services/session.js";
+import BookingServicePicker, { bookingServiceOptions } from "../components/portal/BookingServicePicker.jsx";
+import "../styles/CustomerBook.css";
 
 export default function ManagerBook() {
   const user = useSessionUser();
   const portal = usePortalData();
-  const [vehicleModal, setVehicleModal] = useState(false);
-  const customerId = user?.id ?? user?.userId;
+  const [vehicleOwner, setVehicleOwner] = useState(null);
   return (
     <PortalPageState {...portal}>
-      <div className="customer-portal">
+      <div className="customer-portal customer-book">
         <ManagerBookForm
           user={user}
           data={portal.data}
           refresh={portal.refresh}
-          setVehicleModal={setVehicleModal}
+          openVehicleModal={setVehicleOwner}
         />
-        {vehicleModal && (
+        {vehicleOwner && (
           <AddVehicleModal
-            customer={{
-              id: customerId,
-              firstName: user.firstName,
-              lastName: user.lastName,
-            }}
-            onClose={() => setVehicleModal(false)}
+            customer={vehicleOwner}
+            onClose={() => setVehicleOwner(null)}
             onCreated={() => {
-              setVehicleModal(false);
+              setVehicleOwner(null);
               portal.refresh();
             }}
           />
@@ -45,19 +43,21 @@ export default function ManagerBook() {
   );
 }
 
-function ManagerBookForm({ user, data, refresh, setVehicleModal }) {
+function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const options = bookingServiceOptions(data);
   const [step, setStep] = useState(1);
   const holidays = useHolidays();
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(() => ({
     vehicleId: "",
-    selections: [],
+    selections: options.some((option) => option.key === state?.selection) ? [state.selection] : [],
     preferredDate: "",
     preferredTime: "",
     preferredContactMethod: "phone",
     concern: "",
     otherConcern: "",
-  });
+  }));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const concerns = [
@@ -77,26 +77,23 @@ function ManagerBookForm({ user, data, refresh, setVehicleModal }) {
     const hour = Math.floor(minutes / 60);
     return `${String(hour % 12 || 12).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
   });
-  const options = [
-    ...data.catalogs.map((x) => ({
-      ...x,
-      key: `catalog:${x.id}`,
-      type: "Package",
-    })),
-    ...data.services
-      .filter((x) => x.individuallyBookable !== false)
-      .map((x) => ({
-        ...x,
-        key: `service:${x.id}`,
-        type: "Individual service",
-      })),
-  ];
   const selectedVehicle = data.vehicles.find(
     (v) => Number(v.id) === Number(form.vehicleId),
   );
   const selectedOptions = options.filter((option) =>
     form.selections.includes(option.key),
   );
+  const addVehicle = async () => {
+    if (!selectedVehicle?.customerId) {
+      navigate("/customers");
+      return;
+    }
+    try {
+      openVehicleModal(await getCustomer(selectedVehicle.customerId));
+    } catch (error) {
+      setMessage(error.message || "Unable to load the vehicle owner.");
+    }
+  };
   const toggleSelection = (key) => {
     const option = options.find((item) => item.key === key);
     if (!option) return;
@@ -120,7 +117,7 @@ function ManagerBookForm({ user, data, refresh, setVehicleModal }) {
   };
   const next = () => {
     setMessage("");
-    if (step === 1 && (!form.vehicleId || !form.selections.length)) {
+    if (step === 1 && (!selectedVehicle?.customerId || !form.selections.length)) {
       setMessage(
         "Select a vehicle and add at least one service or package to your cart.",
       );
@@ -155,7 +152,7 @@ function ManagerBookForm({ user, data, refresh, setVehicleModal }) {
     setMessage("");
     try {
       await createBooking({
-        customerId: user.id ?? user.userId,
+        customerId: selectedVehicle.customerId,
         vehicleId: Number(form.vehicleId),
         items: form.selections.map((key) => {
           const [kind, id] = key.split(":");
@@ -186,8 +183,8 @@ function ManagerBookForm({ user, data, refresh, setVehicleModal }) {
         subtitle="Schedule expert care for your vehicle in a few simple steps."
         action={
           <button
-            className="cp-secondary"
-            onClick={() => setVehicleModal(true)}
+            className="cp-primary"
+            onClick={addVehicle}
           >
             <FaPlus /> Add vehicle
           </button>
@@ -203,6 +200,8 @@ function ManagerBookForm({ user, data, refresh, setVehicleModal }) {
             <div className="cp-step-wrap" key={item.number}>
               <button
                 type="button"
+                aria-label={item.label}
+                aria-current={step === item.number ? "step" : undefined}
                 className={`${step === item.number ? "active" : ""} ${step > item.number ? "complete" : ""}`}
                 onClick={() => {
                   if (item.number < step) setStep(item.number);
@@ -244,44 +243,8 @@ function ManagerBookForm({ user, data, refresh, setVehicleModal }) {
               <span className="cp-label">
                 Add services or packages to your cart
               </span>
-              <div className="cp-service-options">
-                {options.map((o) => {
-                  const selected = form.selections.includes(o.key);
-                  const mixedWithCart =
-                    selectedOptions.length > 0 &&
-                    !selected &&
-                    selectedOptions[0].type !== o.type;
-                  return (
-                    <button
-                      type="button"
-                      key={o.key}
-                      className={selected ? "selected" : ""}
-                      disabled={mixedWithCart}
-                      onClick={() => toggleSelection(o.key)}
-                    >
-                      {o.imageUrl ? (
-                        <img
-                          className="cp-option-image"
-                          src={o.imageUrl}
-                          alt=""
-                        />
-                      ) : (
-                        <FaTools />
-                      )}
-                      <strong>{name(o)}</strong>
-                      <small>
-                        {o.type} ·{" "}
-                        {o.estimatedDurationMinutes
-                          ? `${o.estimatedDurationMinutes} min`
-                          : "Time not specified"}
-                      </small>
-                      <span className="cp-cart-toggle">
-                        {selected ? "Added to cart · Remove" : "Add to cart"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <BookingServicePicker options={options} selections={form.selections}
+                selectedOptions={selectedOptions} onToggle={toggleSelection} />
               <div className="cp-cart-summary">
                 <b>
                   Your cart · {selectedOptions.length} item

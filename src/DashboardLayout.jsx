@@ -1,11 +1,20 @@
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "./Navbar.jsx";
 import Sidebar from "./Sidebar.jsx";
+import { getRole, useSessionUser } from "./services/session.js";
 import "./layout.css";
+import "./styles/CustomerWorkspace.css";
+
+const redesignedCustomerPages = new Set(["support", "vehicles"]);
 
 export default function DashboardLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const user = useSessionUser();
+  const page = pathname.split("/")[1].toLowerCase();
+  const redesignedWorkspace = page === "profile"
+    || ((user?.role ?? getRole()) === "customer" && redesignedCustomerPages.has(page));
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -23,12 +32,13 @@ export default function DashboardLayout() {
       <Navbar
         menuOpen={menuOpen}
         onMenuToggle={() => setMenuOpen((previous) => !previous)}
+        useProfilePreferences={redesignedWorkspace}
       />
       <Sidebar
         mobileOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
       />
-      <main className="app-content">
+      <main className={redesignedWorkspace ? "app-content customer-workspace" : "app-content"}>
         <Outlet />
       </main>
     </div>

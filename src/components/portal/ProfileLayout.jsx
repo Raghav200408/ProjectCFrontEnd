@@ -10,6 +10,9 @@ export default function ProfileLayout({
   loading,
   onSubmit,
   children,
+  navigation,
+  activeSectionContent,
+  profilePhoto,
 }) {
   const update = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -19,16 +22,18 @@ export default function ProfileLayout({
     <>
       <PageHeader
         title="My Profile"
-        subtitle="Manage your account information."
+        subtitle={navigation ? "Manage your account information and preferences." : "Manage your account information."}
       />
-      <div className="cp-profile">
-        <aside>
+      <div className={navigation ? "cp-profile cp-profile-reference" : "cp-profile"}>
+        {navigation ?? <aside>
           <span><FaUser /></span>
           <strong>{user.firstName} {user.lastName}</strong>
           <small>{roleLabel}</small>
-        </aside>
-        <form onSubmit={onSubmit}>
+        </aside>}
+        {activeSectionContent}
+        <form hidden={Boolean(activeSectionContent)} onSubmit={onSubmit}>
           <h2>Personal Information</h2>
+          {profilePhoto}
           {message && <div className="cp-message">{message}</div>}
           {loading ? (
             <p>Loading {roleLabel.toLowerCase()} profile…</p>

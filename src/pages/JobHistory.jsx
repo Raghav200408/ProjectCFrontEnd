@@ -226,7 +226,7 @@ export default function JobHistory() {
                     )),
                       <div key="cell-1"><button
                         type="button"
-                        className="jh-view"
+                        className="jh-view jh-view-primary"
                         onClick={() => setSelected(job)}
                       >
                         View

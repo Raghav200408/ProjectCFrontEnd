@@ -167,6 +167,7 @@ export default function Invoices() {
                     <td>
                       <button
                         type="button"
+                        className="cp-primary invoice-list-view"
                         onClick={() => setSelected(invoice)}
                       >
                         View invoice

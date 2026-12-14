@@ -45,5 +45,5 @@
 .technicians-page button:focus-visible, .technicians-page a:focus-visible, .technicians-page select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 640px) { .technicians-toolbar, .technicians-footer { padding: 16px; } }
 .technician-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 4px 0; }
-.technicians-table a.technician-schedule-link { display: inline-flex; align-items: center; text-decoration: none; }
-.technicians-table a.technician-schedule-link:hover { text-decoration: none; }
+.technicians-table a.technician-schedule-link { display: inline-flex; align-items: center; border-color: var(--border); background: #fff; color: var(--navy); text-decoration: none; }
+.technicians-table a.technician-schedule-link:hover { background: #f3f6fa; }

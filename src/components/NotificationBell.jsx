@@ -4,12 +4,18 @@ import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/apiClient.js";
 import "../styles/NotificationBell.css";
 
-export default function NotificationBell({ userId }) {
+export default function NotificationBell({ userId, preferences }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const filtered = preferences?.bookingAlerts === false || preferences?.pickupAlerts === false;
+  const visibleItems = items.filter((item) => {
+    if (item.type === "ready_for_pickup") return preferences?.pickupAlerts !== false;
+    return !item.bookingId || preferences?.bookingAlerts !== false;
+  });
+  const visibleUnread = filtered ? visibleItems.filter((item) => !item.readAt).length : unread;
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -40,21 +46,36 @@ export default function NotificationBell({ userId }) {
 
   const markAllRead = async () => {
     try {
-      await apiRequest("/api/notifications/read-all", { method: "PATCH" });
-      setItems((current) => current.map((item) => ({ ...item, readAt: item.readAt || new Date().toISOString() })));
-      setUnread(0);
+      if (filtered) {
+        const ids = new Set(visibleItems.filter((item) => !item.readAt).map((item) => item.id));
+        const results = await Promise.allSettled([...ids].map(async (id) => {
+          await apiRequest(`/api/notifications/${id}/read`, { method: "PATCH" });
+          return id;
+        }));
+        const readIds = new Set(results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []));
+        const readAt = new Date().toISOString();
+        setItems((current) => current.map((item) => readIds.has(item.id) ? { ...item, readAt } : item));
+        setUnread((count) => Math.max(0, count - readIds.size));
+        if (readIds.size !== ids.size) setError("Could not mark all visible notifications as read.");
+      } else {
+        await apiRequest("/api/notifications/read-all", { method: "PATCH" });
+        setItems((current) => current.map((item) => ({ ...item, readAt: item.readAt || new Date().toISOString() })));
+        setUnread(0);
+      }
     } catch { setError("Could not mark notifications as read."); }
   };
 
   return <div className="notification-bell">
-    <button type="button" className="notification-bell-button" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-      <FaBell />{unread > 0 && <span className="notification-bell-count">{unread > 9 ? "9+" : unread}</span>}
+    <button type="button" className="notification-bell-button" aria-label={`Notifications, ${visibleUnread} unread`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      <FaBell />{visibleUnread > 0 && <span className="notification-bell-count">{visibleUnread > 9 ? "9+" : visibleUnread}</span>}
     </button>
     {open && <div className="notification-bell-panel">
-      <div className="notification-bell-header"><strong>Notifications</strong><button type="button" onClick={markAllRead} disabled={!unread}>Mark all read</button></div>
+      <div className="notification-bell-header"><strong>Notifications</strong><button type="button" onClick={markAllRead} disabled={!visibleUnread}>Mark all read</button></div>
       {error && <p className="notification-bell-error" role="alert">{error}</p>}
-      {!items.length && !error && <p className="notification-bell-empty">No notifications yet.</p>}
-      <div className="notification-bell-list">{items.map((item) => <button type="button" key={item.id} className={`notification-bell-item ${item.readAt ? "" : "unread"}`} onClick={() => markRead(item)}>
+      {!visibleItems.length && !error && <p className="notification-bell-empty">
+        {filtered ? "No notifications to show." : "No notifications yet."}
+      </p>}
+      <div className="notification-bell-list">{visibleItems.map((item) => <button type="button" key={item.id} className={`notification-bell-item ${item.readAt ? "" : "unread"}`} onClick={() => markRead(item)}>
         <strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.createdAt).toLocaleString()}</small>
       </button>)}</div>
     </div>}

@@ -403,3 +403,10 @@
 .booking-date-help { display: block; margin-top: 4px; color: #5f6f88; font-size: 11.5px; font-weight: 500; line-height: 1.4; }
 .booking-date-error { display: block; margin-top: 4px; color: #b72a35; font-size: 12px; font-weight: 600; line-height: 1.4; }
 input[aria-invalid="true"] { border-color: #d81f26 !important; outline-color: #d81f26; }
+.navbar .navbar-profile-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
