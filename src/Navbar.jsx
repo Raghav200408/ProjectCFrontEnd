@@ -1,4 +1,4 @@
-import { FaBars, FaSignOutAlt, FaTimes } from "react-icons/fa";
+import { FaBars, FaBell, FaSearch, FaSignOutAlt, FaTimes } from "react-icons/fa";
 import NotificationBell from "./components/NotificationBell.jsx";
 import { useNavigate } from "react-router-dom";
 import { clearSession, useSessionUser } from "./services/session.js";
@@ -7,6 +7,7 @@ function Navbar({ menuOpen, onMenuToggle }) {
   const user = useSessionUser();
   const navigate = useNavigate();
   const initials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`;
+  const isTechnician = user?.role === "technician";
 
   const handleLogout = () => {
     clearSession();
@@ -26,12 +27,21 @@ function Navbar({ menuOpen, onMenuToggle }) {
         {menuOpen ? <FaTimes /> : <FaBars />}
       </button>
 
+      {isTechnician && (
+        <label className="technician-navbar-search">
+          <FaSearch aria-hidden="true" />
+          <input aria-label="Search jobs, vehicles, or notes" placeholder="Search jobs, vehicles, or notes..." />
+          <kbd>Ctrl K</kbd>
+        </label>
+      )}
+
       <span className="navbar-brand">
         Auto<span>Care</span>
       </span>
 
       <div className="navbar-actions">
         <NotificationBell userId={user?.id} />
+        {isTechnician && <button type="button" className="technician-navbar-bell" aria-label="Notifications"><FaBell /><i /></button>}
         <div className="navbar-user">
           <span className="navbar-avatar" aria-hidden="true">
             {initials.toUpperCase()}
