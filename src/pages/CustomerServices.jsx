@@ -1,19 +1,13 @@
-import { Empty, PageHeader, PortalPageState } from "../components/portal/PortalUi.jsx";
+import { Empty, PageHeader, PortalPageState, ServiceCatalogToolbar } from "../components/portal/PortalUi.jsx";
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { FaArrowRight, FaCheckCircle } from "react-icons/fa";
 import { money, name } from "../components/portal/portalFormat.js";
 import { getCatalogs, getServices } from "../services/customerPortalService.js";
 import ServiceArtwork from "../components/portal/ServiceArtwork.jsx";
 import "../styles/ServicesCatalog.css";
 
-const filters = [
-  ["All", "All"],
-  ["Package", "Packages"],
-  ["Service", "Individual services"],
-];
-
-export default function CustomerServices({ canBook = true, canManage = false }) {
+export default function CustomerServices({ canBook = true }) {
   const [request, setRequest] = useState({ loading: true });
   const [attempt, setAttempt] = useState(0);
 
@@ -33,7 +27,6 @@ export default function CustomerServices({ canBook = true, canManage = false }) 
     <PageHeader
       title="Services"
       subtitle="Browse service packages and individual repairs."
-      action={canManage && <Link className="cp-secondary" to="/services?view=manage">Manage services</Link>}
     />
     <PortalPageState {...request} onRetry={() => {
       setRequest({ loading: true });
@@ -66,15 +59,7 @@ function CustomerServicesContent({ data, canBook }) {
   };
   return (
     <>
-      <div className="services-catalog-toolbar">
-        <div className="services-catalog-filters" role="group" aria-label="Filter services">
-          {filters.map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={filter === value}
-              onClick={() => setFilter(value)}>{label}</button>
-          ))}
-        </div>
-        <span role="status">{visibleItems.length} shown</span>
-      </div>
+      <ServiceCatalogToolbar filter={filter} onFilter={setFilter} count={visibleItems.length} />
       {visibleItems.length ? <div className="services-catalog-grid">
         {visibleItems.map((item) => {
           const price =

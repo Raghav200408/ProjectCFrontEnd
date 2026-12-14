@@ -1,12 +1,3 @@
-.services-catalog .cp-page-header a,
-.services-catalog-back {
-  text-decoration: none;
-}
-
-.services-catalog-back {
-  margin-bottom: 14px;
-}
-
 .services-catalog-toolbar {
   display: flex;
   align-items: center;
@@ -70,7 +61,7 @@
   font-weight: 700;
 }
 
-.services-catalog-body h2 {
+.services-catalog-body :is(h2, h3) {
   margin: 3px 0 0;
   color: var(--navy);
   font-size: 17px;
@@ -152,3 +143,17 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 16px;
 }
+
+.services-management-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.services-catalog-body .services-management-package {
+  font-size: 12px;
+}
+
+.ms-catalog-group + .ms-catalog-group { margin-top: 24px; }
+.ms-catalog-group > h2 { margin: 0 0 14px; }

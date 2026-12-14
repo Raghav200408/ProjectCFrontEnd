@@ -16,14 +16,16 @@ export default function ServiceArtwork({ item }) {
   const [imageFailed, setImageFailed] = useState(false);
   const type = item.type === "Individual service" ? "Service" : item.type;
   const cell = illustrations.get(`${type}:${name(item).trim().toLowerCase()}`);
+  if (item.imageUrl && !imageFailed) {
+    return <span className="services-catalog-art">
+      <img src={item.imageUrl} alt="" loading="lazy" onError={() => setImageFailed(true)} />
+    </span>;
+  }
   if (cell) {
     const [column, row] = cell;
     return <span className="services-catalog-art" aria-hidden="true">
       <span style={{ backgroundPosition: `${column * (100 / 3)}% ${row * 100}%` }} />
     </span>;
   }
-  if (!item.imageUrl || imageFailed) return null;
-  return <span className="services-catalog-art">
-    <img src={item.imageUrl} alt="" loading="lazy" onError={() => setImageFailed(true)} />
-  </span>;
+  return null;
 }

@@ -1,3 +1,4 @@
+import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -436,7 +437,7 @@ function TechnicianSchedule() {
             <button type="button" aria-label={view === "week" ? "Next week" : "Next day"} onClick={() => move(1)}><FaChevronRight aria-hidden="true" /></button>
           </div>
           <label className="schedule-field">
-            <input type="date" aria-label="Date" value={anchorIso} onChange={(event) => event.target.value && update({ date: event.target.value })} />
+            <CalendarInput aria-label="Date" value={anchorIso} onChange={(event) => event.target.value && update({ date: event.target.value })} />
           </label>
           <strong className="schedule-range">
             {view === "week" ? `${shortDate(weekStart)} – ${shortDate(addDays(weekStart, 6))} ${weekStart.getFullYear()}` : longDate(anchor)}

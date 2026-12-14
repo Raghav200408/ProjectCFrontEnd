@@ -1,3 +1,4 @@
+import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaExclamationTriangle, FaPlus, FaTrashAlt } from "react-icons/fa";
@@ -98,7 +99,7 @@ function ManagerHolidays() {
         <h3>Add a holiday</h3>
         <div className="holidays-form-row">
           <label>Date *
-            <input type="date" min={today} value={form.date} required
+            <CalendarInput min={today} value={form.date} required
               onChange={(event) => { setForm({ ...form, date: event.target.value }); setFormError(""); }} />
             {form.date && isSunday(form.date) && <small>This is a Sunday. The workshop is already closed on Sundays.</small>}
           </label>
