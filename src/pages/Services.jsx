@@ -10,6 +10,8 @@ export default function Services() {
       return <CustomerServices />;
     case "manager":
       return <ManagerServices />;
+    case "technician":
+      return <CustomerServices canBook={false} />;
     default:
       return <Navigate to={user ? "/unauthorized" : "/login"} replace />;
   }

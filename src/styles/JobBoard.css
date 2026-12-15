@@ -29,7 +29,6 @@
 .job-booking-option.is-selected { border-color: var(--selection-border); background: var(--selection-fill); }
 .job-booking-option input { margin-top: 4px; accent-color: var(--accent); }
 .job-booking-option small { display: block; margin-top: 5px; color: var(--muted); overflow-wrap: anywhere; }
-.job-board-pagination { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 0; font-size: 12px; }
 .customer-form textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; resize: vertical; }
 .job-board-refresh, .job-board-load-more, .job-board-error button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; background: #fff; color: #142237; font-size: 12px; cursor: pointer; }
 .job-board-refresh:disabled, .job-board-load-more:disabled { opacity: .5; cursor: not-allowed; }
@@ -179,43 +178,30 @@
   align-items: center;
   gap: 6px;
   width: auto;
-  color: #a11c2a;
+  padding: 7px 11px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
   min-height: 27px;
   font-size: 13px;
 }
-.job-board-pager {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.job-board-card-footer .job-board-open:hover {
+  border-color: var(--accent-dark);
+  background: var(--accent-dark);
+  text-decoration: none;
+}
+.job-board-results .job-board-card-grid {
+  padding: 14px;
+  background: var(--app-canvas);
+}
+
+.job-board-results .bookings-pagination {
+  justify-content: flex-end;
+}
+
+.job-board-results .bookings-pagination > div {
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 12px;
-  border: 1px solid #dbe4ef;
-  border-radius: 10px;
-  background: #fff;
-  color: #263750;
-  font-size: 13px;
-}
-.job-board-pager > div { display: flex; gap: 4px; flex-wrap: wrap; }
-.job-board-pager button {
-  min-width: 32px;
-  min-height: 34px;
-  padding: 0 7px;
-  border: 1px solid #dbe4ef;
-  border-radius: 7px;
-  background: #fff;
-  color: #263750;
-  cursor: pointer;
-}
-.job-board-pager button:hover:enabled { background: #f1f5f9; }
-.job-board-pager button:disabled { opacity: .55; cursor: default; }
-.job-board-pager button[aria-current="page"] {
-  opacity: 1;
-  border-color: var(--selection-border);
-  background: var(--selection-fill);
-  color: var(--selection-ink);
-  font-weight: 700;
 }
 @media (max-width: 1160px) {
   .job-board-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

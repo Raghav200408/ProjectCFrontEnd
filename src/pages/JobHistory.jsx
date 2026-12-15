@@ -68,7 +68,13 @@ function FilterPill({ icon, label, children }) {
   const ref = useRef(null);
 
   useEffect(() => {
-    const close = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    const close = (event) => {
+      if (!(event.target instanceof Element) || ref.current?.contains(event.target)) return;
+      const calendar = event.target.closest(".calendar-popover");
+      const triggers = ref.current?.querySelectorAll('[aria-haspopup="dialog"]') ?? [];
+      if (calendar && [...triggers].some((trigger) => trigger.getAttribute("aria-controls") === calendar.id)) return;
+      setOpen(false);
+    };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
@@ -226,7 +232,7 @@ export default function JobHistory() {
                     )),
                       <div key="cell-1"><button
                         type="button"
-                        className="jh-view"
+                        className="jh-view jh-view-primary"
                         onClick={() => setSelected(job)}
                       >
                         View

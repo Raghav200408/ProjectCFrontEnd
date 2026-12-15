@@ -84,7 +84,7 @@ dialog::backdrop {
       resize: vertical;
     }
 
-    & .calendar-field > input {
+    & .calendar-input-control > input {
       padding-inline-end: 38px;
     }
 
@@ -267,13 +267,18 @@ input:focus-visible {
 }
 
 .calendar-field {
-  position: relative;
   display: block;
   min-width: 0;
   flex: 1;
 }
 
-.calendar-field > input:is([type="date"], [type="datetime-local"]) {
+.calendar-input-control {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.calendar-input-control > input:is([type="date"], [type="datetime-local"]) {
   width: 100%;
   min-width: 0;
   padding-right: 38px;
@@ -282,7 +287,7 @@ input:focus-visible {
 .calendar-trigger {
   position: absolute;
   inset: 0 4px 0 auto;
-  display: none;
+  display: grid;
   width: 32px;
   align-content: center;
   justify-content: center;
@@ -292,40 +297,82 @@ input:focus-visible {
   cursor: pointer;
 }
 
-@supports selector(:popover-open) {
-  .calendar-field > input::-webkit-calendar-picker-indicator {
-    display: none;
-  }
-
-  .calendar-trigger {
-    display: grid;
-  }
+.calendar-input-control > input::-webkit-calendar-picker-indicator {
+  display: none;
 }
 
 .calendar-trigger:focus-visible {
   outline: 2px solid var(--accent);
 }
 
-.calendar-field:has(input:disabled) > .calendar-trigger,
+.calendar-input-control > input:disabled + .calendar-trigger,
 .calendar-trigger[aria-disabled="true"] {
   visibility: hidden;
 }
 
-.calendar-popover[popover] {
+.calendar-popover {
+  box-sizing: border-box;
+  width: min(304px, calc(100% - 24px));
   position: fixed;
   inset: auto;
-  width: min(264px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
   margin: 0;
-  padding: 8px;
+  padding: 12px;
   overflow: auto;
   overscroll-behavior: contain;
+  box-shadow: 0 8px 28px rgb(15 23 42 / 16%);
   border: 1px solid #dce2eb;
-  border-radius: 16px;
+  border-radius: 10px;
   background: #fff;
   color: #142237;
-  box-shadow: 0 12px 36px #0b1b3526;
   font: 14px "Segoe UI", sans-serif;
+}
+
+.calendar-popover:not([popover]) {
+  display: block;
+  position: static;
+  width: min(304px, 100%);
+  margin-top: 8px;
+  box-shadow: none;
+}
+
+.calendar-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.calendar-popover .calendar-dialog-header button:hover {
+  background: var(--selection-fill);
+}
+
+.calendar-popover[data-compact] {
+  padding: 8px;
+}
+
+.calendar-popover[data-compact] .calendar-dialog-header {
+  margin-bottom: 4px;
+}
+
+.calendar-popover[data-compact] .calendar-days {
+  grid-auto-rows: 24px;
+  gap: 1px;
+  margin-block: 3px;
+}
+
+.calendar-popover[data-compact] .calendar-days button {
+  min-height: 24px;
+}
+
+.calendar-popover[data-compact] .calendar-time > input {
+  min-height: 32px;
+  height: 32px;
+}
+
+.calendar-time > input {
+  flex: 1;
+  min-width: 0;
 }
 
 .calendar-month {

@@ -1,98 +1,101 @@
-import { usePortalData } from "../components/portal/usePortalData.js";
-import { PortalPageState } from "../components/portal/PortalUi.jsx";
-import { PageHeader } from "../components/portal/PortalUi.jsx";
-import { useState } from "react";
+import { Empty, PageHeader, PortalPageState, ServiceCatalogToolbar } from "../components/portal/PortalUi.jsx";
+import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaArrowRight, FaCheckCircle, FaTools } from "react-icons/fa";
+import { FaArrowRight, FaCheckCircle } from "react-icons/fa";
 import { money, name } from "../components/portal/portalFormat.js";
+import { getCatalogs, getServices } from "../services/customerPortalService.js";
+import ServiceArtwork from "../components/portal/ServiceArtwork.jsx";
+import "../styles/ServicesCatalog.css";
 
-export default function CustomerServices() {
-  const portal = usePortalData();
-  return <PortalPageState {...portal}><div className="customer-portal"><CustomerServicesContent data={portal.data} /></div></PortalPageState>;
+export default function CustomerServices({ canBook = true }) {
+  const [request, setRequest] = useState({ loading: true });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getCatalogs(), getServices()])
+      .then(([catalogs, services]) => {
+        if (active) setRequest({ data: { catalogs, services }, loading: false });
+      })
+      .catch((failure) => {
+        if (active) setRequest({ error: failure.message || "Unable to load services.", loading: false });
+      });
+    return () => { active = false; };
+  }, [attempt]);
+
+  return <div className="customer-portal services-catalog">
+    <PageHeader
+      title="Services"
+      subtitle="Browse service packages and individual repairs."
+    />
+    <PortalPageState {...request} onRetry={() => {
+      setRequest({ loading: true });
+      setAttempt((value) => value + 1);
+    }}>
+      {request.data && <CustomerServicesContent data={request.data} canBook={canBook} />}
+    </PortalPageState>
+  </div>;
 }
 
-
-function CustomerServicesContent({ data }) {
+function CustomerServicesContent({ data, canBook }) {
   const navigate = useNavigate();
   const [selectedPackage, setSelectedPackage] = useState(null);
+  const [selectedService, setSelectedService] = useState(null);
+  const [filter, setFilter] = useState("All");
   const items = [
     ...data.catalogs.map((x) => ({ ...x, type: "Package" })),
     ...data.services.map((x) => ({ ...x, type: "Service" })),
   ];
+  const visibleItems = items.filter((item) => filter === "All" || filter === item.type);
   const includedServices = selectedPackage
     ? data.services.filter(
         (service) =>
           Number(service.serviceCatalogId) === Number(selectedPackage.id),
       )
     : [];
+  const bookItem = (item) => {
+    const selection = `${item.type === "Package" ? "catalog" : "service"}:${item.id}`;
+    navigate("/book", { state: { selection } });
+  };
   return (
     <>
-      <PageHeader
-        title="Services"
-        subtitle="Explore available service packages and individual repairs."
-      />
-      <div className="cp-catalog-grid">
-        {items.map((item, index) => {
+      <ServiceCatalogToolbar filter={filter} onFilter={setFilter} count={visibleItems.length} />
+      {visibleItems.length ? <div className="services-catalog-grid">
+        {visibleItems.map((item) => {
           const price =
             item.type === "Package" ? item.packagePrice : item.individualPrice;
           return (
-            <article key={`${item.type}-${item.id}`}>
-              {item.imageUrl ? (
-                <img
-                  className="cp-catalog-image"
-                  src={item.imageUrl}
-                  alt={name(item)}
-                />
-              ) : (
-                <span className={`cp-service-icon tone-${index % 4}`}>
-                  <FaTools />
-                </span>
-              )}
-              <small>{item.type}</small>
-              <h3>{name(item)}</h3>
-              <p>
-                {item.description ||
-                  "Professional inspection and servicing by AutoCare technicians."}
-              </p>
-              <div className="cp-service-meta">
-                <span>
-                  <small>Estimated time</small>
-                  <b>
-                    {item.estimatedDurationMinutes
-                      ? `${item.estimatedDurationMinutes} min`
-                      : "Not specified"}
-                  </b>
-                </span>
-                <span>
-                  <small>
-                    {item.type === "Package"
-                      ? "Package price"
-                      : "Service price"}
-                  </small>
-                  <b>
-                    {price != null
-                      ? money(price, item.currency || "INR")
-                      : "Contact us"}
-                  </b>
-                </span>
-              </div>
-              <div className="cp-card-actions">
-                {item.type === "Package" && (
-                  <button
-                    className="cp-details-btn"
-                    onClick={() => setSelectedPackage(item)}
-                  >
-                    View details
+            <article className="services-catalog-card" key={`${item.type}-${item.id}`}>
+              <ServiceArtwork key={item.imageUrl} item={item} />
+              <div className="services-catalog-body">
+                <div>
+                  <small className="services-catalog-kind">{item.type}</small>
+                  <h2>{name(item)}</h2>
+                  {item.description && <p>{item.description}</p>}
+                </div>
+                <div className="services-catalog-meta">
+                  <strong>{price != null ? money(price, item.currency || "INR") : "Contact us"}</strong>
+                  {item.estimatedDurationMinutes > 0 && <span>{item.estimatedDurationMinutes} min</span>}
+                </div>
+                <div className="services-catalog-actions">
+                  {canBook && item.individuallyBookable !== false && (
+                    <button className="cp-primary" type="button" onClick={() => bookItem(item)}>
+                      Book now <FaArrowRight aria-hidden="true" />
+                    </button>
+                  )}
+                  <button className="cp-secondary" type="button" aria-label={`Details for ${name(item)}`}
+                    onClick={() => item.type === "Package" ? setSelectedPackage(item) : setSelectedService(item)}>
+                    Details
                   </button>
-                )}
-                <button onClick={() => navigate("/book")}>
-                  Book now <FaArrowRight />
-                </button>
+                </div>
               </div>
             </article>
           );
         })}
-      </div>
+      </div> : <Empty text={filter === "All" ? "No services available" : `No ${filter === "Package" ? "packages" : "individual services"} available`} />}
+      {selectedService && <IndividualServiceDetails service={selectedService}
+        onClose={() => setSelectedService(null)}
+        onBook={canBook && selectedService.individuallyBookable !== false ? bookItem : undefined} />}
       {selectedPackage && (
         <div
           className="cp-package-backdrop"
@@ -172,7 +175,7 @@ function CustomerServicesContent({ data }) {
               >
                 Close
               </button>
-              <button
+              {canBook && <button
                 className="cp-primary"
                 onClick={() => {
                   setSelectedPackage(null);
@@ -180,11 +183,48 @@ function CustomerServicesContent({ data }) {
                 }}
               >
                 Book this package <FaArrowRight />
-              </button>
+              </button>}
             </footer>
           </section>
         </div>
       )}
     </>
+  );
+}
+
+function IndividualServiceDetails({ service, onClose, onBook }) {
+  const dialog = useRef(null);
+  const title = useId();
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  return (
+    <dialog ref={dialog} className="cp-package-modal services-detail-dialog" aria-labelledby={title}
+      onCancel={onClose}>
+      <header>
+        <div>
+          <small>INDIVIDUAL SERVICE</small>
+          <h2 id={title}>{name(service)}</h2>
+        </div>
+        <button type="button" aria-label="Close service details" onClick={onClose}>×</button>
+      </header>
+      {service.description && <p className="cp-package-description">{service.description}</p>}
+      <div className="cp-package-summary services-detail-meta">
+        <span><b>{service.estimatedDurationMinutes > 0 ? `${service.estimatedDurationMinutes} min` : "Not specified"}</b>
+          Estimated time</span>
+        <span><b>{service.individualPrice != null ? money(service.individualPrice, service.currency || "INR") : "Contact us"}</b>
+          Service price</span>
+      </div>
+      <footer>
+        <button type="button" className="cp-secondary" onClick={onClose}>Close</button>
+        {onBook && <button type="button" className="cp-primary" onClick={() => onBook(service)}>
+          Book now <FaArrowRight aria-hidden="true" />
+        </button>}
+      </footer>
+    </dialog>
   );
 }

@@ -1,115 +1,152 @@
 import { useState } from "react";
-import { LuChevronDown, LuHeadset, LuMail, LuPhone, LuSearch } from "react-icons/lu";
+import { CalendarDays, CarFront, ChevronRight, Mail, MapPin, Phone, Plus, ReceiptText, Search, UserRound, Wrench } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PageHeader } from "../components/portal/PortalUi.jsx";
-import "../styles/CustomerSupport.css";
+import { saveCustomerProfilePreferences, useCustomerProfilePreferences } from "../services/customerProfileService.js";
+import { useSessionUser } from "../services/session.js";
 
 const supportEmail = "support@autocare.com";
-const questions = [
-  {
-    question: "How do I book a service?",
-    answer: "Select a vehicle and the services you need, choose your preferred date and time, then review and submit your request.",
-    link: "/book",
-    action: "Book a Service",
-  },
-  {
-    question: "Can I reschedule or cancel my booking?",
-    answer: "Open the booking’s Actions menu in My Bookings. The available options depend on the current booking status.",
-    link: "/bookings",
-    action: "Go to My Bookings",
-  },
-  {
-    question: "How do I check my service progress?",
-    answer: "Open My Bookings and select View Progress when it appears. For a completed service or one ready for pickup, select View Result.",
-    link: "/bookings",
-    action: "Go to My Bookings",
-  },
-  {
-    question: "How do I save or print my invoice?",
-    answer: "Once your invoice is finalized, select View invoice from the Invoices tab. Use Print / Save PDF in the statement to print it or save a copy.",
-    link: "/invoices",
-    action: "Go to Invoices",
-  },
-  {
-    question: "How do I add a vehicle?",
-    answer: "Open My Vehicles, select Add Vehicle, and enter your vehicle details. You can also upload a photo.",
-    link: "/vehicles",
-    action: "Go to My Vehicles",
-  },
-  {
-    question: "Where can I update my account details?",
-    answer: "Open Profile to review your personal information and update your account details.",
-    link: "/profile",
-    action: "Go to Profile",
-  },
+
+const topics = [
+  { icon: CalendarDays, title: "Booking a service", description: "Choose a vehicle and service, then select a preferred appointment.", path: "/book", action: "Book a service" },
+  { icon: Wrench, title: "Tracking a service", description: "Open a booking to see its current status and technician assignments.", path: "/bookings", action: "Go to My Bookings" },
+  { icon: ReceiptText, title: "Payments and invoices", description: "Open a finalized invoice to review charges or save a PDF.", path: "/invoices", action: "Go to Invoices" },
+  { icon: CarFront, title: "Managing vehicles", description: "See your registered vehicles and add a vehicle to your garage.", path: "/vehicles", action: "Go to My Vehicles" },
+  { icon: UserRound, title: "Account and profile", description: "Update your name, email address or phone number in your profile.", path: "/profile", action: "Go to My Profile" },
 ];
 
+function SupportRequests() {
+  const user = useSessionUser();
+  const customerId = user?.id ?? user?.userId;
+  const { supportDrafts } = useCustomerProfilePreferences(customerId);
+  const [editor, setEditor] = useState(null);
+  const [error, setError] = useState("");
+
+  function saveDrafts(drafts) {
+    try {
+      saveCustomerProfilePreferences(customerId, { supportDrafts: drafts });
+      setError("");
+      return true;
+    } catch (failure) {
+      setError(failure.message);
+      return false;
+    }
+  }
+
+  function save(event) {
+    event.preventDefault();
+    const subject = editor.subject.trim();
+    const message = editor.message.trim();
+    if (!subject || !message) {
+      setError("Enter a subject and describe what you need help with.");
+      return;
+    }
+    const draft = { id: editor.id ?? crypto.randomUUID(), subject, message };
+    const drafts = editor.id ? supportDrafts.map((item) => item.id === editor.id ? draft : item)
+      : [draft, ...supportDrafts];
+    if (saveDrafts(drafts)) setEditor(null);
+  }
+
+  return <section className="cp-panel cp-support-requests" aria-labelledby="support-requests-heading">
+    <div className="cp-support-request-heading">
+      <div>
+        <h2 id="support-requests-heading">My Support Requests</h2>
+        <p>Save drafts in this browser and send them from your email app. Replies arrive in your inbox.</p>
+      </div>
+      {!editor && <button type="button" className="cp-primary" onClick={() => {
+        setError("");
+        setEditor({ subject: "", message: "" });
+      }}><Plus size={16} aria-hidden="true" /> New request</button>}
+    </div>
+    {error && <p className="cp-inline-error" role="alert">{error}</p>}
+    {editor ? <form className="cp-support-request-form" onSubmit={save}>
+      <label>Subject
+        <input required maxLength={100} value={editor.subject}
+          onChange={(event) => setEditor({ ...editor, subject: event.target.value })} />
+      </label>
+      <label>Message
+        <textarea required rows={4} maxLength={1000} value={editor.message}
+          onChange={(event) => setEditor({ ...editor, message: event.target.value })} />
+      </label>
+      <div className="cp-support-request-actions">
+        <button type="button" className="cp-secondary" onClick={() => { setEditor(null); setError(""); }}>Cancel</button>
+        <button type="submit" className="cp-primary">Save draft</button>
+      </div>
+    </form> : supportDrafts.length === 0 && <div className="cp-profile-address-empty">
+      <Mail size={22} aria-hidden="true" />
+      <strong>No support drafts yet</strong>
+    </div>}
+    {supportDrafts.map((draft) => (
+      <article className="cp-support-request-card" key={draft.id}>
+        <h3>{draft.subject}</h3>
+        <p>{draft.message}</p>
+        <div className="cp-support-request-actions">
+          <button type="button" className="cp-row-action" onClick={() => { setEditor(draft); setError(""); }}>Edit</button>
+          <button type="button" className="cp-row-action" onClick={() => {
+            if (window.confirm("Remove this draft?") && saveDrafts(supportDrafts.filter((item) => item.id !== draft.id))
+              && editor?.id === draft.id) setEditor(null);
+          }}>Remove</button>
+          <a className="cp-primary" href={`mailto:${supportEmail}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.message)}`}>
+            <Mail size={15} aria-hidden="true" /> Open in email
+          </a>
+        </div>
+      </article>
+    ))}
+  </section>;
+}
+
 export default function Support() {
-  const [search, setSearch] = useState("");
-  const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = questions.filter(({ question, answer, action }) => {
-    const content = `${question} ${answer} ${action}`.toLowerCase();
-    return terms.every((term) => content.includes(term));
-  });
+  const [query, setQuery] = useState("");
+  const [showRequests, setShowRequests] = useState(false);
+  const search = query.trim().toLowerCase();
+  const matchingTopics = topics.filter(({ title, description }) =>
+    `${title} ${description}`.toLowerCase().includes(search),
+  );
 
   return (
-    <div className="customer-portal customer-support">
-      <PageHeader title="Support & Help" subtitle="Find answers to common questions or contact our support team." />
-
-      <div className="support-search" role="search">
-        <label htmlFor="support-search">Search help topics</label>
-        <div>
-          <LuSearch aria-hidden="true" />
-          <input
-            id="support-search"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Try booking, invoice, or vehicle"
-          />
+    <div className="customer-portal cp-reference-page cp-support-page">
+      <PageHeader title="Support & Help" subtitle="Find answers or contact our team." />
+      <div className="cp-support-toolbar">
+        <div className="cp-help-nav" aria-label="Support sections">
+          <button type="button" aria-pressed={!showRequests} onClick={() => setShowRequests(false)}>Help Center</button>
+          <button type="button" aria-pressed={showRequests} onClick={() => setShowRequests(true)}>My Support Requests</button>
         </div>
+        {!showRequests && <label className="cp-help-search">
+          <input type="search" aria-label="Search help articles" placeholder="Search for help articles..."
+            value={query} onChange={(event) => setQuery(event.target.value)} />
+          <span><Search size={16} aria-hidden="true" /></span>
+        </label>}
       </div>
-
-      <div className="support-content">
-        <section className="support-panel" aria-labelledby="support-faq-title">
-          <h2 id="support-faq-title">Frequently Asked Questions</h2>
-          {terms.length > 0 && (
-            <p className="support-results" role="status">
-              {matches.length === 0 ? "No matching questions. Try a different search." :
-                `${matches.length} ${matches.length === 1 ? "question" : "questions"} found`}
-            </p>
-          )}
-          <div className="support-questions">
-            {matches.map(({ question, answer, link, action }) => (
-              <details key={question} name="support-questions">
-                <summary>{question}<LuChevronDown aria-hidden="true" /></summary>
-                <div>
-                  <p>{answer}</p>
-                  <Link to={link}>{action}</Link>
-                </div>
-              </details>
+      <div className="cp-support-grid">
+        {showRequests ? <SupportRequests /> : <section className="cp-panel">
+            <h2>{search ? "Matching Topics" : "Popular Topics"}</h2>
+            {matchingTopics.length === 0 && <p role="status">No matching help topics.</p>}
+            {matchingTopics.map(({ icon: Icon, title, description, path, action }) => (
+            <details className="cp-help-topic" key={path}>
+              <summary>
+                <span className="cp-help-topic-icon"><Icon size={16} aria-hidden="true" /></span>
+                {title}<ChevronRight size={14} aria-hidden="true" />
+              </summary>
+              <p>{description}</p>
+              <Link to={path}>{action}</Link>
+            </details>
             ))}
+        </section>}
+        <section className="cp-panel cp-support-contact">
+          <h2>Contact Us</h2>
+          <p>Need more help? Our team is here for you.</p>
+          <div className="cp-contact">
+            <span className="cp-contact-icon"><Phone size={17} aria-hidden="true" /></span>
+            <div><b>Call Us</b><a href="tel:+914012345678">+91 40 1234 5678</a><small>Monday–Saturday, 9:00 AM–7:00 PM</small></div>
           </div>
-        </section>
-
-        <section className="support-panel support-contact" aria-labelledby="support-contact-title">
-          <h2 id="support-contact-title"><LuHeadset aria-hidden="true" /> Contact Support</h2>
-          <p>Need more help? Call or email our team.</p>
-          <dl>
-            <div>
-              <dt><LuPhone aria-hidden="true" /> Customer care</dt>
-              <dd><a href="tel:+914012345678">+91 40 1234 5678</a></dd>
-              <dd>Monday–Saturday, 9:00 AM–7:00 PM</dd>
-            </div>
-            <div>
-              <dt><LuMail aria-hidden="true" /> Email support</dt>
-              <dd><a href={`mailto:${supportEmail}`}>{supportEmail}</a></dd>
-              <dd>We usually reply within 24 hours.</dd>
-            </div>
-          </dl>
-          <a className="cp-primary support-email" href={`mailto:${supportEmail}`}>
-            <LuMail aria-hidden="true" /> Email Support
-          </a>
+          <div className="cp-contact">
+            <span className="cp-contact-icon"><Mail size={17} aria-hidden="true" /></span>
+            <div><b>Email Us</b><a href={`mailto:${supportEmail}`}>{supportEmail}</a><small>We usually reply within 24 hours.</small></div>
+          </div>
+          <div className="cp-contact">
+            <span className="cp-contact-icon"><MapPin size={17} aria-hidden="true" /></span>
+            <div><b>Visit Us</b><a href="https://www.google.com/maps/search/?api=1&query=Hyderabad+Telangana">123 Automotive Street</a><small>Hyderabad, Telangana 500081, India</small></div>
+          </div>
         </section>
       </div>
     </div>

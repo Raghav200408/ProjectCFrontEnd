@@ -1,6 +1,6 @@
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import { useEffect, useState } from "react";
-import ProfileLayout from "../components/portal/ProfileLayout.jsx";
+import AccountProfileLayout from "../components/portal/AccountProfileLayout.jsx";
 import { apiRequest } from "../services/apiClient.js";
 import { setSessionUser, useSessionUser } from "../services/session.js";
 
@@ -66,8 +66,7 @@ export default function ManagerProfile() {
   };
 
   return (
-    <div className="customer-portal">
-      <ProfileLayout
+    <AccountProfileLayout
         user={user}
         roleLabel="Manager"
         form={form}
@@ -118,7 +117,6 @@ export default function ManagerProfile() {
             />
           </label>
         </div>
-      </ProfileLayout>
-    </div>
+    </AccountProfileLayout>
   );
 }

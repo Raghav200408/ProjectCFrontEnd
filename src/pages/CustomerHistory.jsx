@@ -6,13 +6,15 @@ import {
   PortalPageState,
 } from "../components/portal/PortalUi.jsx";
 import { listMyInvoices } from "../services/invoiceService.js";
+import LiveUpdateNote from "../components/LiveUpdateNote.jsx";
+import "../styles/Bookings.css";
 
 const BookingInspectionResultsModal = lazy(
   () => import("../components/BookingInspectionResultsModal.jsx"),
 );
 
 export default function CustomerHistory() {
-  const portal = usePortalData();
+  const portal = usePortalData({ poll: true });
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [invoices, setInvoices] = useState([]);
   const [invoiceLoading, setInvoiceLoading] = useState(true);
@@ -67,6 +69,7 @@ export default function CustomerHistory() {
         <PageHeader
           title="Service History"
           subtitle="View completed and cancelled service records for your vehicles."
+          action={<LiveUpdateNote lastUpdated={portal.lastUpdated} />}
         />
         {invoiceError && (
           <p className="cp-inline-error" role="alert">

@@ -1,11 +1,13 @@
 import { useState } from "react";
-import ProfileLayout from "../components/portal/ProfileLayout.jsx";
+import { useNavigate } from "react-router-dom";
+import AccountProfileLayout from "../components/portal/AccountProfileLayout.jsx";
 import { updateCustomer } from "../services/customerService.js";
-import { setSessionUser, useSessionUser } from "../services/session.js";
-import "../styles/CustomerProfile.css";
+import { clearSession, setSessionUser, useSessionUser } from "../services/session.js";
 
 export default function CustomerProfile() {
   const user = useSessionUser();
+  const customerId = user.id ?? user.userId;
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     firstName: user.firstName || "",
     lastName: user.lastName || "",
@@ -13,10 +15,6 @@ export default function CustomerProfile() {
     phone: user.phone || "",
   });
   const [message, setMessage] = useState("");
-  const [messageIsError, setMessageIsError] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const initials = [user.firstName, user.lastName].map((part) => part?.trim()[0] || "").join("").toUpperCase();
-
   const save = async (event) => {
     event.preventDefault();
     if (saving) return;
@@ -25,7 +23,12 @@ export default function CustomerProfile() {
     setSaving(true);
 
     try {
-      const saved = await updateCustomer(user.id ?? user.userId, form);
+      const saved = await updateCustomer(customerId, form);
+      if (saved.email !== user.email) {
+        clearSession("Email updated. Sign in using your new email address.");
+        navigate("/login", { replace: true });
+        return;
+      }
       setSessionUser({ ...user, ...saved, userId: saved.id });
       setMessage("Profile updated successfully.");
     } catch (error) {
@@ -36,20 +39,6 @@ export default function CustomerProfile() {
     }
   };
 
-  return (
-    <div className="customer-portal customer-profile">
-      <ProfileLayout
-        user={user}
-        roleLabel="Customer"
-        form={form}
-        setForm={setForm}
-        message={message}
-        messageIsError={messageIsError}
-        loading={false}
-        saving={saving}
-        avatar={initials}
-        onSubmit={save}
-      />
-    </div>
-  );
+  return <AccountProfileLayout user={user} roleLabel="Customer" form={form}
+    setForm={setForm} message={message} loading={false} onSubmit={save} />;
 }
