@@ -52,7 +52,7 @@ export async function getTechnicianDetails(id) {
   return { technician, assignments };
 }
 
-export async function getTechnicianDashboardAssignments(userId) {
+export async function getTechnicianDashboardAssignments(userId, includeAllDates = false) {
   if (userId == null) {
     throw new Error("Your account ID is missing. Please sign in again.");
   }
@@ -62,7 +62,7 @@ export async function getTechnicianDashboardAssignments(userId) {
     throw new Error("No technician profile is linked to this account.");
   }
   const assignments = await apiRequest(
-    `/api/bookingAssignments/technician/${profile.profileId}`,
+    `/api/bookingAssignments/technician/${profile.profileId}${includeAllDates ? "?includeAllDates=true" : ""}`,
   );
   // Cancelled or rejected jobs (for example after a reassign) are not the technician's work.
   const ended = ["cancelled", "rejected"];

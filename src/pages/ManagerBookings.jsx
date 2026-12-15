@@ -2,6 +2,7 @@ import { BookingActions } from "../components/portal/PortalUi.jsx";
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FaPlus, FaSyncAlt } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 import AddBookingModal from "../components/AddBookingModal.jsx";
 import AssignTechnicianModal from "../components/AssignTechnicianModal.jsx";
 import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
@@ -44,6 +45,7 @@ const statusLabel = (status) =>
 function ManagerBookings() {
   const user = useSessionUser();
   const isCustomer = false;
+  const navigate = useNavigate();
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
@@ -361,7 +363,10 @@ function ManagerBookings() {
                           : booking.technicians.length
                             ? booking.technicians.join(", ")
                             : "Unassigned",
-                        <div key="cell-7">{(["completed", "ready_for_pickup"].includes(booking.status)
+                        <div key="cell-7">{booking.currentTechnicians?.some((technician) => String(technician.userId) === String(user.userId ?? user.id))
+                          && !["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status)
+                          && <button type="button" className="booking-view-result-button" onClick={() => navigate(`/manager-jobs/${booking.id}`)}>Work on Job</button>}
+                        {(["completed", "ready_for_pickup"].includes(booking.status)
                           || ["in_progress", "paused", "waiting_for_parts", "all_parts_arrived"].includes(booking.status)) && <button
                           type="button"
                           className="booking-view-result-button"

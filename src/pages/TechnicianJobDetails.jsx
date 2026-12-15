@@ -77,7 +77,7 @@ function formatPrice(price, currency) {
   }
 }
 
-export default function TechnicianJobDetails() {
+export default function TechnicianJobDetails({ managerMode = false }) {
   const { bookingId } = useParams();
   const navigate = useNavigate();
   const user = useSessionUser();
@@ -118,13 +118,13 @@ export default function TechnicianJobDetails() {
     setLoading(true);
     setError("");
     try {
-      const assignments = await getTechnicianDashboardAssignments(userId);
+      const assignments = await getTechnicianDashboardAssignments(userId, true);
       const currentAssignment = assignments.find(
         (item) => String(item.bookingId) === String(bookingId),
       );
       if (!currentAssignment) {
         throw new Error(
-          "This booking is not assigned to your technician account.",
+          "This booking is not assigned to your account.",
         );
       }
       // Show answers saved earlier (another tab, browser, or day) before the panels open.
@@ -262,9 +262,9 @@ export default function TechnicianJobDetails() {
       <button
         type="button"
         className="tjd-back"
-        onClick={() => navigate("/dashboard")}
+        onClick={() => navigate(managerMode ? "/manager-jobs" : "/dashboard")}
       >
-        <FaArrowLeft /> Back to Jobs
+        <FaArrowLeft /> {managerMode ? "Back to My Jobs" : "Back to Jobs"}
       </button>
 
       {loading ? (

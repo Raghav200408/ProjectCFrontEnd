@@ -79,7 +79,7 @@ function jobProgress(status = "") {
   return 0;
 }
 
-export default function TechnicianDashboard() {
+export default function TechnicianDashboard({ managerMode = false }) {
   const user = useSessionUser();
   const navigate = useNavigate();
   const [jobs, setJobs] = useState([]);
@@ -89,21 +89,24 @@ export default function TechnicianDashboard() {
   const [startingId, setStartingId] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const userId = user?.id ?? user?.userId;
-  const name = user?.firstName || "Technician";
+  const name = user?.firstName || (managerMode ? "Manager" : "Technician");
 
   const loadAssignments = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const result = await getTechnicianDashboardAssignments(userId);
+      const result = await getTechnicianDashboardAssignments(userId, managerMode);
       setJobs(Array.isArray(result) ? result : []);
     } catch (failure) {
-      setError(failure.message || "Could not load your assigned jobs.");
-      setJobs([]);
+      if (managerMode && failure.status === 404) setJobs([]);
+      else {
+        setError(failure.message || "Could not load your assigned jobs.");
+        setJobs([]);
+      }
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [userId, managerMode]);
 
   useEffect(() => {
     loadAssignments();
@@ -170,7 +173,7 @@ export default function TechnicianDashboard() {
       setActionError("");
       try {
         await updateTechnicianBookingStatus(job, "in_progress");
-        navigate(`/jobs/${job.bookingId}`);
+        navigate(`${managerMode ? "/manager-jobs" : "/jobs"}/${job.bookingId}`);
       } catch (failure) {
         setActionError(failure.message || "Could not start this job.");
       } finally {
@@ -178,7 +181,7 @@ export default function TechnicianDashboard() {
       }
       return;
     }
-    navigate(`/jobs/${job.bookingId}`);
+    navigate(`${managerMode ? "/manager-jobs" : "/jobs"}/${job.bookingId}`);
   };
 
   return (
@@ -186,15 +189,15 @@ export default function TechnicianDashboard() {
       className="technician-dashboard"
       aria-labelledby="technician-dashboard-heading"
     >
-      <header className="technician-hero">
+      {!managerMode && <header className="technician-hero">
         <div>
-          <p className="technician-kicker">Technician workspace</p>
+          <p className="technician-kicker">{managerMode ? "Manager workbench" : "Technician workspace"}</p>
           <h1 id="technician-dashboard-heading">Good morning, {name}!</h1>
           <p>Here are all your assigned jobs that are not completed.</p>
         </div>
-      </header>
+      </header>}
 
-      <div className="technician-overview" aria-label="Outstanding job summary">
+      {!managerMode && <div className="technician-overview" aria-label="Outstanding job summary">
         {overview.map((item) => (
           <article className="technician-stat-card" key={item.label}>
             <span className={`technician-stat-icon ${item.tone}`}>
@@ -210,7 +213,7 @@ export default function TechnicianDashboard() {
             />
           </article>
         ))}
-      </div>
+      </div>}
 
       <section
         className="technician-jobs-card"
@@ -255,12 +258,12 @@ export default function TechnicianDashboard() {
           <div className="text-center mb-4" role="status">
             {jobs.length
               ? "No jobs match this status."
-              : "You have no incomplete assigned jobs."}
+              : managerMode ? "No jobs are assigned to you. Choose yourself in Assign Technician on a booking." : "You have no incomplete assigned jobs."}
           </div>
         ) : (
           <div className="technician-table-wrap">
             <ReusableAgGrid
-              label="Incomplete jobs assigned to this technician"
+              label={managerMode ? "Jobs assigned to this manager" : "Incomplete jobs assigned to this technician"}
               captionClassName="sr-only"
               className="technician-jobs-table"
               headers={["Date & Time", "Vehicle", "Location", "Service", "Job Notes", "Status", "More options", "Actions"]}

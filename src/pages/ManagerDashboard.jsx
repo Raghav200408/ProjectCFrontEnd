@@ -45,9 +45,9 @@ const workshopTotal = JOB_STATUSES.reduce((sum, status) => sum + status.count, 0
 const largestStage = Math.max(...JOB_STATUSES.map((status) => status.count));
 const METRICS = [
   { label: "Bookings today", value: 24, detail: "+12% vs yesterday", icon: FaCalendarCheck, tone: "red", path: "/bookings" },
-  { label: "Active jobs", value: 18, detail: `${ATTENTION[0].count} overdue`, icon: FaTools, tone: "orange", path: "/job-board" },
+  { label: "Active jobs", value: 18, detail: `${ATTENTION[0].count} overdue`, icon: FaTools, tone: "orange", path: "/manager-jobs" },
   { label: "Awaiting approval", value: 6, detail: "2 estimates", icon: FaClipboardCheck, tone: "blue", path: "/bookings" },
-  { label: "Ready for pickup", value: 4, detail: "2 today", icon: FaCar, tone: "green", path: "/job-board" },
+  { label: "Ready for pickup", value: 4, detail: "2 today", icon: FaCar, tone: "green", path: "/bookings" },
 ];
 
 function ManagerDashboard() {
@@ -83,7 +83,7 @@ function ManagerDashboard() {
         <section className="manager-dashboard-panel">
           <div className="manager-panel-heading">
             <h2>Needs attention</h2>
-            <Link className="manager-text-link" to="/job-board">Open job board <FaArrowRight aria-hidden="true" /></Link>
+            <Link className="manager-text-link" to="/manager-jobs">Open my jobs <FaArrowRight aria-hidden="true" /></Link>
           </div>
           <ul className="manager-attention-list">
             {ATTENTION.map((item) => (

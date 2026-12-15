@@ -5,6 +5,7 @@ import { useInspectionVideos } from "../hooks/useInspectionVideos.js";
 import "../styles/InspectionVideos.css";
 import { LuClock3, LuPrinter } from "react-icons/lu";
 import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
+import { listBookingInvoices } from "../services/invoiceService.js";
 import BookingProgressModal from "./BookingProgressModal.jsx";
 import { date, money } from "./portal/portalFormat.js";
 import { getBookingInspectionResults } from "../services/bookingService.js";
@@ -106,6 +107,15 @@ function BookingInspectionResultsModal({
   const dialogRef = useRef(null);
   const photoDialogRef = useRef(null);
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [invoiceCount, setInvoiceCount] = useState(null);
+  useEffect(() => {
+    if (!(canAddParts || showManagerInvoice)) return;
+    let active = true;
+    listBookingInvoices(booking.id).then((rows) => {
+      if (active) setInvoiceCount(rows.length);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [booking.id, canAddParts, showManagerInvoice]);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -374,7 +384,7 @@ function BookingInspectionResultsModal({
             </button>
           )}
           {(canAddParts || showManagerInvoice) && (
-            <button type="button" role="tab" aria-selected={activeTab === "invoice"} className={activeTab === "invoice" ? "is-active" : ""} onClick={() => setActiveTab("invoice")}>Invoice</button>
+            <button type="button" role="tab" aria-selected={activeTab === "invoice"} className={activeTab === "invoice" ? "is-active" : ""} onClick={() => setActiveTab("invoice")}>Invoice {invoiceCount !== null && <span className="booking-results-tab-count">{invoiceCount}</span>}</button>
           )}
         </div>
 
@@ -648,7 +658,7 @@ function BookingInspectionResultsModal({
         ) : (
           <>
             {partsSuccess && <p className="booking-success" role="status">{partsSuccess}</p>}
-            <ManagerInvoiceEditor booking={booking} parts={linkedParts} showFinalInvoiceOverview={showFinalInvoiceOverview} />
+            <ManagerInvoiceEditor booking={booking} parts={linkedParts} showFinalInvoiceOverview={showFinalInvoiceOverview} onCountChange={setInvoiceCount} />
           </>
         )}
         {(isResultTab || activeTab === "customer-invoice") && (

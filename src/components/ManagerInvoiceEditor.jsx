@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createOrLoadInvoice, saveInvoice, finalizeInvoice } from "../services/invoiceService.js";
+import { createOrLoadInvoice, createNewInvoice, listBookingInvoices, saveInvoice, finalizeInvoice } from "../services/invoiceService.js";
 import ManagerInvoiceOverview from "./ManagerInvoiceOverview.jsx";
 
 const field = (label, value, onChange, type = "text") => (
@@ -18,8 +18,9 @@ const money = (value, currency) =>
     currency: currency || "INR",
   }).format(Number(value) || 0);
 
-export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInvoiceOverview = false }) {
+export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInvoiceOverview = false, onCountChange }) {
   const [invoice, setInvoice] = useState(null);
+  const [invoices, setInvoices] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [workshopName, setWorkshopName] = useState("AutoCare");
@@ -59,11 +60,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
       discount: "0",
     })),
   ]);
-  useEffect(() => {
-    let active = true;
-    setError("");
-    createOrLoadInvoice(booking.id).then((saved) => {
-      if (!active) return;
+  const displayInvoice = (saved) => {
       setInvoice(saved);
       const d = saved.document;
       setInvoiceNo(saved.invoiceNumber);
@@ -87,9 +84,39 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
       setSgst(String(d.sgst ?? 9));
       setTerms(d.terms ?? "");
       setLines(d.lines ?? []);
-    }).catch((failure) => { if (active) setError(failure.message || "Unable to load invoice."); });
+  };
+  useEffect(() => {
+    let active = true;
+    setInvoice(null);
+    setError("");
+    listBookingInvoices(booking.id).then(async (rows) => {
+      if (!active) return;
+      let available = rows;
+      if (available.length === 0) {
+        const created = await createOrLoadInvoice(booking.id);
+        available = [created];
+      }
+      if (!active) return;
+      setInvoices(available);
+      onCountChange?.(available.length);
+      displayInvoice(available.find((row) => row.status === "draft") || available.at(-1));
+    }).catch((failure) => { if (active) setError(failure.message || "Unable to load invoices."); });
     return () => { active = false; };
   }, [booking.id]);
+  const addInvoice = async () => {
+    if (busy || invoices.some((row) => row.status === "draft")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const created = await createNewInvoice(booking.id);
+      const updated = [...invoices, created];
+      setInvoices(updated);
+      onCountChange?.(updated.length);
+      displayInvoice(created);
+    } catch (failure) {
+      setError(failure.message || "Unable to create invoice.");
+    } finally { setBusy(false); }
+  };
   const document = () => ({ ...invoice.document, workshopName, address, phoneEmail, gstin,
     invoiceDate, serviceType, vin, customerAddress, customerName, customerPhone,
     vehicleName, vehicleRegistration, odometer, nextDue, paymentStatus,
@@ -102,6 +129,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
       let saved = await saveInvoice(invoice.id, document());
       if (finalize) saved = await finalizeInvoice(saved.id);
       setInvoice(saved);
+      setInvoices((current) => current.map((row) => row.id === saved.id ? saved : row));
       setLines(saved.document.lines ?? []);
     } catch (failure) {
       setError(failure.message || "Unable to save invoice.");
@@ -124,14 +152,17 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
         index === i ? { ...line, [key]: value } : line,
       ),
     );
-  if (showFinalInvoiceOverview && invoice?.status === "final") {
-    return <ManagerInvoiceOverview invoice={invoice} booking={booking} />;
-  }
-
   return (
     <div className="mi-wrap">
       {error && <p role="alert" className="booking-form-error">{error}</p>}
       {!invoice && !error && <p role="status">Loading invoice…</p>}
+      <div className="mi-selection">
+        <strong>{invoices.length} {invoices.length === 1 ? "invoice" : "invoices"} for {booking.bookingReference}</strong>
+        <label>Choose invoice <select value={invoice?.id ?? ""} onChange={(event) => displayInvoice(invoices.find((row) => row.id === Number(event.target.value)))}>
+          {invoices.map((row) => <option key={row.id} value={row.id}>{row.invoiceNumber} · {row.status === "final" ? "Final" : "Draft"}</option>)}
+        </select></label>
+        <button type="button" disabled={busy || invoices.some((row) => row.status === "draft")} onClick={addInvoice}>New invoice</button>
+      </div>
       <div className="mi-toolbar">
         <strong>{invoice?.status === "final" ? "Final invoice" : "Editable invoice draft"}</strong>
         <button type="button" disabled={!invoice || busy || invoice.status === "final"} onClick={() => persist(false)}>Save draft</button>
@@ -152,6 +183,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
           Print invoice
         </button>
       </div>
+      {showFinalInvoiceOverview && invoice?.status === "final" ? <ManagerInvoiceOverview invoice={invoice} booking={booking} /> : (
       <article className="mi-paper" inert={invoice?.status === "final"}>
         <h2>{field("Workshop / service center", workshopName, setWorkshopName)}</h2>
         <div className="mi-grid">
@@ -323,6 +355,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
           <span>Customer signature</span>
         </div>
       </article>
+      )}
       <style>{`.mi-wrap{max-height:65vh;overflow:auto}.mi-toolbar{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin:12px 0}.mi-toolbar strong{margin-right:auto}.mi-toolbar button{padding:9px 14px}.mi-paper{background:white;color:#17263b;border:1px solid #d9e1eb;padding:24px;font-size:14px}.mi-paper h2{margin:0 0 10px}.mi-paper h3{margin:8px 0}.mi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.mi-field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}.mi-field input,.mi-field textarea,.mi-field select,.mi-lines input{border:1px solid #cbd5e1;padding:7px;background:white;color:#17263b;min-width:0}.mi-lines{overflow:auto}.mi-lines table{width:100%;border-collapse:collapse}.mi-lines th,.mi-lines td{padding:6px;border-bottom:1px solid #d9e1eb;text-align:left}.mi-lines input{width:100%;max-width:120px}.mi-totals{margin:12px 0 12px auto;width:min(320px,100%);text-align:right}.mi-totals input{width:55px}.mi-signatures{display:flex;justify-content:space-between;margin-top:42px;padding-top:8px;border-top:1px solid #738095}.mi-paper hr{border:0;border-top:1px solid #738095;margin:14px 0}@media print{@page{size:A4;margin:12mm}body *{visibility:hidden!important}.booking-results-modal[open]{position:static!important;display:block!important;inset:auto!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;box-shadow:none!important}.popup-form-header,.booking-results-tabs,.booking-modal-actions,.mi-toolbar{display:none!important}.mi-wrap{position:static!important;display:block!important;max-height:none!important;overflow:visible!important}.mi-paper,.mi-paper *{visibility:visible!important}.mi-paper{position:static!important;display:block!important;inset:auto!important;width:100%!important;max-height:none!important;overflow:visible!important;border:0!important;padding:0!important;font-size:10pt!important;color:#000!important}.mi-paper input,.mi-paper textarea,.mi-paper select{border:0!important;padding:0!important;appearance:none!important;color:#000!important;background:transparent!important}.mi-grid{display:grid!important;grid-template-columns:1fr 1fr!important;break-inside:avoid}.mi-lines{overflow:visible!important}.mi-lines table{display:table!important}.mi-lines thead{display:table-header-group!important}.mi-lines tbody{display:table-row-group!important}.mi-lines tr{break-inside:avoid}.mi-lines th,.mi-lines td{padding:4px!important}.mi-lines input{max-width:none!important;width:100%!important}.mi-no-print{display:none!important}.mi-signatures{break-inside:avoid}}`}</style>
     </div>
   );
