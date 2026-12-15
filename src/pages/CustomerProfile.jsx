@@ -17,7 +17,10 @@ export default function CustomerProfile() {
   const [message, setMessage] = useState("");
   const save = async (event) => {
     event.preventDefault();
+    if (saving) return;
     setMessage("");
+    setMessageIsError(false);
+    setSaving(true);
 
     try {
       const saved = await updateCustomer(customerId, form);
@@ -29,7 +32,10 @@ export default function CustomerProfile() {
       setSessionUser({ ...user, ...saved, userId: saved.id });
       setMessage("Profile updated successfully.");
     } catch (error) {
-      setMessage(error.message);
+      setMessageIsError(true);
+      setMessage(error.message || "Unable to save your profile.");
+    } finally {
+      setSaving(false);
     }
   };
 

@@ -324,6 +324,11 @@
   background: var(--card);
   color: var(--muted);
 }
+.td-status-select:open,
+.td-status-select option {
+  background: var(--card);
+  color: CanvasText;
+}
 
 /* photo */
 .td-photo {

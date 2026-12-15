@@ -7,7 +7,10 @@ export default function ProfileLayout({
   form,
   setForm,
   message,
+  messageIsError = false,
   loading,
+  saving = false,
+  avatar,
   onSubmit,
   children,
   navigation,
@@ -56,26 +59,29 @@ export default function ProfileLayout({
                   />
                 </label>
               </div>
-              <label>
-                Email
-                <input
-                  required
-                  type="email"
-                  value={form.email}
-                  onChange={(event) => update("email", event.target.value)}
-                />
-              </label>
-              <label>
-                Phone
-                <input
-                  pattern="[0-9]{10}"
-                  value={form.phone || ""}
-                  onChange={(event) => update("phone", event.target.value)}
-                />
-              </label>
+              <div className="cp-profile-contact">
+                <label>
+                  Email
+                  <input
+                    required
+                    type="email"
+                    value={form.email}
+                    onChange={(event) => update("email", event.target.value)}
+                  />
+                </label>
+                <label>
+                  Phone
+                  <input
+                    type="tel"
+                    pattern="[0-9]{10}"
+                    value={form.phone || ""}
+                    onChange={(event) => update("phone", event.target.value)}
+                  />
+                </label>
+              </div>
               {children}
               <div className="cp-form-actions">
-                <button>Save changes</button>
+                <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
               </div>
             </>
           )}

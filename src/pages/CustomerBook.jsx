@@ -176,14 +176,6 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
       <PageHeader
         title="Book a Service"
         subtitle="Schedule expert care for your vehicle in a few simple steps."
-        action={
-          <button
-            className="cp-primary"
-            onClick={() => setVehicleModal(true)}
-          >
-            <FaPlus /> Add vehicle
-          </button>
-        }
       />
       <form className="cp-book-form" onSubmit={(event) => event.preventDefault()}>
         <div className="cp-steps">
@@ -194,8 +186,11 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                 aria-label={item.label}
                 aria-current={step === item.number ? "step" : undefined}
                 className={`${step === item.number ? "active" : ""} ${step > item.number ? "complete" : ""}`}
+                disabled={item.number >= step || saving}
+                aria-label={item.label}
                 onClick={() => {
-                  if (item.number < step) setStep(item.number);
+                  setMessage("");
+                  setStep(item.number);
                 }}
               >
                 {step > item.number ? <FaCheckCircle /> : item.number}
@@ -206,10 +201,10 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               {index < STEPS.length - 1 && (
                 <i className={step > item.number ? "complete" : ""} />
               )}
-            </div>
+            </li>
           ))}
-        </div>
-        {message && <div className="cp-form-error">{message}</div>}
+        </ol>
+        {message && <div className="cp-form-error" role="alert">{message}</div>}
         {step === 1 && (
           <div className="cp-step-panel">
             <label>
@@ -249,7 +244,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                   <span>{selectedOptions.map(name).join(" · ")}</span>
                 )}
               </div>
-            </div>
+            </section>
           </div>
         )}
         {step === 2 && (
@@ -422,7 +417,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         )}
         <div className="cp-wizard-actions">
           {step > 1 && (
-            <button type="button" className="cp-secondary" onClick={back}>
+            <button type="button" className="cp-secondary" disabled={saving} onClick={back}>
               Back
             </button>
           )}
@@ -432,7 +427,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               Next <FaArrowRight />
             </button>
           ) : (
-            <button type="button" className="cp-primary" disabled={saving} onClick={submit}>
+            <button type="submit" className="cp-primary" disabled={saving}>
               {saving ? "Booking…" : "Confirm booking"} <FaCheckCircle />
             </button>
           )}

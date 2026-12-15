@@ -1,0 +1,124 @@
+.my-vehicles {
+  --vehicle-accent: #a9112c;
+  --vehicle-border: #dce3ec;
+  container-type: inline-size;
+}
+
+.my-vehicles .cp-page-header { margin-bottom: 18px; }
+.my-vehicles .cp-page-header > div { border-left: 3px solid var(--vehicle-accent); padding-left: 12px; }
+.my-vehicles .my-vehicles-add { display: inline-flex; align-items: center; gap: 7px; background: var(--vehicle-accent); }
+.my-vehicles .my-vehicles-add:hover { background: #8d0d24; }
+
+.my-vehicles-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@container (min-width: 540px) {
+  .my-vehicles-grid:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (min-width: 870px) {
+  .my-vehicles-grid:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.my-vehicle-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--vehicle-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 6px #0e21330a;
+}
+
+.my-vehicle-photo {
+  display: grid;
+  height: clamp(132px, 17cqi, 196px);
+  place-items: center;
+  border-radius: 7px;
+  background: radial-gradient(ellipse at 50% 100%, #647b90, #263b50 78%);
+  color: #dae5ef;
+}
+
+.my-vehicle-photo img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.my-vehicle-photo svg { width: 50px; height: 50px; }
+.my-vehicle-summary { padding: 10px 5px; overflow-wrap: anywhere; }
+.my-vehicle-name { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
+.my-vehicle-summary h2 { margin: 0; color: #13213a; font-size: 1.14rem; }
+.my-vehicle-registration {
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #edf1f5;
+  color: #26364d;
+  font-size: .74rem;
+  font-weight: 700;
+}
+.my-vehicle-summary p { margin: 4px 0 0; color: #516179; font-size: .84rem; text-transform: capitalize; }
+
+.my-vehicle-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 5px 3px;
+  border-top: 1px solid var(--vehicle-border);
+}
+.my-vehicle-service {
+  display: grid;
+  flex: 1 0 min(100%, 216px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  font-size: .8rem;
+}
+
+.my-vehicle-service > div + div { padding-left: 8px; border-left: 1px solid var(--vehicle-border); }
+.my-vehicle-service dt { display: flex; align-items: center; gap: 5px; color: #516179; font-weight: 500; }
+.my-vehicle-service dt svg { flex: none; color: var(--vehicle-accent); }
+.my-vehicle-service dd { margin: 3px 0 0; color: #13213a; font-weight: 700; }
+
+.my-vehicle-view, .my-vehicle-details button {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.my-vehicle-view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-left: auto;
+  border-color: var(--vehicle-accent);
+  color: var(--vehicle-accent);
+  font-size: .8rem;
+}
+.my-vehicle-view:hover { background: #fff1f4; }
+.my-vehicle-details button:hover { background: #f1f5f9; }
+.my-vehicles button:focus-visible { outline: 2px solid #2368be; outline-offset: 2px; }
+
+.my-vehicle-details {
+  width: min(460px, calc(100% - 32px));
+  max-height: 85vh;
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--navy);
+}
+
+.my-vehicle-details::backdrop { background: #0d1c3580; }
+.my-vehicle-details header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.my-vehicle-details h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.my-vehicle-details button { display: grid; place-items: center; }
+.my-vehicle-details dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 0; }
+.my-vehicle-details dt { color: #516179; font-size: .85rem; }
+.my-vehicle-details dd { margin: 2px 0 0; overflow-wrap: anywhere; }
