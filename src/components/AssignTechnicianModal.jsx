@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { assignTechnician, loadAssignmentOptions } from "../services/bookingService.js";
 import { attendanceLabel, getAttendanceSheet } from "../services/attendanceService.js";
 import { formatIsoDate, localToday } from "../utils/bookingDates.js";
+import { useNavigate } from "react-router-dom";
 
 function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, reassign = false }) {
   const current = reassign ? booking.currentTechnicians ?? [] : [];
   const currentIds = new Set(current.map((technician) => String(technician.profileId)));
   const title = reassign ? "Reassign Technician" : "Assign Technician";
   const dialog = useRef(null);
+  const navigate = useNavigate();
   const busy = useRef(false);
   const [options, setOptions] = useState(null);
   const [error, setError] = useState("");
@@ -55,7 +57,7 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
     const record = attendance.get(String(profileId));
     return record && record.status !== "present" ? record : null;
   };
-  const selectedMark = technicianId ? mark(technicianId) : null;
+  const selectedMark = technicianId && technicianId !== "self" ? mark(technicianId) : null;
 
   const submit = async (event) => {
     event.preventDefault();
@@ -66,10 +68,12 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
     try {
       const bookingIds = booking.bookingIds ?? [booking.id];
       await Promise.all(bookingIds.map((bookingId) => assignTechnician({ bookingId,
-        technicianProfileId: Number(technicianId),
+        technicianProfileId: technicianId === "self" ? null : Number(technicianId),
+        assignToSelf: technicianId === "self",
         assignedByManagerId: options.managerProfileId,
         status: "assigned", notes: notes.trim(), replaceExisting: reassign })));
       onAssigned();
+      if (technicianId === "self") navigate(`/manager-jobs/${bookingIds[0]}`);
     } catch (failure) {
       setError(failure.message || "Unable to assign technician.");
       busy.current = false;
@@ -90,12 +94,13 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
       )}
       {loading ? <p role="status">Loading available technicians…</p> : !options ? (
         <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt((value) => value + 1); }}>Try again</button>
-      ) : options.technicians.filter((technician) => !currentIds.has(String(technician.profileId))).length === 0 ? <p role="status">No other available technicians. Update technician availability and try again.</p> : (
+      ) : (
         <form onSubmit={submit}>
           <fieldset className="booking-form-fields" disabled={submitting}>
             <label className="booking-form-wide">Technician
               <select required value={technicianId} onChange={(event) => setTechnicianId(event.target.value)} autoFocus>
                 <option value="">Select available technician</option>
+                <option value="self">Assign to myself (manager)</option>
                 {options.technicians.filter((technician) => !currentIds.has(String(technician.profileId))).map((technician) => <option key={technician.profileId} value={technician.profileId}>
                   {technician.firstName} {technician.lastName} — {technician.employeeCode}{technician.specialization ? ` (${technician.specialization})` : ""}
                   {mark(technician.profileId) ? ` ⚠ ${attendanceLabel(mark(technician.profileId))}` : ""}

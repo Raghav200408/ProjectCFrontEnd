@@ -12,7 +12,7 @@ import Bookings from "./pages/Bookings.jsx";
 import Customers from "./pages/Customers.jsx";
 import History from "./pages/History.jsx";
 import Invoices from "./pages/Invoices.jsx";
-import JobBoard from "./pages/JobBoard.jsx";
+import ManagerJobs from "./pages/ManagerJobs.jsx";
 import JobHistory from "./pages/JobHistory.jsx";
 import ManagerChecklists from "./pages/ManagerChecklists.jsx";
 import PartsRequests from "./pages/PartsRequests.jsx";
@@ -142,14 +142,8 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/job-board"
-          element={
-            <ProtectedRoute allowedRoles={["manager"]}>
-              <JobBoard />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/manager-jobs" element={<ProtectedRoute allowedRoles={["manager"]}><ManagerJobs /></ProtectedRoute>} />
+        <Route path="/manager-jobs/:bookingId" element={<ProtectedRoute allowedRoles={["manager"]}><TechnicianJobDetails managerMode /></ProtectedRoute>} />
         <Route
           path="/technician-schedule"
           element={

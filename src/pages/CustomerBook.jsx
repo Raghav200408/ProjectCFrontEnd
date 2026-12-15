@@ -8,13 +8,19 @@ import BookingDateField from "../components/BookingDateField.jsx";
 import { useHolidays } from "../hooks/useHolidays.js";
 import { bookingDateError } from "../utils/bookingDates.js";
 import { PageHeader } from "../components/portal/PortalUi.jsx";
-import BookingServicePicker, { bookingServiceOptions } from "../components/portal/BookingServicePicker.jsx";
+import BookingServicePicker, {
+  bookingServiceOptions,
+} from "../components/portal/BookingServicePicker.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { PortalPageState } from "../components/portal/PortalUi.jsx";
 import { useSessionUser } from "../services/session.js";
 import LocationPicker from "../components/location/LocationPicker.jsx";
 import ServiceLocation from "../components/location/ServiceLocation.jsx";
-import { EMPTY_LOCATION, locationBody, locationError } from "../utils/location.js";
+import {
+  EMPTY_LOCATION,
+  locationBody,
+  locationError,
+} from "../utils/location.js";
 import "../styles/CustomerBook.css";
 
 const STEPS = [
@@ -30,10 +36,32 @@ export default function CustomerBook() {
   const portal = usePortalData();
   const [vehicleModal, setVehicleModal] = useState(false);
   const customerId = user?.id ?? user?.userId;
-  return <PortalPageState {...portal}><div className="customer-portal customer-book">
-    <CustomerBookForm user={user} data={portal.data} refresh={portal.refresh} setVehicleModal={setVehicleModal} />
-    {vehicleModal && <AddVehicleModal customer={{ id: customerId, firstName: user.firstName, lastName: user.lastName }} onClose={() => setVehicleModal(false)} onCreated={() => { setVehicleModal(false); portal.refresh(); }} />}
-  </div></PortalPageState>;
+  return (
+    <PortalPageState {...portal}>
+      <div className="customer-portal customer-book">
+        <CustomerBookForm
+          user={user}
+          data={portal.data}
+          refresh={portal.refresh}
+          setVehicleModal={setVehicleModal}
+        />
+        {vehicleModal && (
+          <AddVehicleModal
+            customer={{
+              id: customerId,
+              firstName: user.firstName,
+              lastName: user.lastName,
+            }}
+            onClose={() => setVehicleModal(false)}
+            onCreated={() => {
+              setVehicleModal(false);
+              portal.refresh();
+            }}
+          />
+        )}
+      </div>
+    </PortalPageState>
+  );
 }
 
 function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
@@ -44,7 +72,9 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
   const holidays = useHolidays();
   const [form, setForm] = useState(() => ({
     vehicleId: "",
-    selections: options.some((option) => option.key === state?.selection) ? [state.selection] : [],
+    selections: options.some((option) => option.key === state?.selection)
+      ? [state.selection]
+      : [],
     preferredDate: "",
     preferredTime: "",
     preferredContactMethod: "phone",
@@ -54,7 +84,11 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
   }));
   // The picker sends an updater function: apply it to the location inside the form.
   const setLocation = useCallback(
-    (update) => setForm((current) => ({ ...current, location: update(current.location) })),
+    (update) =>
+      setForm((current) => ({
+        ...current,
+        location: update(current.location),
+      })),
     [],
   );
   const [saving, setSaving] = useState(false);
@@ -177,7 +211,10 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         title="Book a Service"
         subtitle="Schedule expert care for your vehicle in a few simple steps."
       />
-      <form className="cp-book-form" onSubmit={(event) => event.preventDefault()}>
+      <form
+        className="cp-book-form"
+        onSubmit={(event) => event.preventDefault()}
+      >
         <div className="cp-steps">
           {STEPS.map((item, index) => (
             <div className="cp-step-wrap" key={item.number}>
@@ -201,10 +238,14 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               {index < STEPS.length - 1 && (
                 <i className={step > item.number ? "complete" : ""} />
               )}
-            </li>
+            </div>
           ))}
-        </ol>
-        {message && <div className="cp-form-error" role="alert">{message}</div>}
+        </div>
+        {message && (
+          <div className="cp-form-error" role="alert">
+            {message}
+          </div>
+        )}
         {step === 1 && (
           <div className="cp-step-panel">
             <label>
@@ -229,8 +270,12 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               <span className="cp-label cp-book-field-label">
                 Add services or packages to your cart
               </span>
-              <BookingServicePicker options={options} selections={form.selections}
-                selectedOptions={selectedOptions} onToggle={toggleSelection} />
+              <BookingServicePicker
+                options={options}
+                selections={form.selections}
+                selectedOptions={selectedOptions}
+                onToggle={toggleSelection}
+              />
               <div className="cp-cart-summary">
                 <b>
                   Your cart · {selectedOptions.length} item
@@ -244,16 +289,19 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                   <span>{selectedOptions.map(name).join(" · ")}</span>
                 )}
               </div>
-            </section>
+            </div>
           </div>
         )}
         {step === 2 && (
           <div className="cp-step-panel">
             <div>
-              <span className="cp-label">Where should we service your vehicle?</span>
+              <span className="cp-label">
+                Where should we service your vehicle?
+              </span>
               <p className="cp-step-hint">
-                Search for the address, or use your current location. Then move the map so that
-                the pin is on the exact place. The technician uses this location to find you.
+                Search for the address, or use your current location. Then move
+                the map so that the pin is on the exact place. The technician
+                uses this location to find you.
               </p>
             </div>
             <LocationPicker value={form.location} onChange={setLocation} />
@@ -341,7 +389,8 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
           <div className="cp-confirm">
             <h2>Review your booking</h2>
             <p>
-              All selected services and packages will be included in one booking.
+              All selected services and packages will be included in one
+              booking.
             </p>
             <div className="cp-confirm-grid">
               <div>
@@ -417,7 +466,12 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         )}
         <div className="cp-wizard-actions">
           {step > 1 && (
-            <button type="button" className="cp-secondary" disabled={saving} onClick={back}>
+            <button
+              type="button"
+              className="cp-secondary"
+              disabled={saving}
+              onClick={back}
+            >
               Back
             </button>
           )}

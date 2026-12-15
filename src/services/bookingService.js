@@ -156,6 +156,7 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
           const name = technician && [technician.firstName, technician.lastName].filter(Boolean).join(" ");
           return {
             profileId: assignment.technicianProfileId,
+            userId: assignment.technicianUserId,
             name: name || assignment.technicianEmployeeCode || `Technician #${assignment.technicianUserId}`,
           };
         }),

@@ -22,7 +22,7 @@ const NAV_ITEMS = {
   manager: [
     ["dashboard", "Overview", Gauge],
     ["bookings", "Bookings", CalendarCheck],
-    ["job-board", "Job Board", LayoutGrid],
+    ["manager-jobs", "My Jobs", Wrench],
     ["technician-schedule", "Schedule", CalendarClock],
     ["attendance", "Attendance", UserCheck],
     ["holidays", "Holidays", CalendarX],
