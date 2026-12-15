@@ -187,7 +187,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                 aria-current={step === item.number ? "step" : undefined}
                 className={`${step === item.number ? "active" : ""} ${step > item.number ? "complete" : ""}`}
                 disabled={item.number >= step || saving}
-                aria-label={item.label}
+                
                 onClick={() => {
                   setMessage("");
                   setStep(item.number);
@@ -201,9 +201,9 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               {index < STEPS.length - 1 && (
                 <i className={step > item.number ? "complete" : ""} />
               )}
-            </li>
+            </div>
           ))}
-        </ol>
+          </div>
         {message && <div className="cp-form-error" role="alert">{message}</div>}
         {step === 1 && (
           <div className="cp-step-panel">
@@ -244,7 +244,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                   <span>{selectedOptions.map(name).join(" · ")}</span>
                 )}
               </div>
-            </section>
+            </div>
           </div>
         )}
         {step === 2 && (
