@@ -9,6 +9,8 @@ import { cancelBooking, confirmBooking, listBookings } from "../services/booking
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
+import LiveUpdateNote from "../components/LiveUpdateNote.jsx";
+import { sameData, usePolling } from "../hooks/usePolling.js";
 import { bookingColumnMinWidths, bookingHeaders } from "../components/portal/bookingGridColumns.js";
 
 const BookingInspectionResultsModal = lazy(
