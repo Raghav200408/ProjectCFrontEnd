@@ -16,8 +16,9 @@ const NAV_ITEMS = {
     ["history", "Service History", FileText],
     ["invoices", "Invoices", ReceiptText],
     ["support", "Support", Headset],
-    ["profile", "Profile", Settings],
     ["services", "Services", Wrench],
+    ["profile", "Profile", Settings],
+    
   ],
   manager: [
     ["dashboard", "Overview", Gauge],

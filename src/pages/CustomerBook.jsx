@@ -224,7 +224,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                 aria-current={step === item.number ? "step" : undefined}
                 className={`${step === item.number ? "active" : ""} ${step > item.number ? "complete" : ""}`}
                 disabled={item.number >= step || saving}
-                aria-label={item.label}
+                
                 onClick={() => {
                   setMessage("");
                   setStep(item.number);
