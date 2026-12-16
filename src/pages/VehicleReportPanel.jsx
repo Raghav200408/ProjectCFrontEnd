@@ -5,7 +5,6 @@ import "../styles/VehicleReportPanel.css";
 
 const FIELDS = [
   { name: "registrationNumber", label: "REGO", group: "Identification", maxLength: 30 },
-  { name: "registrationRegion", label: "State", maxLength: 50 },
   { name: "vin", label: "VIN", maxLength: 50 },
   { name: "buildDate", label: "Build date", type: "date" },
   { name: "make", label: "Make", group: "Vehicle details", required: true, maxLength: 100 },
@@ -74,6 +73,7 @@ function fieldValue(field, value) {
 function toForm(vehicle) {
   return Object.fromEntries([
     ...FIELDS.map((field) => [field.name, fieldValue(field, vehicle?.[field.name])]),
+    ["registrationRegion", vehicle?.registrationRegion ?? ""],
     ["description", vehicle?.description ?? ""],
   ]);
 }
@@ -268,7 +268,7 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
           />
         </label>
 
-        {saving && <p role="status">Saving vehicle details…</p>}
+        {saving && <p className="tjd-report-saving" role="status">Saving vehicle details…</p>}
       </form>
     </section>
   );

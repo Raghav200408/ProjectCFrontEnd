@@ -23,7 +23,6 @@ function VehicleDetails({ vehicle, onClose }) {
 
   const fields = [
     ["Registration", vehicle.registrationNumber],
-    ["Registration region", vehicle.registrationRegion],
     ["Year", vehicle.manufacturingYear],
     ["Series", vehicle.series],
     ["Variant", vehicle.variant],
