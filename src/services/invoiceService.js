@@ -6,6 +6,8 @@ export const listBookingInvoices = (bookingId) =>
   apiRequest(`/api/invoices/booking/${bookingId}`);
 export const createNewInvoice = (bookingId) =>
   apiRequest(`/api/invoices/booking/${bookingId}/new`, { method: "POST" });
+export const addApprovedPartToInvoice = (bookingId, partId) =>
+  apiRequest(`/api/invoices/booking/${bookingId}/parts/${partId}`, { method: "POST" });
 export const saveInvoice = (id, document) =>
   apiRequest(`/api/invoices/${id}`, { method: "PUT", body: { document } });
 export const finalizeInvoice = (id) =>

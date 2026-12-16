@@ -24,3 +24,10 @@
   font: inherit;
   font-size: 12px;
 }
+.tjd-ride-height-section { grid-column: 1 / -1; }
+.tjd-ride-height-section .tjd-report-group { margin-bottom: 12px; }
+.tjd-ride-height-grid { display: grid; grid-template-columns: minmax(70px, 100px) repeat(2, minmax(0, 1fr)); gap: 10px 16px; align-items: center; }
+.tjd-ride-height-grid > strong { color: #536680; font-size: 12px; text-align: center; }
+.tjd-ride-height-row { display: contents; }
+.tjd-ride-height-row > strong { color: #233650; font-size: 13px; }
+.tjd-ride-height-row .tjd-report-field span { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

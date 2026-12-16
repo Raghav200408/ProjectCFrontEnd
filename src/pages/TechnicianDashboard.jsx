@@ -78,6 +78,14 @@ function jobProgress(status = "") {
   return 0;
 }
 
+function localDateKey() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export default function TechnicianDashboard({ managerMode = false }) {
   const user = useSessionUser();
   const navigate = useNavigate();
@@ -94,8 +102,13 @@ export default function TechnicianDashboard({ managerMode = false }) {
     setLoading(true);
     setError("");
     try {
-      const result = await getTechnicianDashboardAssignments(userId, managerMode);
-      setJobs(Array.isArray(result) ? result : []);
+      const result = await getTechnicianDashboardAssignments(userId, true);
+      setJobs(Array.isArray(result)
+        ? result.filter((job) =>
+            !["completed", "ready_for_pickup"].includes(job.assignmentStatus) &&
+            !["completed", "ready_for_pickup"].includes(job.bookingStatus),
+          )
+        : []);
     } catch (failure) {
       if (managerMode && failure.status === 404) setJobs([]);
       else {
@@ -153,9 +166,8 @@ export default function TechnicianDashboard({ managerMode = false }) {
           if (statusFilter === "pending")
             return ["assigned", "accepted", "paused"].includes(job.assignmentStatus);
           if (statusFilter === "scheduled")
-            return !["in_progress", "assigned", "accepted", "paused"].includes(
-              job.assignmentStatus,
-            );
+            return ["assigned", "accepted"].includes(job.assignmentStatus) &&
+              Boolean(job.preferredDate) && job.preferredDate > localDateKey();
           return true;
         })
         .sort((left, right) =>
