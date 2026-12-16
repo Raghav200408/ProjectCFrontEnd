@@ -179,6 +179,16 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
         >
           Add line
         </button>
+        <button
+          type="button"
+          disabled={!invoice || busy || invoice.status === "final"}
+          onClick={() => setLines((current) => [
+            ...current,
+            { kind: "additional_charge", description: "", qty: "1", rate: "0", discount: "0" },
+          ])}
+        >
+          Add additional charge
+        </button>
         <button type="button" disabled={invoice?.status !== "final"} onClick={() => window.print()}>
           Print invoice
         </button>
@@ -234,6 +244,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
             </thead>
             <tbody>
               {lines.map((l, i) => {
+                if (l.kind === "additional_charge") return null;
                 const amount = Math.max(
                   0,
                   (Number(l.qty) || 0) * (Number(l.rate) || 0) -
@@ -294,6 +305,28 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
             </tbody>
           </table>
         </div>
+        <section className="mi-additional-charges">
+          <h3>Additional charges</h3>
+          {lines.every((line) => line.kind !== "additional_charge") ? (
+            <p>No additional charges added.</p>
+          ) : (
+            <div className="mi-lines">
+              <table>
+                <thead><tr><th>Charge description</th><th>Cost</th><th className="mi-no-print">Action</th></tr></thead>
+                <tbody>
+                  {lines.map((line, index) => line.kind === "additional_charge" && (
+                    <tr key={index}>
+                      <td><input aria-label={`Additional charge ${index + 1} description`} placeholder="What was charged?" value={line.description} onChange={(event) => update(index, "description", event.target.value)} /></td>
+                      <td><input aria-label={`Additional charge ${index + 1} cost`} type="number" min="0" step="0.01" value={line.rate} onChange={(event) => update(index, "rate", event.target.value)} /></td>
+                      <td className="mi-no-print"><button type="button" aria-label={`Remove additional charge ${index + 1}`} onClick={() => setLines((current) => current.filter((_, row) => row !== index))}>×</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p>Additional charges total: <strong>{money(lines.filter((line) => line.kind === "additional_charge").reduce((total, line) => total + (Number(line.rate) || 0), 0), booking.currency)}</strong></p>
+        </section>
         <div className="mi-totals">
           <p>
             Subtotal: <b>{money(subtotal, booking.currency)}</b>

@@ -21,6 +21,7 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
   const [submitting, setSubmitting] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [registering, setRegistering] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState("");
   const [customerForm, setCustomerForm] = useState({ firstName: "", lastName: "", email: "", phone: "", password: "", confirmPassword: "" });
   const [vehicleForm, setVehicleForm] = useState({ make: "", model: "", manufacturingYear: "", registrationNumber: "", imageBase64: "" });
   const [form, setForm] = useState({
@@ -141,6 +142,22 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
     customer,
   }));
   const selectedCustomer = customerOptions.find((option) => option.value === form.customerId) ?? null;
+  const customerQuery = customerSearch.trim();
+  const canOfferNewCustomer = /^\d{10}$/.test(customerQuery) || (customerQuery.length >= 2 && /\p{L}/u.test(customerQuery));
+  const customerNotFound = canOfferNewCustomer && !customerOptions.some((option) =>
+    option.label.toLocaleLowerCase().includes(customerQuery.toLocaleLowerCase()));
+
+  const startNewCustomer = () => {
+    const words = customerQuery.replace(/\s+/g, " ").split(" ");
+    setCustomerForm((previous) => ({
+      ...previous,
+      phone: /^\d{10}$/.test(customerQuery) ? customerQuery : "",
+      firstName: /\p{L}/u.test(customerQuery) ? words[0] : "",
+      lastName: /\p{L}/u.test(customerQuery) ? words.slice(1).join(" ") : "",
+    }));
+    setRegistering(true);
+    setForm((previous) => ({ ...previous, customerId: "", vehicleId: "" }));
+  };
 
   const Container = embedded ? "div" : "dialog";
   return (
@@ -157,30 +174,34 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
           {options && <form onSubmit={submit}>
             <fieldset disabled={submitting} className="booking-form-fields">
               <h3 className="popup-form-section">Customer and vehicle</h3>
-              {!fixedCustomer && <label className="booking-form-wide">Customer phone
+              {!fixedCustomer && !registering && <label className="booking-form-wide">Customer name or phone
                 <Select
                   classNamePrefix="booking-picker"
                   isClearable
                   isSearchable
+                  menuIsOpen={customerNotFound ? false : undefined}
                   options={customerOptions}
                   value={selectedCustomer}
-                  placeholder="Search by phone number"
+                  placeholder="Search by name or phone number"
+                  noOptionsMessage={() => customerNotFound ? "Customer not found" : "No matching customers"}
                   onInputChange={(value, meta) => {
-                    if (meta.action === "input-change" && value.trim().length >= 10 && !customerOptions.some((option) => option.customer.phone === value.trim())) {
-                      setRegistering(true);
-                      setCustomerForm((previous) => ({ ...previous, phone: value.trim() }));
-                      setForm((previous) => ({ ...previous, customerId: "", vehicleId: "" }));
-                    }
+                    if (meta.action === "input-change") setCustomerSearch(value);
                     return value;
                   }}
                   onChange={(option) => {
                     setRegistering(false);
+                    setCustomerSearch("");
                     setForm((previous) => ({ ...previous, customerId: option?.value ?? "", vehicleId: "" }));
                     setError(""); setFieldErrors({});
                   }}
                 />
               </label>}
-              {!fixedCustomer && registering && <p className="booking-form-wide booking-selection-hint">New phone number detected. Enter the customer and vehicle details below.</p>}
+              {!fixedCustomer && !registering && customerNotFound && <div className="booking-form-wide booking-selection-hint" role="status">
+                No customer found for “{customerQuery}”. <button type="button" onClick={startNewCustomer}>Add new customer</button>
+              </div>}
+              {!fixedCustomer && registering && <div className="booking-form-wide booking-selection-hint">
+                Enter the new customer and vehicle details below. <button type="button" onClick={() => setRegistering(false)}>Back to customer search</button>
+              </div>}
               {fixedCustomer && !registering && <label>Customer<input value={`${fixedCustomer.firstName} ${fixedCustomer.lastName}`} readOnly /></label>}
               {!registering && <label>Vehicle<select name="vehicleId" value={form.vehicleId} onChange={updateField} required autoFocus={!!fixedCustomer} disabled={!form.customerId}>
                 <option value="">{!form.customerId ? "Select customer first" : vehicles.length ? "Select vehicle" : "No active vehicles for this customer"}</option>

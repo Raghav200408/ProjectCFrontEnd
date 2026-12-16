@@ -60,7 +60,7 @@ export default function ManagerInvoiceOverview({ invoice, booking }) {
           return (
             <li key={index}>
               <div>
-                <strong>{line.description}</strong>
+                <strong>{line.kind === "additional_charge" ? `Additional charge: ${line.description}` : line.description}</strong>
                 <p>{quantity} × {money(rate, currency)} · {discount ? `Discount ${money(discount, currency)}` : "No discount"}</p>
               </div>
               <strong>{money(Math.max(0, quantity * rate - discount), currency)}</strong>

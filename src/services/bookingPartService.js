@@ -34,6 +34,13 @@ export function updateBookingPartStatus(partId, status) {
   });
 }
 
+export function decideBookingPartApproval(partId, decision) {
+  return apiRequest(`/api/bookingParts/${partId}/approval`, {
+    method: "PUT",
+    body: { decision },
+  });
+}
+
 export function updateBookingPartWorkStatus(partId, status, technicianNotes, imageBase64) {
   return apiRequest(`/api/bookingParts/${partId}/work-status`, {
     method: "PUT",

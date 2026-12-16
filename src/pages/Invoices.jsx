@@ -76,7 +76,7 @@ function InvoiceStatement({ invoice, onClose }) {
         <tbody>
           {(details.lines || []).map((line, index) => (
             <tr key={index}>
-              <th scope="row">{line.description}</th>
+              <th scope="row">{line.kind === "additional_charge" ? `Additional charge: ${line.description}` : line.description}</th>
               <td data-label="Qty">{line.qty}</td>
               <td data-label="Rate">{money(line.rate, currency)}</td>
               <td data-label="Discount">{money(line.discount, currency)}</td>

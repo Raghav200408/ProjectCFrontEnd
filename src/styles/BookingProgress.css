@@ -21,4 +21,6 @@
 .booking-progress-item p { margin: 8px 0 0; overflow-wrap: anywhere; }
 .booking-progress-footer { justify-content: flex-end; margin-top: 24px; }
 .booking-progress-footer button { padding: 10px 14px; border: 1px solid #dce3ed; border-radius: 7px; background: white; cursor: pointer; }
+.booking-part-approval-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.booking-part-approval-actions button { padding: 6px 8px; border: 1px solid #dce3ed; border-radius: 6px; background: white; cursor: pointer; }
 @media (max-width: 520px) { .booking-progress-summary { grid-template-columns: 1fr; } }
