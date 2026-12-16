@@ -32,7 +32,7 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
   const dialog = useRef(null);
   const busy = useRef(false);
   const [form, setForm] = useState(() => Object.fromEntries(
-    ["make", "model", "manufacturingYear", "registrationNumber", "registrationRegion", "series", "variant", "colour", "fuel", "driveType", "transmission", "body", "capacityCC", "status"]
+    ["make", "model", "manufacturingYear", "registrationNumber", "series", "variant", "colour", "fuel", "driveType", "transmission", "body", "capacityCC", "status"]
       .map((field) => [field, String(existingVehicle?.[field] ?? (field === "status" ? "active" : ""))])));
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
@@ -65,7 +65,10 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
       fields.capacityCC = Number(form.capacityCC);
       fields.imageBase64 = imageBase64;
       const vehicle = existingVehicle
-        ? await updateCustomerVehicle(customer.id, existingVehicle.id, fields)
+        ? await updateCustomerVehicle(customer.id, existingVehicle.id, {
+          ...fields,
+          registrationRegion: existingVehicle.registrationRegion,
+        })
         : await createCustomerVehicle(customer.id, fields);
       onBusyChange?.(false);
       onCreated(vehicle);
@@ -116,7 +119,6 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
             { name: "model", label: "Model", required: true, maxLength: 100 },
             { name: "manufacturingYear", label: "Manufacturing year", required: true, type: "number", min: 1900, max: 2200, step: 1 },
             { name: "registrationNumber", label: "Registration number", maxLength: 30 },
-            { name: "registrationRegion", label: "Registration region", maxLength: 50 },
             { name: "colour", label: "Colour", maxLength: 50 },
             { section: "Specifications" },
             { name: "series", label: "Series", maxLength: 100 },

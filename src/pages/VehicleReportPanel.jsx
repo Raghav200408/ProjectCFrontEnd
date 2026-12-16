@@ -1,11 +1,10 @@
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { apiRequest } from "../services/apiClient.js";
 import "../styles/VehicleReportPanel.css";
 
 const FIELDS = [
   { name: "registrationNumber", label: "REGO", group: "Identification", maxLength: 30 },
-  { name: "registrationRegion", label: "State", maxLength: 50 },
   { name: "vin", label: "VIN", maxLength: 50 },
   { name: "buildDate", label: "Build date", type: "date" },
   { name: "make", label: "Make", group: "Vehicle details", required: true, maxLength: 100 },
@@ -73,6 +72,7 @@ function fieldValue(field, value) {
 function toForm(vehicle) {
   return Object.fromEntries([
     ...FIELDS.map((field) => [field.name, fieldValue(field, vehicle?.[field.name])]),
+    ["registrationRegion", vehicle?.registrationRegion ?? ""],
     ["description", vehicle?.description ?? ""],
   ]);
 }
@@ -218,7 +218,7 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
         {FIELDS.map(({ name, label, group, options, ...props }) => {
           const Input = props.type === "date" ? CalendarInput : "input";
           return (
-          <div key={name}>
+          <Fragment key={name}>
             {group && <h3 className="tjd-report-group">{group}</h3>}
             <label className="tjd-report-field">
               <span>{label}</span>
@@ -242,7 +242,7 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
                 />
               )}
             </label>
-          </div>
+          </Fragment>
           );
         })}
 
@@ -257,7 +257,7 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
           />
         </label>
 
-        {saving && <p role="status">Saving vehicle details…</p>}
+        {saving && <p className="tjd-report-saving" role="status">Saving vehicle details…</p>}
       </form>
     </section>
   );
