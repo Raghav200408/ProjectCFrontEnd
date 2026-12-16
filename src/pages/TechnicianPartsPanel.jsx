@@ -98,10 +98,10 @@ export default function TechnicianPartsPanel({ bookingId, assignmentStatus, read
       {readyOnly ? <>
         <thead><tr><th>Item</th><th>Status</th><th>Options</th><th>Photo</th></tr></thead>
         <tbody>{orderedParts.map((part) => <tr key={part.id}>
-          <td className="td-item">{part.name}<small className="tjd-part-detail">Quantity: {part.quantity} · {label(part.status)}</small></td>
+          <td className="td-item">{part.name}<small className="tjd-part-detail">Quantity: {part.quantity} · {label(part.status)} · Customer: {label(part.customerApproval)}</small></td>
           <td><select className={`td-status-select ${part.workStatus || "pending"}`}
             aria-label={`Status for ${part.name}`} value={part.workStatus || "pending"}
-            disabled={assignmentStatus !== "in_progress" || savingId === part.id}
+            disabled={assignmentStatus !== "in_progress" || savingId === part.id || part.customerApproval !== "approved"}
             onChange={(event) => update(part, { workStatus: event.target.value })}>
             <option value="pending">Pending</option><option value="in_progress">In Progress</option>
             <option value="completed">Completed</option>
@@ -133,9 +133,9 @@ export default function TechnicianPartsPanel({ bookingId, assignmentStatus, read
       </> : <>
         <thead><tr><th>Part</th><th>Quantity</th><th>Order status</th><th>Work status</th></tr></thead>
         <tbody>{orderedParts.map((part) => <tr key={part.id}>
-          <td>{part.name}</td><td>{part.quantity}</td><td>{label(part.status)}</td>
+          <td>{part.name}<small className="tjd-part-detail">Customer: {label(part.customerApproval)}</small></td><td>{part.quantity}</td><td>{label(part.status)}</td>
           <td><select aria-label={`Work status for ${part.name}`} value={part.workStatus || "pending"}
-            disabled={assignmentStatus !== "in_progress" || savingId === part.id}
+            disabled={assignmentStatus !== "in_progress" || savingId === part.id || part.customerApproval !== "approved"}
             onChange={(event) => update(part, { workStatus: event.target.value })}>
             <option value="pending">Pending</option><option value="in_progress">In Progress</option>
             <option value="completed">Completed</option>

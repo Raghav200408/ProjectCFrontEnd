@@ -99,6 +99,7 @@ function BookingInspectionResultsModal({
   showManagerInvoice = false,
   showFinalInvoiceOverview = false,
   showProgress = false,
+  customerProgressOnly = false,
   customerInvoice = null,
   customerInvoiceLoading = false,
 }) {
@@ -341,14 +342,14 @@ function BookingInspectionResultsModal({
         }}
       >
         <PopupFormHeader title={activeTab === "progress" ? "Booking Progress" : "Booking Results"}
-          subtitle={<>{booking.bookingReference} · <LiveUpdateNote lastUpdated={resultsUpdated} /></>}
+          subtitle={<>{booking.bookingReference}{!customerProgressOnly && <> · <LiveUpdateNote lastUpdated={resultsUpdated} /></>}</>}
           titleId="booking-results-title" closeLabel="Close inspection results" onClose={onClose} />
 
         <div className="booking-results-tabs" role="tablist" aria-label="Booking result sections">
           {showProgress && <button type="button" role="tab" aria-selected={activeTab === "progress"}
             className={activeTab === "progress" ? "is-active" : ""}
-            onClick={() => setActiveTab("progress")}>Live Progress</button>}
-          {RESULT_TABS.map((tab) => (
+            onClick={() => setActiveTab("progress")}>{customerProgressOnly ? "Progress" : "Live Progress"}</button>}
+          {!customerProgressOnly && RESULT_TABS.map((tab) => (
             <button
               key={tab.key}
               type="button"
@@ -389,7 +390,7 @@ function BookingInspectionResultsModal({
         </div>
 
         {activeTab === "progress" ? (
-          <BookingProgressModal booking={booking} />
+          <BookingProgressModal booking={booking} customerSummary={customerProgressOnly} />
         ) : isResultTab ? (
           loading ? (
             <p role="status">Loading inspection results…</p>
@@ -494,7 +495,7 @@ function BookingInspectionResultsModal({
                 <tbody>
                   {(customerInvoice.document?.lines || []).map((line, index) => (
                     <tr key={index}>
-                      <th scope="row">{line.description}</th>
+                      <th scope="row">{line.kind === "additional_charge" ? `Additional charge: ${line.description}` : line.description}</th>
                       <td data-label="Qty">{line.qty}</td>
                       <td data-label="Rate">{money(line.rate, customerInvoice.currency)}</td>
                       <td data-label="Discount">{money(line.discount, customerInvoice.currency)}</td>
@@ -536,7 +537,7 @@ function BookingInspectionResultsModal({
                 <div className="booking-linked-parts-table-wrap">
                   <table className="booking-linked-parts-table">
                     <thead>
-                      <tr><th scope="col">Part</th><th scope="col">Quantity</th><th scope="col">Price per item</th><th scope="col">Status</th></tr>
+                      <tr><th scope="col">Part</th><th scope="col">Quantity</th><th scope="col">Price per item</th><th scope="col">Customer approval</th><th scope="col">Status</th></tr>
                     </thead>
                     <tbody>
                       {linkedParts.map((part) => (
@@ -544,6 +545,7 @@ function BookingInspectionResultsModal({
                           <td>{part.name}</td>
                           <td>{part.quantity}</td>
                           <td>{formatPartPrice(part.unitPrice, booking.currency || "INR")}</td>
+                          <td>{part.customerApproval === "approved" ? "Approved for order and installation" : part.customerApproval === "declined" ? "Declined" : "Awaiting approval"}</td>
                           <td>
                             <select
                               aria-label={`Status for ${part.name}`}
@@ -551,7 +553,8 @@ function BookingInspectionResultsModal({
                               disabled={updatingPartId === part.id}
                               onChange={(event) => changePartStatus(part, event.target.value)}
                             >
-                              {partStatuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                              {partStatuses.map(([value, label]) => <option key={value} value={value}
+                                disabled={!['requested', 'cancelled'].includes(value) && part.customerApproval !== 'approved'}>{label}</option>)}
                             </select>
                           </td>
                         </tr>

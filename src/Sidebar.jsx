@@ -29,7 +29,6 @@ const NAV_ITEMS = {
     ["holidays", "Holidays", CalendarX],
     ["customers", "Customers", UsersRound],
     ["technicians", "Technicians", Wrench],
-    ["book", "Book a Service", CalendarDays],
     ["inspection-checklists", "Checklists", ClipboardList],
     ["vehicles", "Vehicles", CarFront],
     ["services", "Services", Wrench],

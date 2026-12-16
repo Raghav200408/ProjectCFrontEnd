@@ -19,7 +19,12 @@ import {
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
-import { bookingColumnMinWidths, bookingHeaders } from "../components/portal/bookingGridColumns.js";
+import { bookingColumnMinWidths } from "../components/portal/bookingGridColumns.js";
+
+const managerBookingColumnMinWidths = {
+  ...Object.fromEntries(Object.entries(bookingColumnMinWidths).flatMap(([name, width]) =>
+    name === "Customer" ? [[name, width], ["Contact Number", 120]] : [[name, width]])),
+};
 
 const BookingInspectionResultsModal = lazy(
   () => import("../components/BookingInspectionResultsModal.jsx"),
@@ -298,8 +303,8 @@ function ManagerBookings() {
                 label={isCustomer ? "Your service bookings" : "Customer bookings"}
                 captionClassName="bookings-table-caption"
                 className="bookings-table bookings-grid"
-                headers={bookingHeaders}
-                columnMinWidths={bookingColumnMinWidths}
+                headers={Object.keys(managerBookingColumnMinWidths)}
+                columnMinWidths={managerBookingColumnMinWidths}
                 rows={result.content.map((booking) => ({
                       id: booking.id,
                       cells: [
@@ -334,6 +339,7 @@ function ManagerBookings() {
                             <small><ServiceLocation location={booking} compact /></small>
                           )}
                         </div>,
+                        <div key="cell-contact">{booking.customer?.phone || "—"}</div>,
                         booking.vehicle ? (
                           <>
                             {booking.vehicle.make} {booking.vehicle.model}

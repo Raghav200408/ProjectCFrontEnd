@@ -55,7 +55,7 @@ export default function CustomerInvoiceModal({ invoice, onClose }) {
             <tbody>
               {(document.lines || []).map((line, index) => (
                 <tr key={index}>
-                  <td>{line.description}</td>
+                  <td>{line.kind === "additional_charge" ? `Additional charge: ${line.description}` : line.description}</td>
                   <td>{line.qty}</td>
                   <td>{money(line.rate, invoice.currency)}</td>
                   <td>{money(line.discount, invoice.currency)}</td>

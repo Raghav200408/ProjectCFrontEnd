@@ -125,7 +125,7 @@ function CustomerBookings() {
         </Suspense>
       )}
       {progressBooking && <Suspense fallback={<p role="status">Opening booking progress…</p>}>
-        <BookingInspectionResultsModal booking={progressBooking} initialTab="progress" showProgress
+        <BookingInspectionResultsModal booking={progressBooking} initialTab="progress" showProgress customerProgressOnly
           onClose={() => setProgressBooking(null)} />
       </Suspense>}
       {!isCustomer && assigningBooking && <AssignTechnicianModal booking={assigningBooking}

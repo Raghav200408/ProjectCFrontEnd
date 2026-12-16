@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FaArrowRight, FaCalendarCheck, FaCar, FaClipboardCheck, FaPlus, FaTools } from "react-icons/fa";
+import { FaArrowRight, FaCalendarCheck, FaCar, FaClipboardCheck, FaTools } from "react-icons/fa";
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 import "../styles/ManagerDashboard.css";
@@ -62,7 +62,6 @@ function ManagerDashboard() {
           <h1>Workshop overview</h1>
           <p>{today.toLocaleDateString("en-IN", { dateStyle: "full" })}</p>
         </div>
-        <Link className="manager-add-booking" to="/book"><FaPlus aria-hidden="true" /> New booking</Link>
       </header>
 
       <div className="manager-dashboard-metrics">
