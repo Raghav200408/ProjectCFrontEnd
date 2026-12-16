@@ -53,12 +53,6 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
       rate: String(booking.bookingPrice ?? 0),
       discount: "0",
     },
-    ...parts.map((p) => ({
-      description: p.name,
-      qty: String(p.quantity),
-      rate: String(p.unitPrice),
-      discount: "0",
-    })),
   ]);
   const displayInvoice = (saved) => {
       setInvoice(saved);
