@@ -97,7 +97,7 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
       ) : (
         <form onSubmit={submit}>
           <fieldset className="booking-form-fields" disabled={submitting}>
-            <label className="booking-form-wide">Technician
+            <label className="booking-form-wide"><span>Technician<span className="required-mark" aria-hidden="true">*</span></span>
               <select required value={technicianId} onChange={(event) => setTechnicianId(event.target.value)} autoFocus>
                 <option value="">Select available technician</option>
                 <option value="self">Assign to myself (manager)</option>

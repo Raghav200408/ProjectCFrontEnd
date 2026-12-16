@@ -44,7 +44,7 @@ export default function ProfileLayout({
             <>
               <div className="cp-form-row">
                 <label>
-                  First name
+                  <span>First name<span className="required-mark" aria-hidden="true">*</span></span>
                   <input
                     required
                     value={form.firstName}
@@ -61,7 +61,7 @@ export default function ProfileLayout({
               </div>
               <div className="cp-profile-contact">
                 <label>
-                  Email
+                  <span>Email<span className="required-mark" aria-hidden="true">*</span></span>
                   <input
                     required
                     type="email"

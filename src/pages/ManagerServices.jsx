@@ -203,18 +203,18 @@ function ServiceDialog({ value, catalogs, isPackage = false, onClose, onSaved })
           {isPackage && <p>{value.name}</p>}
           <fieldset className="ms-service-fields" disabled={saving}>
             {!isPackage && <>
-              <label>Package
+              <label><span>Package<span className="required-mark" aria-hidden="true">*</span></span>
                 <select name="serviceCatalogId" required value={form.serviceCatalogId} onChange={change}>
                   {catalogs.map((catalog) => <option key={catalog.id} value={catalog.id}>{catalog.name}</option>)}
                 </select>
               </label>
-              <label>Service name
+              <label><span>Service name<span className="required-mark" aria-hidden="true">*</span></span>
                 <input name="name" required maxLength={150} value={form.name} onChange={change} />
               </label>
-              <label>Duration (minutes)
+              <label><span>Duration (minutes)<span className="required-mark" aria-hidden="true">*</span></span>
                 <input name="estimatedDurationMinutes" type="number" min={1} required value={form.estimatedDurationMinutes ?? ""} onChange={change} />
               </label>
-              <label>Price (INR)
+              <label><span>Price (INR)<span className="required-mark" aria-hidden="true">*</span></span>
                 <input name="individualPrice" type="number" min={0} step="0.01" required value={form.individualPrice ?? ""} onChange={change} />
               </label>
               <label className="ms-service-wide">Description

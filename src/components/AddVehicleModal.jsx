@@ -123,13 +123,13 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
             { name: "variant", label: "Variant", maxLength: 100 },
           ].map(({ name, label, section, ...props }) => section
             ? <h3 key={section} className="popup-form-section">{section}</h3>
-            : <label key={name}>{label}
+            : <label key={name}><span>{label}{props.required && <span className="required-mark" aria-hidden="true">*</span>}</span>
             <input {...props} name={name} value={form[name]} onChange={(event) => {
               setForm((previous) => ({ ...previous, [name]: event.target.value })); setError(""); setErrors({});
             }} />
           </label>)}
           {VEHICLE_DROPDOWNS.map(({ name, label, options }) => (
-            <label key={name}>{label}
+            <label key={name}><span>{label}<span className="required-mark" aria-hidden="true">*</span></span>
               <select name={name} value={form[name]} required onChange={(event) => {
                 setForm((previous) => ({ ...previous, [name]: event.target.value }));
                 setError(""); setErrors({});

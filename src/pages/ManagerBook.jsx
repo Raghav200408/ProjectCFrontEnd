@@ -273,7 +273,7 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
                 }
               />
               <label>
-                Preferred time
+                <span>Preferred time<span className="required-mark" aria-hidden="true">*</span></span>
                 <select
                   required
                   value={form.preferredTime}
@@ -304,7 +304,7 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
               </label>
             </div>
             <label>
-              What do you need help with?
+              <span>What do you need help with?<span className="required-mark" aria-hidden="true">*</span></span>
               <select
                 required
                 value={form.concern}
@@ -324,7 +324,7 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
             </label>
             {form.concern === "Other" && (
               <label>
-                Describe your concern
+                <span>Describe your concern<span className="required-mark" aria-hidden="true">*</span></span>
                 <textarea
                   required
                   rows="4"

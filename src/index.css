@@ -460,3 +460,9 @@ input:focus-visible {
 .calendar-time button:hover:enabled {
   background: #fff1f2;
 }
+
+.required-mark {
+  margin-inline-start: 0.25em;
+  color: #c5182d;
+  font-weight: 700;
+}

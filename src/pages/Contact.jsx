@@ -254,7 +254,7 @@ export default function Contact() {
                 </label>
 
                 <label className="form-field">
-                  <span>Subject</span>
+                  <span>Subject<span className="required-mark" aria-hidden="true">*</span></span>
                   <select
                     name="subject"
                     value={form.subject}
@@ -276,7 +276,7 @@ export default function Contact() {
               </div>
 
               <label className="form-field message-field">
-                <span>Your Message</span>
+                <span>Your Message<span className="required-mark" aria-hidden="true">*</span></span>
                 <textarea
                   name="message"
                   placeholder="Tell us how we can help you..."

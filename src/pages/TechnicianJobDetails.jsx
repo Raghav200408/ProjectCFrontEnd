@@ -537,7 +537,7 @@ export default function TechnicianJobDetails({ managerMode = false }) {
                   }}>
                   <h2 id="tjd-pause-title">Pause job</h2>
                   <p>Tell the manager why this booking is paused.</p>
-                  <label htmlFor="tjd-pause-reason">Reason *</label>
+                  <label htmlFor="tjd-pause-reason">Reason<span className="required-mark" aria-hidden="true">*</span></label>
                   <textarea id="tjd-pause-reason" required maxLength={2000} rows={4}
                     value={pauseReason} onChange={(event) => setPauseReason(event.target.value)}
                     placeholder="Describe what is blocking the job" />
