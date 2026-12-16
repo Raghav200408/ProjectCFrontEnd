@@ -480,7 +480,7 @@ export default function ManagerChecklists() {
               {dialog.kind === "checklist" ? "Checklist details" : "Item details"}
             </h3>
             <label>
-              {dialog.kind === "checklist" ? "Checklist name" : "Item name"}
+              <span>{dialog.kind === "checklist" ? "Checklist name" : "Item name"}<span className="required-mark" aria-hidden="true">*</span></span>
               <input
                 autoFocus
                 required
@@ -518,7 +518,7 @@ export default function ManagerChecklists() {
                 </label>
                 <div className="mc-form-row">
                   <label>
-                    Display order
+                    <span>Display order<span className="required-mark" aria-hidden="true">*</span></span>
                     <input
                       type="number"
                       min="1"

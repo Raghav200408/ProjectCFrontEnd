@@ -597,7 +597,7 @@ function BookingInspectionResultsModal({
                         </select>
                       </label>
                       <label>
-                        Quantity
+                        <span>Quantity<span className="required-mark" aria-hidden="true">*</span></span>
                         <input
                           type="number"
                           min="1"
@@ -609,7 +609,7 @@ function BookingInspectionResultsModal({
                         />
                       </label>
                       <label>
-                        Price per item
+                        <span>Price per item<span className="required-mark" aria-hidden="true">*</span></span>
                         <input
                           type="number"
                           min="0"

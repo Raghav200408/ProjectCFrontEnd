@@ -20,7 +20,7 @@ function AuthField({
   return (
     <div className="mb-3">
       <label htmlFor={name} className="form-label">
-        {label}
+        {label}<span className="required-mark" aria-hidden="true">*</span>
       </label>
 
       <div className="input-group input-wrapper">

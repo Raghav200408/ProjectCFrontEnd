@@ -150,7 +150,7 @@ function CustomerModal({ customerId, onClose, onCreated, onUpdated, onActivityUp
             { name: "confirmPassword", label: "Confirm password", type: "password", minLength: 8, maxLength: 72, required: true, autoComplete: "new-password" },
           ].filter((field) => !editing || !["account-heading", "password", "confirmPassword"].includes(field.name)).map(({ name, label, section, ...props }) => section
             ? <h3 key={name} className="popup-form-section">{section}</h3>
-            : <label key={name}>{label}
+            : <label key={name}><span>{label}{props.required && <span className="required-mark" aria-hidden="true">*</span>}</span>
             <input {...props} name={name} value={form[name]} onChange={update} />
           </label>)}
         </fieldset>

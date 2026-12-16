@@ -98,12 +98,12 @@ function ManagerHolidays() {
       <form className="holidays-card holidays-form" onSubmit={submit} noValidate>
         <h3>Add a holiday</h3>
         <div className="holidays-form-row">
-          <label>Date *
+          <label><span>Date<span className="required-mark" aria-hidden="true">*</span></span>
             <CalendarInput min={today} value={form.date} required
               onChange={(event) => { setForm({ ...form, date: event.target.value }); setFormError(""); }} />
             {form.date && isSunday(form.date) && <small>This is a Sunday. The workshop is already closed on Sundays.</small>}
           </label>
-          <label>Name *
+          <label><span>Name<span className="required-mark" aria-hidden="true">*</span></span>
             <input type="text" maxLength={100} placeholder="For example: Diwali" value={form.name} required
               onChange={(event) => { setForm({ ...form, name: event.target.value }); setFormError(""); }} />
           </label>

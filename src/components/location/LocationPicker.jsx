@@ -58,7 +58,7 @@ export default function LocationPicker({ value, onChange }) {
 
       <div className="lp-details">
         <label>
-          Flat / House no. / Floor *
+          <span>Flat / House no. / Floor<span className="required-mark" aria-hidden="true">*</span></span>
           <input value={location.addressDetails} maxLength={200} required autoComplete="address-line2"
             placeholder="For example: Flat 4B, 2nd floor"
             onChange={(event) => { const addressDetails = event.target.value; setLocation((previous) => ({ ...previous, addressDetails })); }} />
@@ -80,7 +80,7 @@ function ManualAddress({ location, setLocation, note }) {
     <div className="lp-manual">
       <p className="lp-note" role="status">{note}</p>
       <label>
-        Address (street, area, city, PIN code) *
+        <span>Address (street, area, city, PIN code)<span className="required-mark" aria-hidden="true">*</span></span>
         <textarea rows={3} maxLength={500} required value={location.serviceAddress} autoComplete="street-address"
           onChange={(event) => {
             const serviceAddress = event.target.value;

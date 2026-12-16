@@ -97,7 +97,7 @@ export default function CustomerProfileSettings({ section, settings, onSave, cus
         <div className="cp-address-fields">
           {addressFields.map(([name, label, maxLength, autoComplete, placeholder]) => (
             <label key={name}>
-              {label}
+              <span>{label}<span className="required-mark" aria-hidden="true">*</span></span>
               <input required maxLength={maxLength} autoComplete={autoComplete || undefined}
                 placeholder={placeholder || undefined} value={editor.address[name]}
                 onChange={(event) => setEditor({ ...editor, address: { ...editor.address, [name]: event.target.value } })} />

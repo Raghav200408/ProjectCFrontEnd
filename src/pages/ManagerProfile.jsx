@@ -77,7 +77,7 @@ export default function ManagerProfile() {
       >
         <div className="cp-form-row">
           <label>
-            Employee code
+            <span>Employee code<span className="required-mark" aria-hidden="true">*</span></span>
             <input
               required
               value={form.employeeCode}

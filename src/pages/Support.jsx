@@ -60,11 +60,11 @@ function SupportRequests() {
     </div>
     {error && <p className="cp-inline-error" role="alert">{error}</p>}
     {editor ? <form className="cp-support-request-form" onSubmit={save}>
-      <label>Subject
+      <label><span>Subject<span className="required-mark" aria-hidden="true">*</span></span>
         <input required maxLength={100} value={editor.subject}
           onChange={(event) => setEditor({ ...editor, subject: event.target.value })} />
       </label>
-      <label>Message
+      <label><span>Message<span className="required-mark" aria-hidden="true">*</span></span>
         <textarea required rows={4} maxLength={1000} value={editor.message}
           onChange={(event) => setEditor({ ...editor, message: event.target.value })} />
       </label>

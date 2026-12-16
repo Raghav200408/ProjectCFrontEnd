@@ -58,13 +58,13 @@ function RescheduleBookingModal({ booking, onClose, onRescheduled }) {
       {error && <p role="alert" className="booking-form-error">{error}</p>}
       <form onSubmit={submit}>
         <fieldset className="booking-form-fields" disabled={submitting}>
-          <label className="booking-form-wide">New date and time (your local time) *
+          <label className="booking-form-wide"><span>New date and time (your local time)<span className="required-mark" aria-hidden="true">*</span></span>
             <CalendarInput type="datetime-local" required value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} autoFocus
               aria-invalid={closedNote ? "true" : undefined} />
             {closedNote ? <small role="alert" className="booking-date-error">{closedNote}</small>
               : <small className="booking-date-help">The workshop is closed on Sundays and holidays.</small>}
           </label>
-          <label className="booking-form-wide">Reason
+          <label className="booking-form-wide"><span>Reason<span className="required-mark" aria-hidden="true">*</span></span>
             <textarea rows={3} required maxLength={2000} value={reason} onChange={(event) => setReason(event.target.value)} />
           </label>
         </fieldset>
