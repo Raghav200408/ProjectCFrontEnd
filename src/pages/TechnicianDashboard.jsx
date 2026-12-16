@@ -3,7 +3,6 @@ import {
   FaCalendarAlt,
   FaCar,
   FaCheck,
-  FaChevronRight,
   FaEllipsisV,
   FaExclamation,
   FaPlayCircle,
@@ -186,12 +185,12 @@ export default function TechnicianDashboard({ managerMode = false }) {
 
   return (
     <section
-      className="technician-dashboard"
-      aria-labelledby="technician-dashboard-heading"
+      className={managerMode ? "technician-dashboard" : "technician-dashboard technician-dashboard-compact"}
+      aria-labelledby={managerMode ? "assigned-jobs-heading" : "technician-dashboard-heading"}
     >
       {!managerMode && <header className="technician-hero">
         <div>
-          <p className="technician-kicker">{managerMode ? "Manager workbench" : "Technician workspace"}</p>
+          <p className="technician-kicker">Technician workspace</p>
           <h1 id="technician-dashboard-heading">Good morning, {name}!</h1>
           <p>Here are all your assigned jobs that are not completed.</p>
         </div>
@@ -207,10 +206,6 @@ export default function TechnicianDashboard({ managerMode = false }) {
               <small>{item.label}</small>
               <strong>{item.value}</strong>
             </div>
-            <FaChevronRight
-              className="technician-stat-chevron"
-              aria-hidden="true"
-            />
           </article>
         ))}
       </div>}
@@ -219,7 +214,7 @@ export default function TechnicianDashboard({ managerMode = false }) {
         className="technician-jobs-card"
         aria-labelledby="assigned-jobs-heading"
       >
-        <header className="technician-jobs-header">
+        {managerMode ? <header className="technician-jobs-header">
           <h2 id="assigned-jobs-heading"><span />My Assigned Jobs</h2>
           <div>
             <nav className="technician-job-tabs" aria-label="Job status tabs">
@@ -242,7 +237,23 @@ export default function TechnicianDashboard({ managerMode = false }) {
               <FaPlus /> Start New Job
             </button>
           </div>
-        </header>
+        </header> : <>
+          <header className="technician-assigned-header">
+            <div>
+              <h2 id="assigned-jobs-heading">My Assigned Jobs</h2>
+              {!loading && !error && <p>{jobs.length} assigned {jobs.length === 1 ? "job" : "jobs"}</p>}
+            </div>
+            <button type="button" className="technician-new-job" onClick={() => setStatusFilter("pending")}>
+              <FaPlus aria-hidden="true" /> Start New Job
+            </button>
+          </header>
+          <nav className="technician-assigned-filters" aria-label="Job status">
+            {[["all", "All jobs"], ["in-progress", "In progress"], ["pending", "Pending"], ["scheduled", "Scheduled"]].map(([value, label]) => (
+              <button type="button" key={value} aria-pressed={statusFilter === value}
+                onClick={() => setStatusFilter(value)}>{label}</button>
+            ))}
+          </nav>
+        </>}
 
         {actionError && <p role="alert">{actionError}</p>}
         {loading ? (
@@ -255,11 +266,39 @@ export default function TechnicianDashboard({ managerMode = false }) {
             </button>
           </div>
         ) : visibleJobs.length === 0 ? (
-          <div className="text-center mb-4" role="status">
+          <div className={managerMode ? "text-center mb-4" : "technician-assigned-empty"} role="status">
             {jobs.length
               ? "No jobs match this status."
               : managerMode ? "No jobs are assigned to you. Choose yourself in Assign Technician on a booking." : "You have no incomplete assigned jobs."}
           </div>
+        ) : !managerMode ? (
+          <ul className="technician-assigned-list">
+            {visibleJobs.map((job) => {
+              const canStart = ["assigned", "accepted"].includes(job.assignmentStatus);
+              const tone = statusTone(job.assignmentStatus);
+              return (
+                <li className="technician-assigned-row" key={job.assignmentId}>
+                  <span className="technician-assigned-car"><FaCar aria-hidden="true" /></span>
+                  <div className="technician-assigned-vehicle">
+                    <h3>{job.vehicle}</h3>
+                    <p>{[job.registrationNumber, job.service].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  <div className="technician-assigned-date">
+                    <strong>{formatDate(job.preferredDate)}</strong>
+                    <p>{statusLabel(job.time)}</p>
+                  </div>
+                  <span className={"technician-assigned-status " + tone}>
+                    {canStart ? "Pending" : job.assignmentStatus === "in_progress" ? "In progress" : statusLabel(job.assignmentStatus)}
+                  </span>
+                  <button type="button" className="technician-assigned-action"
+                    disabled={startingId === job.assignmentId} onClick={() => handleJobAction(job)}>
+                    {startingId === job.assignmentId ? "Starting…" : canStart ? "Start job" : "Open job"}
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <div className="technician-table-wrap">
             <ReusableAgGrid
