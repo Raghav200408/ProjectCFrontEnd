@@ -1,5 +1,5 @@
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { apiRequest } from "../services/apiClient.js";
 import "../styles/VehicleReportPanel.css";
 
@@ -51,6 +51,7 @@ const FIELDS = [
   { name: "rearTyreLoadRating", label: "Rear tyre load rating", type: "number", min: 1 },
 ];
 const NUMERIC_FIELDS = new Set(FIELDS.filter((field) => field.type === "number").map((field) => field.name));
+const RIDE_HEIGHT_FIELDS = FIELDS.filter((field) => field.group === "Ride heights" || field.name.includes("RideHeight"));
 
 function fieldValue(field, value) {
   if (value == null) return "";
@@ -181,6 +182,23 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
     return saveQueueRef.current;
   };
 
+  const renderField = ({ name, label, options, group, ...props }) => {
+    const Input = props.type === "date" ? CalendarInput : "input";
+    return (
+      <label className="tjd-report-field" key={name}>
+        <span>{label}</span>
+        {options ? (
+          <select name={name} value={form[name]} onChange={(event) => updateField(name, event.target.value)}>
+            <option value="">Select {label.toLowerCase()}</option>
+            {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+          </select>
+        ) : (
+          <Input {...props} name={name} value={form[name]} onChange={(event) => updateField(name, event.target.value)} />
+        )}
+      </label>
+    );
+  };
+
   useImperativeHandle(ref, () => ({ flush: () => {
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = null;
@@ -215,35 +233,28 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
       ))}
 
       <form onSubmit={(event) => { event.preventDefault(); queueSave().catch(() => {}); }}>
-        {FIELDS.map(({ name, label, group, options, ...props }) => {
-          const Input = props.type === "date" ? CalendarInput : "input";
-          return (
-          <div key={name}>
-            {group && <h3 className="tjd-report-group">{group}</h3>}
-            <label className="tjd-report-field">
-              <span>{label}</span>
-              {options ? (
-                <select
-                  name={name}
-                  value={form[name]}
-                  onChange={(event) => updateField(name, event.target.value)}
-                >
-                  <option value="">Select {label.toLowerCase()}</option>
-                  {options.map(([value, text]) => (
-                    <option key={value} value={value}>{text}</option>
-                  ))}
-                </select>
-              ) : (
-                <Input
-                  {...props}
-                  name={name}
-                  value={form[name]}
-                  onChange={(event) => updateField(name, event.target.value)}
-                />
-              )}
-            </label>
-          </div>
+        {FIELDS.map((field) => {
+          if (field.name.includes("RideHeight") && field.name !== RIDE_HEIGHT_FIELDS[0].name) return null;
+          if (field.name === RIDE_HEIGHT_FIELDS[0].name) return (
+            <div className="tjd-ride-height-section" key="ride-heights">
+              <h3 className="tjd-report-group">Ride heights (mm)</h3>
+              <div className="tjd-ride-height-grid">
+                <span aria-hidden="true" />
+                <strong>LH</strong><strong>RH</strong>
+                {[["Front", "frontRideHeightLhMm", "frontRideHeightRhMm"], ["Rear", "rearRideHeightLhMm", "rearRideHeightRhMm"]].map(([position, left, right]) => (
+                  <div className="tjd-ride-height-row" key={position}>
+                    <strong>{position}</strong>
+                    {renderField({ ...FIELDS.find(({ name }) => name === left), label: `${position} LH (mm)` })}
+                    {renderField({ ...FIELDS.find(({ name }) => name === right), label: `${position} RH (mm)` })}
+                  </div>
+                ))}
+              </div>
+            </div>
           );
+          return <Fragment key={field.name}>
+            {field.group && <h3 className="tjd-report-group">{field.group}</h3>}
+            {renderField(field)}
+          </Fragment>;
         })}
 
         <label className="tjd-report-field tjd-report-description">

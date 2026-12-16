@@ -5,7 +5,7 @@ import { useInspectionVideos } from "../hooks/useInspectionVideos.js";
 import "../styles/InspectionVideos.css";
 import { LuClock3, LuPrinter } from "react-icons/lu";
 import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
-import { listBookingInvoices } from "../services/invoiceService.js";
+import { addApprovedPartToInvoice, createOrLoadInvoice, listBookingInvoices } from "../services/invoiceService.js";
 import BookingProgressModal from "./BookingProgressModal.jsx";
 import { date, money } from "./portal/portalFormat.js";
 import { getBookingInspectionResults } from "../services/bookingService.js";
@@ -109,11 +109,13 @@ function BookingInspectionResultsModal({
   const photoDialogRef = useRef(null);
   const [activeTab, setActiveTab] = useState(initialTab);
   const [invoiceCount, setInvoiceCount] = useState(null);
+  const [invoiceRows, setInvoiceRows] = useState([]);
+  const [invoiceRevision, setInvoiceRevision] = useState(0);
   useEffect(() => {
     if (!(canAddParts || showManagerInvoice)) return;
     let active = true;
     listBookingInvoices(booking.id).then((rows) => {
-      if (active) setInvoiceCount(rows.length);
+      if (active) { setInvoiceCount(rows.length); setInvoiceRows(rows); }
     }).catch(() => {});
     return () => { active = false; };
   }, [booking.id, canAddParts, showManagerInvoice]);
@@ -289,6 +291,27 @@ function BookingInspectionResultsModal({
     }
   };
 
+  const addPartToInvoice = async (part) => {
+    setUpdatingPartId(part.id);
+    setPartStatusError("");
+    try {
+      let rows = await listBookingInvoices(booking.id);
+      if (!rows.some((row) => row.status === "draft")) {
+        if (rows.length) throw new Error("Create a new invoice draft in the Invoice tab first.");
+        await createOrLoadInvoice(booking.id);
+      }
+      await addApprovedPartToInvoice(booking.id, part.id);
+      rows = await listBookingInvoices(booking.id);
+      setInvoiceRows(rows);
+      setInvoiceCount(rows.length);
+      setInvoiceRevision((value) => value + 1);
+    } catch (failure) {
+      setPartStatusError(failure.message || "Unable to add this part to the invoice.");
+    } finally {
+      setUpdatingPartId(null);
+    }
+  };
+
   const submitParts = async (event) => {
     event.preventDefault();
     if (partsSubmitting || partsSubmitted) return;
@@ -318,7 +341,7 @@ function BookingInspectionResultsModal({
 
       await markBookingWaitingForParts(booking.id);
       setPartsSubmitted(true);
-      setPartsSuccess("Parts added to the booking and invoice draft.");
+      setPartsSuccess("Parts added to the booking. Add each part to an invoice after customer approval.");
       setActiveTab("invoice");
       onPartsAdded?.();
     } catch (failure) {
@@ -537,7 +560,7 @@ function BookingInspectionResultsModal({
                 <div className="booking-linked-parts-table-wrap">
                   <table className="booking-linked-parts-table">
                     <thead>
-                      <tr><th scope="col">Part</th><th scope="col">Quantity</th><th scope="col">Price per item</th><th scope="col">Customer approval</th><th scope="col">Status</th></tr>
+                      <tr><th scope="col">Part</th><th scope="col">Quantity</th><th scope="col">Price per item</th><th scope="col">Customer approval</th><th scope="col">Status</th><th scope="col">Invoice</th></tr>
                     </thead>
                     <tbody>
                       {linkedParts.map((part) => (
@@ -556,6 +579,13 @@ function BookingInspectionResultsModal({
                               {partStatuses.map(([value, label]) => <option key={value} value={value}
                                 disabled={!['requested', 'cancelled'].includes(value) && part.customerApproval !== 'approved'}>{label}</option>)}
                             </select>
+                          </td>
+                          <td>
+                            <button type="button" className="booking-part-invoice-add"
+                              aria-label={`Add ${part.name} to invoice`}
+                              title={part.customerApproval !== "approved" ? "Customer approval required" : "Add to invoice"}
+                              disabled={part.customerApproval !== "approved" || part.status === "cancelled" || updatingPartId === part.id || invoiceRows.some((row) => row.document?.lines?.some((line) => String(line.bookingPartId) === String(part.id)))}
+                              onClick={() => addPartToInvoice(part)}>+</button>
                           </td>
                         </tr>
                       ))}
@@ -661,7 +691,7 @@ function BookingInspectionResultsModal({
         ) : (
           <>
             {partsSuccess && <p className="booking-success" role="status">{partsSuccess}</p>}
-            <ManagerInvoiceEditor booking={booking} parts={linkedParts} showFinalInvoiceOverview={showFinalInvoiceOverview} onCountChange={setInvoiceCount} />
+            <ManagerInvoiceEditor key={invoiceRevision} booking={booking} parts={linkedParts} showFinalInvoiceOverview={showFinalInvoiceOverview} onCountChange={setInvoiceCount} />
           </>
         )}
         {(isResultTab || activeTab === "customer-invoice") && (
