@@ -17,22 +17,37 @@
   margin-top: 10px;
 }
 
-.customer-book .cp-book-service-tiles > button {
+.cp-book-service-groups { display: grid; gap: 24px; margin-top: 12px; }
+.cp-book-service-group { min-width: 0; }
+.cp-book-service-group + .cp-book-service-group { padding-top: 20px; border-top: 1px solid var(--border); }
+.cp-book-service-group > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cp-book-service-group h3 { margin: 0; color: var(--navy); font-size: 17px; }
+.cp-book-service-group header p { margin: 4px 0 0; color: #697b95; font-size: 12px; }
+.cp-book-service-group header > span { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 99px; background: #edf2f8; color: #38516f; font-size: 12px; font-weight: 700; }
+.cp-book-service-group:first-child h3 { color: #b71626; }
+.cp-book-service-group:first-child header > span { background: #fff0f1; color: #b71626; }
+
+.customer-book .cp-book-service-card {
+  display: flex;
+  flex-direction: column;
   align-items: stretch;
   overflow: hidden;
   padding: 0;
   gap: 0;
   text-align: start;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
   --service-art-size: 120px;
 }
 
-.customer-book .cp-book-service-tiles > button.selected {
+.customer-book .cp-book-service-card.selected {
   border-color: var(--accent-dark);
   background: #fff;
   box-shadow: inset 0 0 0 1px var(--accent-dark);
 }
 
-.customer-book .cp-book-service-tiles > button:not(.selected):hover:enabled {
+.customer-book .cp-book-service-card:not(.selected):hover {
   border-color: #9aaac0;
 }
 
@@ -72,6 +87,44 @@
   margin-top: 2px;
   font-weight: 700;
 }
+
+.cp-book-service-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.customer-book .cp-book-service-tiles .cp-book-service-actions button {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 34px;
+  height: 34px;
+  gap: 0;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cp-book-service-actions .cp-cart-toggle { background: #fff0f1; color: #b71626; }
+.cp-book-service-actions .cp-cart-toggle:disabled { opacity: .5; cursor: not-allowed; }
+.cp-book-service-actions .cp-book-service-details { background: #edf2f8; color: #243b5d; }
+.cp-book-service-dialog { width: min(600px, calc(100vw - 32px)); max-height: min(80vh, 800px); padding: 24px; border: 0; border-radius: 12px; box-shadow: 0 16px 50px #091b3550; color: var(--navy); }
+.cp-book-service-dialog::backdrop { background: #081a31a8; }
+.cp-book-service-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cp-book-service-dialog header small { color: var(--accent-dark); font-weight: 700; }
+.cp-book-service-dialog h2 { margin: 5px 0 14px; font-size: 24px; }
+.cp-book-service-dialog header button { border: 0; background: transparent; font-size: 28px; cursor: pointer; }
+.cp-book-service-dialog > p { line-height: 1.6; }
+.cp-book-service-dialog dl { display: flex; gap: 24px; flex-wrap: wrap; padding: 14px 0; border-block: 1px solid var(--border); }
+.cp-book-service-dialog dt { color: #697b95; font-size: 13px; }
+.cp-book-service-dialog dd { margin: 4px 0 0; font-weight: 700; }
+.cp-book-service-dialog li { margin: 10px 0; }
+.cp-book-service-dialog li p { margin: 4px 0; color: #697b95; }
+.cp-book-service-dialog footer { display: flex; justify-content: flex-end; margin-top: 16px; }
+.cp-book-service-dialog footer button { padding: 8px 18px; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; }
 
 .customer-book .cp-cart-summary {
   background: var(--app-canvas);

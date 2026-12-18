@@ -243,7 +243,7 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
               <span className="cp-label">
                 Add services or packages to your cart
               </span>
-              <BookingServicePicker options={options} selections={form.selections}
+              <BookingServicePicker options={options} services={data.services} selections={form.selections}
                 selectedOptions={selectedOptions} onToggle={toggleSelection} />
               <div className="cp-cart-summary">
                 <b>

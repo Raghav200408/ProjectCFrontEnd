@@ -213,7 +213,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
       />
       <form
         className="cp-book-form"
-        onSubmit={(event) => event.preventDefault()}
+        onSubmit={submit}
       >
         <div className="cp-steps">
           {STEPS.map((item, index) => (
@@ -272,6 +272,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               </span>
               <BookingServicePicker
                 options={options}
+                services={data.services}
                 selections={form.selections}
                 selectedOptions={selectedOptions}
                 onToggle={toggleSelection}

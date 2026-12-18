@@ -1,17 +1,16 @@
 import { Navigate } from "react-router-dom";
 import { useSessionUser } from "../services/session.js";
-import CustomerServices from "./CustomerServices.jsx";
 import ManagerServices from "./ManagerServices.jsx";
 
 export default function Services() {
   const user = useSessionUser();
   switch (user?.role) {
     case "customer":
-      return <CustomerServices />;
+      return <Navigate to="/book" replace />;
     case "manager":
       return <ManagerServices />;
     case "technician":
-      return <CustomerServices canBook={false} />;
+      return <Navigate to="/dashboard" replace />;
     default:
       return <Navigate to={user ? "/unauthorized" : "/login"} replace />;
   }

@@ -381,7 +381,7 @@ export default function Contact() {
             <a href="/">Home</a>
             <a href="/shop">Shop</a>
             <a href="/about">About Us</a>
-            <a href="/services">Services</a>
+            <a href="/book">Book a Service</a>
             <a href="/contact">Contact</a>
           </div>
 
