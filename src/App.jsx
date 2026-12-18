@@ -15,7 +15,6 @@ import Invoices from "./pages/Invoices.jsx";
 import ManagerJobs from "./pages/ManagerJobs.jsx";
 import JobHistory from "./pages/JobHistory.jsx";
 import ManagerChecklists from "./pages/ManagerChecklists.jsx";
-import PartsRequests from "./pages/PartsRequests.jsx";
 import Profile from "./pages/Profile.jsx";
 import Services from "./pages/Services.jsx";
 import Support from "./pages/Support.jsx";
@@ -246,7 +245,7 @@ function App() {
           path="/parts"
           element={
             <ProtectedRoute allowedRoles={["technician"]}>
-              <PartsRequests />
+              <Navigate to="/dashboard" replace />
             </ProtectedRoute>
           }
         />

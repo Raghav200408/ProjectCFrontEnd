@@ -157,7 +157,7 @@ export default function CustomerDashboard() {
           <section className="cd-banner cd-promo">
             <h2>Drive Worry-Free<br />with AutoCare</h2>
             <p>Expert service. Genuine parts. Trusted care.</p>
-            <Link className="cd-button cd-primary" to="/services">Explore Services <FaArrowRight /></Link>
+            <Link className="cd-button cd-primary" to="/book">Explore Services <FaArrowRight /></Link>
           </section>
           <section className="cd-card cd-tips">
             <header className="cd-heading"><h2><FaLightbulb /> Service Tips</h2></header>

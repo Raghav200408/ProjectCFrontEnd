@@ -31,6 +31,11 @@ const statusLabel = (status) => status === "requested"
     ? "Waiting for Parts"
     : status?.replaceAll("_", " ");
 
+const customerBookingHeaders = bookingHeaders.filter((header) =>
+  header !== "Customer" && header !== "Technician");
+const customerBookingColumnMinWidths = Object.fromEntries(
+  customerBookingHeaders.map((header) => [header, bookingColumnMinWidths[header]]));
+
 function CustomerBookings() {
   const user = useSessionUser();
   const isCustomer = true;
@@ -195,8 +200,8 @@ function CustomerBookings() {
                 label={isCustomer ? "Your service bookings" : "Customer bookings"}
                 captionClassName="bookings-table-caption"
                 className="bookings-table bookings-grid"
-                headers={bookingHeaders}
-                columnMinWidths={bookingColumnMinWidths}
+                headers={customerBookingHeaders}
+                columnMinWidths={customerBookingColumnMinWidths}
                 rows={result.content.map((booking) => ({
                       id: booking.id,
                       cells: [
@@ -218,14 +223,6 @@ function CustomerBookings() {
                             </small>
                           </>
                         ),
-                        booking.customer
-                          ? [
-                              booking.customer.firstName,
-                              booking.customer.lastName,
-                            ]
-                              .filter(Boolean)
-                              .join(" ")
-                          : `Customer #${booking.customerId}`,
                         booking.vehicle ? (
                           <>
                             {booking.vehicle.make} {booking.vehicle.model}
@@ -248,9 +245,6 @@ function CustomerBookings() {
                         >
                           {statusLabel(booking.status)}
                         </span></div>,
-                        booking.technicians === null
-                        ? "Unavailable"
-                        : booking.technicians.length ? booking.technicians.join(", ") : "Unassigned",
                         <div key="cell-7">{(["completed", "ready_for_pickup"].includes(booking.status)
                           || ["in_progress", "paused", "waiting_for_parts", "all_parts_arrived"].includes(booking.status)) && <button
                           type="button"

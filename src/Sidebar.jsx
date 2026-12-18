@@ -1,6 +1,6 @@
 import {
   CalendarCheck, CalendarClock, CalendarDays, CalendarX, CarFront, ClipboardList, FileText, UserCheck,
-  Gauge, Headset, History, LayoutGrid, Package, ReceiptText, Settings, UserRound, UsersRound,
+  Gauge, Headset, History, LayoutGrid, ReceiptText, Settings, UserRound, UsersRound,
   Wrench,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
@@ -9,44 +9,57 @@ import { getRole, useSessionUser } from "./services/session.js";
 
 const NAV_ITEMS = {
   customer: [
-    ["dashboard", "Dashboard", LayoutGrid],
-    ["book", "Book a Service", CalendarDays],
-    ["bookings", "My Bookings", UsersRound],
-    ["vehicles", "My Vehicles", CarFront],
-    ["history", "Service History", FileText],
-    ["invoices", "Invoices", ReceiptText],
-    ["support", "Support", Headset],
-    ["services", "Services", Wrench],
-    ["profile", "Profile", Settings],
-    
+    { heading: "Home", links: [["dashboard", "Dashboard", LayoutGrid]] },
+    { heading: "My services", links: [
+      ["book", "Book a Service", CalendarDays],
+      ["bookings", "My Bookings", UsersRound],
+      ["vehicles", "My Vehicles", CarFront],
+      ["history", "Service History", FileText],
+      ["invoices", "Invoices", ReceiptText],
+    ] },
+    { heading: "Account", links: [
+      ["support", "Support", Headset],
+      ["profile", "Profile", Settings],
+    ] },
   ],
   manager: [
-    ["dashboard", "Overview", Gauge],
-    ["bookings", "Bookings", CalendarCheck],
-    ["manager-jobs", "My Jobs", Wrench],
-    ["technician-schedule", "Schedule", CalendarClock],
-    ["attendance", "Attendance", UserCheck],
-    ["holidays", "Holidays", CalendarX],
-    ["customers", "Customers", UsersRound],
-    ["technicians", "Technicians", Wrench],
-    ["inspection-checklists", "Checklists", ClipboardList],
-    ["vehicles", "Vehicles", CarFront],
-    ["services", "Services", Wrench],
-    ["history", "Service History", History],
-    ["profile", "Profile", UserRound],
+    { heading: "Workspace", links: [
+      ["dashboard", "Overview", Gauge],
+      ["bookings", "Bookings", CalendarCheck],
+      ["manager-jobs", "My Jobs", Wrench],
+    ] },
+    { heading: "Operations", links: [
+      ["technician-schedule", "Schedule", CalendarClock],
+      ["attendance", "Attendance", UserCheck],
+      ["holidays", "Holidays", CalendarX],
+    ] },
+    { heading: "People", links: [
+      ["customers", "Customers", UsersRound],
+      ["technicians", "Technicians", Wrench],
+    ] },
+    { heading: "Workshop setup", links: [
+      ["inspection-checklists", "Checklists", ClipboardList],
+      ["vehicles", "Vehicles", CarFront],
+      ["services", "Services", Wrench],
+    ] },
+    { heading: "Records & account", links: [
+      ["history", "Service History", History],
+      ["profile", "Profile", UserRound],
+    ] },
   ],
   technician: [
-    ["dashboard", "Dashboard", LayoutGrid],
-    ["parts", "Parts Requests", Package],
-    ["job-history", "Job History", History],
-    ["profile", "Profile", UserRound],
+    { heading: "Workspace", links: [
+      ["dashboard", "Dashboard", LayoutGrid],
+      ["job-history", "Job History", History],
+    ] },
+    { heading: "Account", links: [["profile", "Profile", UserRound]] },
   ],
 };
 
 function Sidebar({ mobileOpen, onClose }) {
   const user = useSessionUser();
   const role = getRole();
-  const items = NAV_ITEMS[role] ?? [NAV_ITEMS.customer[0]];
+  const sections = NAV_ITEMS[role] ?? [NAV_ITEMS.customer[0]];
   const initials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`;
 
   return (
@@ -74,9 +87,12 @@ function Sidebar({ mobileOpen, onClose }) {
           <small>Service · Repair · Drive Better</small>
         </div>
 
-        <ul className="sidebar-list">
-          {items.map(([id, label, Icon]) => (
-            <li key={id}>
+        <div className="sidebar-sections">
+          {sections.map(({ heading, links }) => (
+            <section className="sidebar-section" key={heading} aria-label={heading}>
+              <h2 className="sidebar-section-heading">{heading}</h2>
+              <ul className="sidebar-list">
+                {links.map(([id, label, Icon]) => <li key={id}>
               <NavLink
                 to={`/${id}`}
                 end
@@ -88,9 +104,11 @@ function Sidebar({ mobileOpen, onClose }) {
                 <Icon className="sidebar-icon" aria-hidden="true" />
                 <span>{label}</span>
               </NavLink>
-            </li>
+                </li>)}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
 
         <SidebarArtwork />
 
