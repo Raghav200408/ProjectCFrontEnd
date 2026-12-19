@@ -378,7 +378,7 @@ body,
 /* visible window - hides the cards that are outside it */
 .services-showcase-track {
   width: 100%;
-  overflow: hidden;
+  overflow-x: auto;
   padding: 8px 0;
 }
 /* the moving strip that holds all the cards */
@@ -703,6 +703,7 @@ body,
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   transition: all 0.2s ease;
 }
 .showcase-book-btn:hover {

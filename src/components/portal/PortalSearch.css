@@ -1,0 +1,36 @@
+.portal-search {
+  display: grid;
+  gap: 5px;
+  width: min(100%, 340px);
+  margin-block: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.portal-search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--border, #dce4ee);
+  border-radius: 7px;
+  background: #fff;
+  color: #46546b;
+}
+
+.portal-search-field:focus-within {
+  outline: 2px solid #285da8;
+  outline-offset: 2px;
+}
+
+.portal-search-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #142237;
+  font: inherit;
+  font-weight: 400;
+}

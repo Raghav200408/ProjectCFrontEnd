@@ -11,7 +11,7 @@ export default function ProtectedRoute({ children, allowedRoles = [] }) {
   if (!getToken()) {
     return (
       <Navigate to="/login" replace
-        state={{ from: location.pathname, message: getSignedOutMessage() || undefined }} />
+        state={{ from: location.pathname + location.search, message: getSignedOutMessage() || undefined }} />
     );
   }
 

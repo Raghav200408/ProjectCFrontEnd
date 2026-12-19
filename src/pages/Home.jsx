@@ -5,51 +5,14 @@ import greyCar from "../assets/secondcar.png";
 import shock from "../assets/airbrake.png";
 import spring from "../assets/spring.png";
 import brakeService from "../assets/brake-service.png";
-import wheelAlignment from "../assets/wheel-alignment.png";
-import towLoad from "../assets/tow-load.png";
-import oil from "../assets/oil.png";
 
-import guide from "../assets/guide.png";
 import product1 from "../assets/product1.png";
 import product2 from "../assets/product2.png";
 import { Link } from "react-router-dom";
-/* SERVICE CARDS DATA */
-const services = [
-  {
-    img: brakeService,
-    alt: "Brake and suspension inspection",
-    category: "MAINTENANCE",
-    title: "Brakes & Suspension",
-    text: "Keep your vehicle safe and stable with professional brake inspections and suspension checks.",
-    link: "/learn-more",
-  },
-  {
-    img: wheelAlignment,
-    alt: "Professional wheel alignment",
-    category: "WHEEL CARE",
-    title: "Wheel Alignment",
-    text: "Improve handling, support even tyre wear and enjoy a smoother, more comfortable drive.",
-    link: null,
-  },
-  {
-    img: oil,
-    alt: "Vehicle maintenance and engine care",
-    category: "ENGINE CARE",
-    title: "Oil Change & Engine Care",
-    text: "Keep your engine running smoothly with regular oil changes and essential maintenance for better performance.",
-    link: null,
-  },
-  {
-    img: towLoad,
-    alt: "Vehicle towing and load assessment",
-    category: "ROADSIDE SUPPORT",
-    title: "Tow & Load Assessment",
-    text: "Understand safe towing limits and load requirements before heading out on your next journey.",
-    link: null,
-  },
-];
-
-
+import { useEffect, useState } from "react";
+import { bookingServiceOptions } from "../components/portal/BookingServicePicker.jsx";
+import { money, name } from "../components/portal/portalFormat.js";
+import { getCatalogs, getServices } from "../services/customerPortalService.js";
 
 const featuredProducts = [
   {
@@ -84,6 +47,21 @@ const featuredProducts = [
 
 
 function Home() {
+  const [services, setServices] = useState(null);
+  const [catalogError, setCatalogError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getCatalogs(), getServices()])
+      .then(([catalogs, services]) => {
+        if (active) setServices(bookingServiceOptions({ catalogs, services }));
+      })
+      .catch(() => {
+        if (active) setCatalogError(true);
+      });
+    return () => { active = false; };
+  }, []);
+
   return (
     <main className="home-page">
 
@@ -191,12 +169,7 @@ function Home() {
                 our experienced professionals are committed to delivering reliable, efficient, and high-quality service. 
 
               </p>
-              <button
-                type="button"
-                className="services-see-all"
-              >
-                See all
-              </button>
+              <Link className="services-see-all" to="/book">See all</Link>
             </div>
 
             <div className="services-showcase-decoration" aria-hidden="true">
@@ -211,59 +184,41 @@ function Home() {
           </div>
 
          
-{/* STATIC SERVICE CARDS */}
-<div className="services-showcase-track" id="service-cards">
-  <div className="services-marquee">
-    {services.map((s, i) => (
-      <article
-        className="showcase-service-card"
-        key={i}
-      >
-        <div className="showcase-service-image">
-          <img src={s.img} alt={s.alt} />
-          <span className="showcase-service-arrow">↗</span>
+        <div className="services-showcase-track" id="service-cards" role="region" aria-label="Services and packages" tabIndex={0}>
+          {catalogError ? (
+            <p role="alert">The service catalog could not be loaded.</p>
+          ) : services === null ? (
+            <p role="status">Loading services…</p>
+          ) : services.length === 0 ? (
+            <p role="status">No services or packages are currently available to book.</p>
+          ) : (
+            <div className="services-marquee">
+              {services.map((service) => {
+                const isPackage = service.type === "Package";
+                const price = isPackage ? service.packagePrice : service.individualPrice;
+                return (
+                  <article className="showcase-service-card" key={service.key}>
+                    <div className="showcase-service-image">
+                      <img src={service.imageUrl || brakeService} alt="" loading="lazy" />
+                    </div>
+                    <div className="showcase-service-content">
+                      <span className="showcase-service-category">{service.type}</span>
+                      <h3>{name(service)}</h3>
+                      {service.description && <p>{service.description}</p>}
+                      {price != null && <p>{money(price, service.currency || "INR")}</p>}
+                      <div className="showcase-service-actions">
+                        <Link className="showcase-book-btn" to={`/book?${new URLSearchParams({ selection: service.key })}`}>
+                          {isPackage ? "Book Package" : "Book Service"}
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
-
-        <div className="showcase-service-content">
-          <span className="showcase-service-category">
-            {s.category}
-          </span>
-
-          <h3>{s.title}</h3>
-          <p>{s.text}</p>
-
-          <div className="showcase-service-actions">
-          { s.link ? (
-  <Link
-    to={s.link}
-    className="showcase-explore-link"
-  >
-    Learn More <span>→</span>
-  </Link>
-) : (
-  <span className="showcase-explore-link">
-    Learn More <span>→</span>
-  </span>
-)}
-            <button
-              type="button"
-              className="showcase-book-btn"
-              onClick={() =>
-                document.getElementById("booking")?.scrollIntoView({
-                  behavior: "smooth",
-                })
-              }
-            >
-              <span className="booking-calendar">▦</span>
-              Book Now
-            </button>
-          </div>
-        </div>
-      </article>
-    ))}
-  </div>
-</div>
-</section>
+      </section>
       
       
 

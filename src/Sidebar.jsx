@@ -113,17 +113,7 @@ function Sidebar({ mobileOpen, onClose }) {
 
         <SidebarArtwork />
 
-        {role === "manager" && (
-          <div className="sidebar-account">
-            <span className="sidebar-avatar" aria-hidden="true">
-              {initials.toUpperCase() || "M"}
-            </span>
-            <div>
-              <strong>Manager</strong>
-              <span>{user?.firstName} {user?.lastName}</span>
-            </div>
-          </div>
-        )}
+       
         <div className="sidebar-logout-wrap">
           <button type="button" className="sidebar-link sidebar-logout" onClick={() => {
             clearSession();

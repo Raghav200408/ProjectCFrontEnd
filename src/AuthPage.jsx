@@ -77,7 +77,9 @@ function AuthPage() {
     setOtpMessage("");
   }
 
-  const goTo = (nextPage) => navigate(PATH_BY_PAGE[nextPage]);
+  const from = location.state?.from;
+  const bookingReturn = typeof from === "string" && /^\/book(?:\?[^#]*)?$/.test(from) ? from : undefined;
+  const goTo = (nextPage) => navigate(PATH_BY_PAGE[nextPage], { state: { from: bookingReturn } });
 
   // Show an ApiError from the services on the current form.
   const applyApiError = (error) => {
@@ -158,7 +160,7 @@ function AuthPage() {
         email: previous.email.trim(),
       }));
       navigate("/login", {
-        state: { message: "Account created. Please log in." },
+        state: { from: bookingReturn, message: "Account created. Please log in." },
       });
     } catch (error) {
       applyApiError(error);
@@ -187,9 +189,9 @@ function AuthPage() {
     setSubmitting(true);
 
     try {
-      setSessionUser(await login(form.email.trim(), form.password));
+      const user = setSessionUser(await login(form.email.trim(), form.password));
       setForm(initialForm);
-      navigate("/dashboard");
+      navigate(user?.role === "customer" && bookingReturn ? bookingReturn : "/dashboard", { replace: true });
     } catch (error) {
       applyApiError(error);
     } finally {
