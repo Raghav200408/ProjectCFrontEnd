@@ -10,7 +10,8 @@ import Login from "./login.jsx";
 import OtpVerification from "./otp.jsx";
 import Register from "./register.jsx";
 import { ApiError } from "./services/apiClient.js";
-import { login } from "./services/authService.js";
+import { login, loginWithGoogle } from "./services/authService.js";
+import GoogleSignIn from "./components/GoogleSignIn.jsx";
 import { getSignedOutMessage, setSessionUser } from "./services/session.js";
 import { registerCustomer } from "./services/userService.js";
 import "./App.css";
@@ -199,6 +200,19 @@ function AuthPage() {
     }
   };
 
+  const handleGoogle = async (credential) => {
+    setSubmitting(true);
+    setMessage("");
+    try {
+      setSessionUser(await loginWithGoogle(credential));
+      navigate("/dashboard");
+    } catch (error) {
+      applyApiError(error);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleForgotPassword = (event) => {
     event.preventDefault();
 
@@ -314,7 +328,7 @@ function AuthPage() {
 
           <div className="form-card">
             {page === "login" && (
-              <Login
+              <><Login
                 form={form}
                 errors={errors}
                 message={message}
@@ -330,11 +344,11 @@ function AuthPage() {
                 onTogglePassword={() =>
                   setShowPassword((previous) => !previous)
                 }
-              />
+              /><GoogleSignIn onCredential={handleGoogle} /></>
             )}
 
             {page === "register" && (
-              <Register
+              <><Register
                 form={form}
                 errors={errors}
                 message={message}
@@ -350,7 +364,7 @@ function AuthPage() {
                 onToggleConfirmPassword={() =>
                   setShowConfirmPassword((previous) => !previous)
                 }
-              />
+              /><GoogleSignIn onCredential={handleGoogle} /></>
             )}
 
             {page === "otp" && (
