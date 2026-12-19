@@ -8,7 +8,7 @@ import {
   FaPlayCircle,
   FaPlus,
 } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   getTechnicianDashboardAssignments,
   updateTechnicianBookingStatus,
@@ -94,9 +94,13 @@ export default function TechnicianDashboard({ managerMode = false }) {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [startingId, setStartingId] = useState(null);
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("pending");
+  const [bookingSearch, setBookingSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const generalSearch = (searchParams.get("jobSearch") ?? "").trim().toLowerCase();
   const userId = user?.id ?? user?.userId;
   const name = user?.firstName || (managerMode ? "Manager" : "Technician");
+  const activeJob = jobs.find((job) => job.assignmentStatus === "in_progress");
 
   const loadAssignments = useCallback(async () => {
     setLoading(true);
@@ -124,6 +128,12 @@ export default function TechnicianDashboard({ managerMode = false }) {
     loadAssignments();
   }, [loadAssignments]);
 
+  useEffect(() => {
+    const refreshOnFocus = () => loadAssignments();
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
+  }, [loadAssignments]);
+
   const overview = useMemo(
     () => [
       {
@@ -140,16 +150,16 @@ export default function TechnicianDashboard({ managerMode = false }) {
         tone: "orange",
       },
       {
-        label: "Pending",
+        label: "Ready to start",
         value: jobs.filter((job) =>
-          ["assigned", "accepted", "paused"].includes(job.assignmentStatus),
+          ["assigned", "accepted"].includes(job.assignmentStatus),
         ).length,
         icon: <FaCheck />,
         tone: "green",
       },
       {
-        label: "Overdue",
-        value: jobs.filter((job) => isOverdue(job)).length,
+        label: "Paused",
+        value: jobs.filter((job) => job.assignmentStatus === "paused").length,
         icon: <FaExclamation />,
         tone: "rose",
       },
@@ -160,11 +170,15 @@ export default function TechnicianDashboard({ managerMode = false }) {
   const visibleJobs = useMemo(
     () =>
       jobs
+        .filter((job) => !generalSearch || [job.bookingReference, job.bookingId, job.vehicle, job.registrationNumber, job.service, job.customerNotes, job.managerNotes].some((value) => String(value ?? "").toLowerCase().includes(generalSearch)))
+        .filter((job) => !bookingSearch.trim() || [job.bookingReference, job.bookingId].some((value) => String(value ?? "").toLowerCase().includes(bookingSearch.trim().toLowerCase())))
         .filter((job) => {
+          if (bookingSearch.trim()) return true;
           if (statusFilter === "in-progress")
             return job.assignmentStatus === "in_progress";
           if (statusFilter === "pending")
-            return ["assigned", "accepted", "paused"].includes(job.assignmentStatus);
+            return ["assigned", "accepted"].includes(job.assignmentStatus);
+          if (statusFilter === "paused") return job.assignmentStatus === "paused";
           if (statusFilter === "scheduled")
             return ["assigned", "accepted"].includes(job.assignmentStatus) &&
               Boolean(job.preferredDate) && job.preferredDate > localDateKey();
@@ -175,11 +189,31 @@ export default function TechnicianDashboard({ managerMode = false }) {
             String(right.preferredDate ?? "9999-12-31"),
           ),
         ),
-    [jobs, statusFilter],
+    [jobs, statusFilter, generalSearch, bookingSearch],
   );
 
   const handleJobAction = async (job) => {
-    if (["assigned", "accepted"].includes(job.assignmentStatus)) {
+    if (job.assignmentStatus === "in_progress") {
+      setStartingId(job.assignmentId);
+      setActionError("");
+      try {
+        await Promise.all(jobs.filter((other) => other.assignmentStatus === "in_progress"
+          && other.assignmentId !== job.assignmentId)
+          .map((other) => updateTechnicianBookingStatus(other, "paused", "Switched to another active job")));
+        navigate(`${managerMode ? "/manager-jobs" : "/jobs"}/${job.bookingId}`);
+      } catch (failure) {
+        setActionError(failure.message || "Could not pause the other active jobs.");
+        loadAssignments();
+      } finally {
+        setStartingId(null);
+      }
+      return;
+    }
+    if (activeJob && activeJob.assignmentId !== job.assignmentId) {
+      setActionError("Pause or complete your current job before opening another job.");
+      return;
+    }
+    if (["assigned", "accepted", "paused"].includes(job.assignmentStatus)) {
       setStartingId(job.assignmentId);
       setActionError("");
       try {
@@ -197,12 +231,12 @@ export default function TechnicianDashboard({ managerMode = false }) {
 
   return (
     <section
-      className={managerMode ? "technician-dashboard" : "technician-dashboard technician-dashboard-compact"}
+      className="technician-dashboard technician-dashboard-compact"
       aria-labelledby={managerMode ? "assigned-jobs-heading" : "technician-dashboard-heading"}
     >
       {!managerMode && <header className="technician-hero">
         <div>
-          <p className="technician-kicker">Technician workspace</p>
+          <p className="technician-kicker">{managerMode ? "Manager workspace" : "Technician workspace"}</p>
           <h1 id="technician-dashboard-heading">Good morning, {name}!</h1>
           <p>Here are all your assigned jobs that are not completed.</p>
         </div>
@@ -226,46 +260,23 @@ export default function TechnicianDashboard({ managerMode = false }) {
         className="technician-jobs-card"
         aria-labelledby="assigned-jobs-heading"
       >
-        {managerMode ? <header className="technician-jobs-header">
-          <h2 id="assigned-jobs-heading"><span />My Assigned Jobs</h2>
-          <div>
-            <nav className="technician-job-tabs" aria-label="Job status tabs">
-              <button type="button" className={statusFilter === "all" ? "is-active" : ""} onClick={() => setStatusFilter("all")}>All Jobs</button>
-              <button type="button" className={statusFilter === "in-progress" ? "is-active" : ""} onClick={() => setStatusFilter("in-progress")}>In Progress</button>
-              <button type="button" className={statusFilter === "pending" ? "is-active" : ""} onClick={() => setStatusFilter("pending")}>Pending</button>
-              <button type="button" className={statusFilter === "scheduled" ? "is-active" : ""} onClick={() => setStatusFilter("scheduled")}>Scheduled</button>
-            </nav>
-            <select
-              aria-label="Filter jobs by status"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-            >
-              <option value="all">All Status</option>
-              <option value="in-progress">In Progress</option>
-              <option value="pending">Pending</option>
-              <option value="scheduled">Scheduled</option>
-            </select>
-            <button type="button" className="technician-new-job">
-              <FaPlus /> Start New Job
-            </button>
-          </div>
-        </header> : <>
           <header className="technician-assigned-header">
             <div>
               <h2 id="assigned-jobs-heading">My Assigned Jobs</h2>
               {!loading && !error && <p>{jobs.length} assigned {jobs.length === 1 ? "job" : "jobs"}</p>}
             </div>
-            <button type="button" className="technician-new-job" onClick={() => setStatusFilter("pending")}>
+            {!managerMode && <button type="button" className="technician-new-job" onClick={() => setStatusFilter("pending")}>
               <FaPlus aria-hidden="true" /> Start New Job
-            </button>
+            </button>}
           </header>
           <nav className="technician-assigned-filters" aria-label="Job status">
-            {[["all", "All jobs"], ["in-progress", "In progress"], ["pending", "Pending"], ["scheduled", "Scheduled"]].map(([value, label]) => (
+            {[["in-progress", "In progress"], ["pending", "Ready to start"], ["paused", "Paused"], ["scheduled", "Scheduled"]].map(([value, label]) => (
               <button type="button" key={value} aria-pressed={statusFilter === value}
                 onClick={() => setStatusFilter(value)}>{label}</button>
             ))}
           </nav>
-        </>}
+
+        <div className="technician-booking-search"><label htmlFor="technician-booking-ref">Search booking ID</label><input id="technician-booking-ref" type="search" placeholder="Enter booking reference or ID" value={bookingSearch} onChange={(event) => setBookingSearch(event.target.value)} /></div>
 
         {actionError && <p role="alert">{actionError}</p>}
         {loading ? (
@@ -280,10 +291,10 @@ export default function TechnicianDashboard({ managerMode = false }) {
         ) : visibleJobs.length === 0 ? (
           <div className={managerMode ? "text-center mb-4" : "technician-assigned-empty"} role="status">
             {jobs.length
-              ? "No jobs match this status."
+              ? "No jobs match the selected status or search."
               : managerMode ? "No jobs are assigned to you. Choose yourself in Assign Technician on a booking." : "You have no incomplete assigned jobs."}
           </div>
-        ) : !managerMode ? (
+        ) : (
           <ul className="technician-assigned-list">
             {visibleJobs.map((job) => {
               const canStart = ["assigned", "accepted"].includes(job.assignmentStatus);
@@ -293,6 +304,7 @@ export default function TechnicianDashboard({ managerMode = false }) {
                   <span className="technician-assigned-car"><FaCar aria-hidden="true" /></span>
                   <div className="technician-assigned-vehicle">
                     <h3>{job.vehicle}</h3>
+                    <small className="technician-booking-reference">Booking: {job.bookingReference || `#${job.bookingId}`}</small>
                     <p>{[job.registrationNumber, job.service].filter(Boolean).join(" · ")}</p>
                   </div>
                   <div className="technician-assigned-date">
@@ -300,10 +312,10 @@ export default function TechnicianDashboard({ managerMode = false }) {
                     <p>{statusLabel(job.time)}</p>
                   </div>
                   <span className={"technician-assigned-status " + tone}>
-                    {canStart ? "Pending" : job.assignmentStatus === "in_progress" ? "In progress" : statusLabel(job.assignmentStatus)}
+                    {canStart ? "Ready to start" : job.assignmentStatus === "in_progress" ? "In progress" : statusLabel(job.assignmentStatus)}
                   </span>
                   <button type="button" className="technician-assigned-action"
-                    disabled={startingId === job.assignmentId} onClick={() => handleJobAction(job)}>
+                    disabled={startingId === job.assignmentId || Boolean(activeJob && activeJob.assignmentId !== job.assignmentId && job.assignmentStatus !== "in_progress")} onClick={() => handleJobAction(job)}>
                     {startingId === job.assignmentId ? "Starting…" : canStart ? "Start job" : "Open job"}
                     <span aria-hidden="true">→</span>
                   </button>
@@ -311,75 +323,6 @@ export default function TechnicianDashboard({ managerMode = false }) {
               );
             })}
           </ul>
-        ) : (
-          <div className="technician-table-wrap">
-            <ReusableAgGrid
-              label={managerMode ? "Jobs assigned to this manager" : "Incomplete jobs assigned to this technician"}
-              captionClassName="sr-only"
-              className="technician-jobs-table"
-              headers={["Date & Time", "Vehicle", "Location", "Service", "Job Notes", "Status", "More options", "Actions"]}
-              rows={visibleJobs.map((job) => ({
-                    id: job.assignmentId,
-                    cells: [
-                      <div key="cell-0" className="technician-time"><strong>{formatDate(job.preferredDate)}</strong>
-                      <small>{statusLabel(job.time)}</small></div>,
-                      <div key="cell-1"><div className="technician-vehicle">
-                        <span aria-hidden="true"><FaCar /></span>
-                        <div>
-                          <strong>{job.vehicle}</strong>
-                          <small>{job.registrationNumber}</small>
-                        </div>
-                      </div></div>,
-                      <div key="cell-location" className="technician-location-cell">
-                        <ServiceLocation location={job.location} directions empty="No location given" />
-                      </div>,
-                      job.service,
-                      <div key="cell-3" className="technician-notes-cell"><div className="technician-job-notes">
-                        <div>
-                          <strong>Client notes</strong>
-                          <span>
-                            {job.customerNotes?.trim() ||
-                              "No client notes provided."}
-                          </span>
-                        </div>
-                        <div>
-                          <strong>Manager notes</strong>
-                          <span>
-                            {job.managerNotes?.trim() || "No manager notes."}
-                          </span>
-                        </div>
-                      </div></div>,
-                      <div key="cell-4"><div className="technician-status-wrap"><span
-                        className={`technician-status ${statusTone(job.assignmentStatus)}`}
-                      >
-                        <i />
-                        {statusLabel(job.assignmentStatus)}
-                      </span><div className="technician-progress"><div><small>{job.assignmentStatus === "in_progress" ? "Work in progress" : job.assignmentStatus === "completed" ? "Job completed" : "Not started"}</small><b>{jobProgress(job.assignmentStatus)}%</b></div><span><i style={{ width: `${jobProgress(job.assignmentStatus)}%` }} /></span></div></div></div>,
-                      <div key="cell-5"><button
-                        type="button"
-                        className="technician-more"
-                        aria-label={`More options for ${job.vehicle}`}
-                      >
-                        <FaEllipsisV />
-                      </button></div>,
-                      <div key="cell-6"><button
-                        type="button"
-                        className="technician-action"
-                        disabled={startingId === job.assignmentId}
-                        onClick={() => handleJobAction(job)}
-                      >
-                        {startingId === job.assignmentId
-                          ? "Starting…"
-                          : ["assigned", "accepted"].includes(
-                                job.assignmentStatus,
-                              )
-                            ? "Start"
-                            : "Open job"}
-                      </button></div>,
-                    ],
-                  }))}
-            />
-          </div>
         )}
       </section>
     </section>

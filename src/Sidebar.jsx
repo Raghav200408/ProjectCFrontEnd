@@ -1,11 +1,11 @@
 import {
   CalendarCheck, CalendarClock, CalendarDays, CalendarX, CarFront, ClipboardList, FileText, UserCheck,
-  Gauge, Headset, History, LayoutGrid, ReceiptText, Settings, UserRound, UsersRound,
+  Gauge, Headset, History, LayoutGrid, LogOut, ReceiptText, Settings, UserRound, UsersRound,
   Wrench,
 } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import SidebarArtwork from "./SidebarArtwork.jsx";
-import { getRole, useSessionUser } from "./services/session.js";
+import { clearSession, getRole, useSessionUser } from "./services/session.js";
 
 const NAV_ITEMS = {
   customer: [
@@ -57,6 +57,7 @@ const NAV_ITEMS = {
 };
 
 function Sidebar({ mobileOpen, onClose }) {
+  const navigate = useNavigate();
   const user = useSessionUser();
   const role = getRole();
   const sections = NAV_ITEMS[role] ?? [NAV_ITEMS.customer[0]];
@@ -123,6 +124,16 @@ function Sidebar({ mobileOpen, onClose }) {
             </div>
           </div>
         )}
+        <div className="sidebar-logout-wrap">
+          <button type="button" className="sidebar-link sidebar-logout" onClick={() => {
+            clearSession();
+            onClose();
+            navigate("/login", { replace: true });
+          }}>
+            <LogOut className="sidebar-icon" aria-hidden="true" />
+            <span>Logout</span>
+          </button>
+        </div>
       </nav>
     </>
   );

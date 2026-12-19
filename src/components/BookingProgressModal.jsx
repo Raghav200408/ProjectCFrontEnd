@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../services/apiClient.js";
 import { decideBookingPartApproval } from "../services/bookingPartService.js";
+import { bookingStatusLabel, customerBookingStatusLabel } from "../utils/bookingStatus.js";
 import "../styles/BookingProgress.css";
 
 const label = (value) => String(value || "Pending").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -56,7 +57,7 @@ export default function BookingProgressModal({ booking, customerSummary = false 
     {error && <p className="booking-form-error" role="alert">{error}</p>}
     {progress && <>
       <div className="booking-progress-summary">
-        <div><span>Booking status</span><strong>{label(progress.status)}</strong></div>
+        <div><span>Booking status</span><strong>{customerSummary ? customerBookingStatusLabel(progress.status) : bookingStatusLabel(progress.status)}</strong>{booking.rescheduledAt && <small className="booking-rescheduled-note">Rescheduled appointment</small>}</div>
         {!customerSummary && <div><span>Last checked</span><strong>{time(lastChecked)}</strong></div>}
       </div>
       <h3>Technician</h3>

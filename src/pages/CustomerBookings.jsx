@@ -1,35 +1,23 @@
 import { BookingActions } from "../components/portal/PortalUi.jsx";
+import { confirmAction, notify } from "../components/AppFeedback.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FaPlus } from "react-icons/fa";
 import AddBookingModal from "../components/AddBookingModal.jsx";
 import AssignTechnicianModal from "../components/AssignTechnicianModal.jsx";
 import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
 import RescheduleBookingModal from "../components/RescheduleBookingModal.jsx";
-import { cancelBooking, confirmBooking, listBookings } from "../services/bookingService.js";
+import { cancelBooking, confirmBooking, listBookings, searchBookings } from "../services/bookingService.js";
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 import LiveUpdateNote from "../components/LiveUpdateNote.jsx";
 import { sameData, usePolling } from "../hooks/usePolling.js";
 import { bookingColumnMinWidths, bookingHeaders } from "../components/portal/bookingGridColumns.js";
+import { customerBookingStatusLabel, bookingStatusTabs } from "../utils/bookingStatus.js";
 
 const BookingInspectionResultsModal = lazy(
   () => import("../components/BookingInspectionResultsModal.jsx"),
 );
-
-const TABS = [
-  { label: "All", status: "" },
-  { label: "Pending", status: "requested" },
-  { label: "Confirmed", status: "confirmed" },
-  { label: "Rescheduled", status: "rescheduled" },
-  { label: "Cancelled", status: "cancelled" },
-];
-
-const statusLabel = (status) => status === "requested"
-  ? "Pending"
-  : status === "waiting_for_parts"
-    ? "Waiting for Parts"
-    : status?.replaceAll("_", " ");
 
 const customerBookingHeaders = bookingHeaders.filter((header) =>
   header !== "Customer" && header !== "Technician");
@@ -41,6 +29,7 @@ function CustomerBookings() {
   const isCustomer = true;
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState("");
+  const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -57,16 +46,20 @@ function CustomerBookings() {
   const [actionError, setActionError] = useState("");
   const confirmationInFlight = useRef(false);
 
+  useEffect(() => { if (success) notify(success, "success"); }, [success]);
+  useEffect(() => { if (actionError) notify(actionError, "error"); }, [actionError]);
+
   const handleStatusAction = async (booking, action) => {
     if (confirmationInFlight.current) return;
-    if (action === "cancel" && !window.confirm(`Cancel booking ${booking.bookingReference}?`)) return;
+    const reason = action === "cancel" ? await confirmAction(`Cancel booking ${booking.bookingReference}?`, { confirmLabel: "Cancel booking", requireReason: true }) : null;
+    if (action === "cancel" && !reason) return;
     confirmationInFlight.current = true;
     setConfirmingId(booking.id);
     setActionError("");
     setSuccess("");
     try {
       const bookingIds = booking.bookingIds ?? [booking.id];
-      await (action === "cancel" ? cancelBooking(bookingIds) : confirmBooking(bookingIds));
+      await (action === "cancel" ? cancelBooking(bookingIds, reason) : confirmBooking(bookingIds));
       setSuccess(`Booking ${booking.bookingReference} ${action === "cancel" ? "cancelled" : "confirmed"} successfully.`);
       setLoading(true);
       // A pending row disappears after confirmation; restart pagination to avoid an empty last page.
@@ -84,7 +77,7 @@ function CustomerBookings() {
     let cancelled = false;
     setLoading(true);
     setError("");
-    listBookings({ status, customerId, page })
+    searchBookings({ status, customerId, page, query })
       .then((data) => {
         if (!cancelled) setResult(data);
       })
@@ -97,13 +90,13 @@ function CustomerBookings() {
     return () => {
       cancelled = true;
     };
-  }, [status, customerId, page, retry]);
+  }, [status, customerId, page, retry, query]);
 
   // Live updates: reload the same page quietly (no "Loading…"), so technician changes appear by themselves.
   const lastUpdated = usePolling(async () => {
     const data = await listBookings({ status, customerId, page });
     setResult((current) => (sameData(current, data) ? current : data));
-  }, { interval: 20_000, enabled: !loading && !error });
+  }, { interval: 20_000, enabled: !loading && !error && !query });
 
   return (
     <section className="bookings-page" aria-labelledby="bookings-heading">
@@ -118,12 +111,11 @@ function CustomerBookings() {
         </button>}
       </div>
 
-      {success && <p className="booking-success" role="status">{success}</p>}
       {rescheduling && <RescheduleBookingModal booking={rescheduling} onClose={() => setRescheduling(null)} onRescheduled={() => {
         setSuccess(`Booking ${rescheduling.bookingReference} rescheduled successfully.`);
         setRescheduling(null); setLoading(true); setPage(0); setRetry((value) => value + 1);
       }} />}
-      {detailsBookingId !== null && <BookingDetailsModal bookingId={detailsBookingId} onClose={() => setDetailsBookingId(null)} />}
+      {detailsBookingId !== null && <BookingDetailsModal bookingId={detailsBookingId} customerStatus onClose={() => setDetailsBookingId(null)} />}
       {resultBooking && (
         <Suspense fallback={<p role="status">Opening inspection results…</p>}>
           <BookingInspectionResultsModal booking={resultBooking} onClose={() => setResultBooking(null)} />
@@ -143,7 +135,6 @@ function CustomerBookings() {
           setLoading(true);
           setRetry((value) => value + 1);
         }} />}
-      {actionError && <p className="booking-form-error" role="alert">{actionError}</p>}
       {!isCustomer && adding && <AddBookingModal onClose={() => setAdding(false)} onCreated={(booking) => {
         setAdding(false);
         setSuccess(`Booking ${booking.bookingReference} created successfully.`);
@@ -152,27 +143,12 @@ function CustomerBookings() {
         setRetry((value) => value + 1);
       }} />}
       <div className="bookings-card">
-        <div className="bookings-tabs" aria-label="Filter bookings by status">
-          {TABS.map((tab) => (
-            <button
-              key={tab.label}
-              type="button"
-              className={status === tab.status ? "is-active" : ""}
-              aria-pressed={status === tab.status}
-              disabled={tab.unavailable}
-              title={
-                tab.unavailable
-                  ? "Rescheduled bookings are not supported by the backend yet."
-                  : undefined
-              }
-              onClick={() => {
-                setStatus(tab.status);
-                setPage(0);
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="booking-filters">
+          <input type="search" aria-label="Search bookings" placeholder="Search reference, customer, vehicle or service" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
+          <select aria-label="Filter booking status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }}>
+            <option value="">All bookings</option>
+            {bookingStatusTabs.map((tab) => <option key={tab.status} value={tab.status}>{customerBookingStatusLabel(tab.status)}</option>)}
+          </select>
         </div>
 
         {loading ? (
@@ -243,16 +219,16 @@ function CustomerBookings() {
                         <div key="cell-5"><span
                           className={`booking-status booking-status--${booking.status}`}
                         >
-                          {statusLabel(booking.status)}
-                        </span></div>,
+                          {customerBookingStatusLabel(booking.status)}
+                        </span>{booking.status === "cancelled" && <small className="booking-rescheduled-note">Cancelled by {booking.cancelledBy || "unknown"}{booking.cancellationReason ? ` · ${booking.cancellationReason}` : " · Reason unavailable"}</small>}{booking.rescheduledAt && <small className="booking-rescheduled-note">Rescheduled appointment</small>}</div>,
                         <div key="cell-7">{(["completed", "ready_for_pickup"].includes(booking.status)
                           || ["in_progress", "paused", "waiting_for_parts", "all_parts_arrived"].includes(booking.status)) && <button
                           type="button"
                           className="booking-view-result-button"
-                          onClick={() => ["completed", "ready_for_pickup"].includes(booking.status)
+                          onClick={() => booking.status === "ready_for_pickup"
                             ? setResultBooking(booking) : setProgressBooking(booking)}
                         >
-                          {["completed", "ready_for_pickup"].includes(booking.status) ? "View Result" : "View Progress"}
+                          {booking.status === "ready_for_pickup" ? "View Result" : "View Progress"}
                         </button>}</div>,
                         <div key="cell-8"><BookingActions
                           reference={booking.bookingReference}

@@ -73,9 +73,11 @@ export async function confirmBooking(id) {
   return Promise.all(ids.map((bookingId) => updateBookingStatus(bookingId, "confirmed")));
 }
 
-export async function cancelBooking(id) {
+export async function cancelBooking(id, reason) {
   const ids = Array.isArray(id) ? id : [id];
-  return Promise.all(ids.map((bookingId) => updateBookingStatus(bookingId, "cancelled")));
+  return Promise.all(ids.map((bookingId) => apiRequest(`/api/bookings/${bookingId}/status`, {
+    method: "PUT", body: { status: "cancelled", reason },
+  })));
 }
 
 export function markBookingReadyForPickup(id) {
@@ -188,6 +190,33 @@ export async function listBookings({ status, customerId, page = 0, size = 20 } =
   };
 }
 
+export async function searchBookings({ query, status, customerId, page = 0, size = 20 }) {
+  const term = (query ?? "").trim().toLowerCase();
+  const statuses = status === "in_progress" ? ["in_progress", "paused"]
+    : status === "waiting_for_parts" ? ["waiting_for_parts", "all_parts_arrived"] : [status];
+  if (!term && statuses.length === 1) return listBookings({ status, customerId, page, size });
+  const rows = [];
+  for (const groupedStatus of statuses) {
+    for (let index = 0; ; index++) {
+      const batch = await listBookings({ status: groupedStatus, customerId, page: index, size: 100 });
+      rows.push(...batch.content);
+      if (index + 1 >= batch.totalPages) break;
+    }
+  }
+  const matches = rows.filter((booking) => [
+    booking.bookingReference,
+    booking.customer?.firstName, booking.customer?.lastName, booking.customer?.phone,
+    booking.vehicle?.make, booking.vehicle?.model, booking.vehicle?.registrationNumber,
+    booking.service?.name, ...(booking.services ?? []).map((service) => service.name),
+  ].some((value) => String(value ?? "").toLowerCase().includes(term)));
+  return { content: matches.slice(page * size, (page + 1) * size), totalElements: matches.length,
+    totalPages: Math.max(1, Math.ceil(matches.length / size)) };
+}
+
+export function updateBookingInspectionResult(id, result) {
+  return apiRequest(`/api/bookingInspections/${id}/result`, { method: "PATCH", body: { result } });
+}
+
 export async function getBookingInspectionResults(bookingId, technicianProfileIds = []) {
   const completedTechnicians = new Set(technicianProfileIds.map(String));
   const [inspections, inspectionTypes] = await Promise.all([
@@ -203,10 +232,12 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
   const itemDetails = new Map();
   definitions.forEach((definition, index) => {
     const inspectionType = inspectionTypeOf(inspectionTypes[index]);
+    const inspectionName = inspectionTypes[index]?.name || (inspectionType === "service" ? "Service checklist" : "Inspection checklist");
     Object.entries(definition).forEach(([checklistName, items]) => {
       Object.entries(items ?? {}).forEach(([checkName, item]) => {
         itemDetails.set(item.checklistItemId, {
           inspectionType,
+          inspectionName,
           area: checklistName,
           checkName,
           checklistName,
@@ -236,7 +267,9 @@ export async function getBookingInspectionResults(bookingId, technicianProfileId
     );
     return results.map((result) => ({
       ...result,
+      editable: false,
       inspectionType: "inspection",
+      inspectionName: inspectionTypes.find((type) => type.id === inspection.inspectionId)?.name || "Inspection checklist",
       checklistName: inspection.checklistName,
       technicianProfileId: inspection.technicianProfileId,
       technicianEmployeeCode: inspection.technicianEmployeeCode,

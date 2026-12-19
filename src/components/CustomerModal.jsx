@@ -7,6 +7,7 @@ import { registerCustomer } from "../services/userService.js";
 import { getCustomerDetails, updateCustomer } from "../services/customerService.js";
 import AddVehicleModal from "./AddVehicleModal.jsx";
 import AddBookingModal from "./AddBookingModal.jsx";
+import { bookingStatusLabel } from "../utils/bookingStatus.js";
 import "../styles/Bookings.css";
 
 function CustomerModal({ customerId, onClose, onCreated, onUpdated, onActivityUpdated }) {
@@ -134,7 +135,7 @@ function CustomerModal({ customerId, onClose, onCreated, onUpdated, onActivityUp
             <button type="button" className="customer-vehicle-edit" title="View booking details"
               aria-label={`View booking ${booking.bookingReference}`}
               onClick={() => { setSuccess(""); setViewingBookingId(booking.id); }}><FaEye aria-hidden="true" /></button></div>
-          <span>{booking.status === "requested" ? "Pending" : booking.status.replaceAll("_", " ")}</span>
+          <span>{bookingStatusLabel(booking.status)}{booking.rescheduledAt && <small className="booking-rescheduled-note">Rescheduled appointment</small>}</span>
           <span>{booking.scheduledAt ? new Date(booking.scheduledAt).toLocaleString("en-IN") : `${booking.preferredDate} · ${booking.preferredTime.replaceAll("_", " ")}`}</span>
         </li>)}</ul> : <p>No bookings yet.</p>}
       </> : <form onSubmit={submit}>

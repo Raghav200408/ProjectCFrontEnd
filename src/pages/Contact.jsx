@@ -1,5 +1,6 @@
 
 import React, { useState } from "react";
+import { notify } from "../components/AppFeedback.jsx";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -401,7 +402,7 @@ export default function Contact() {
               className="newsletter-form"
               onSubmit={(event) => {
                 event.preventDefault();
-                window.alert("Connect your newsletter service to subscribe.");
+                notify("Connect your newsletter service to subscribe.", "info");
               }}
             >
               <input

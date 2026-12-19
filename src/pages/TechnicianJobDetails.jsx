@@ -91,8 +91,10 @@ export default function TechnicianJobDetails({ managerMode = false }) {
     assignment?.assignmentStatus || "assigned",
   );
   const [completing, setCompleting] = useState(false);
+  const [completionSuccess, setCompletionSuccess] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [pauseDialogOpen, setPauseDialogOpen] = useState(false);
+  const [leaveAfterPause, setLeaveAfterPause] = useState(false);
   const [pauseReason, setPauseReason] = useState("");
   const [loadingCompletionReview, setLoadingCompletionReview] = useState(false);
   const [completionReviewItems, setCompletionReviewItems] = useState(null);
@@ -126,6 +128,19 @@ export default function TechnicianJobDetails({ managerMode = false }) {
         throw new Error(
           "This booking is not assigned to your account.",
         );
+      }
+      const otherActiveJobs = assignments.filter((item) => item.assignmentStatus === "in_progress"
+        && item.assignmentId !== currentAssignment.assignmentId);
+      if (otherActiveJobs.length && currentAssignment.assignmentStatus === "in_progress") {
+        await Promise.all(otherActiveJobs.map((item) =>
+          updateTechnicianBookingStatus(item, "paused", "Switched to another active job")));
+      } else if (otherActiveJobs.length) {
+        throw new Error("Pause or complete your current job before opening another job.");
+      }
+      if (currentAssignment.assignmentStatus === "paused") {
+        await updateTechnicianBookingStatus(currentAssignment, "in_progress");
+        currentAssignment.assignmentStatus = "in_progress";
+        currentAssignment.status = "in_progress";
       }
       // Show answers saved earlier (another tab, browser, or day) before the panels open.
       setRestoreError("");
@@ -193,6 +208,10 @@ export default function TechnicianJobDetails({ managerMode = false }) {
       await updateTechnicianBookingStatus(assignment, nextStatus, reason?.trim());
       setPauseDialogOpen(false);
       setPauseReason("");
+      if (nextStatus === "paused" && leaveAfterPause) {
+        setLeaveAfterPause(false);
+        navigate(managerMode ? "/manager-jobs" : "/dashboard", { replace: true });
+      }
       setAssignmentStatus(nextStatus);
       setAssignment((current) => current
         ? { ...current, status: nextStatus, bookingStatus: nextStatus, assignmentStatus: nextStatus }
@@ -211,6 +230,33 @@ export default function TechnicianJobDetails({ managerMode = false }) {
       setUpdatingStatus(false);
     }
   };
+
+  const leaveJob = async () => {
+    if (assignmentStatus === "in_progress" && assignment) {
+      setLeaveAfterPause(true);
+      setPauseDialogOpen(true);
+      return;
+    }
+    navigate(managerMode ? "/manager-jobs" : "/dashboard");
+  };
+
+  useEffect(() => {
+    if (assignmentStatus !== "in_progress" || !assignment) return undefined;
+    window.history.pushState({ jobGuard: true }, "", window.location.href);
+    const pauseOnBrowserBack = () => {
+      window.history.pushState({ jobGuard: true }, "", window.location.href);
+      setLeaveAfterPause(true);
+      setPauseDialogOpen(true);
+    };
+    window.addEventListener("popstate", pauseOnBrowserBack);
+    return () => window.removeEventListener("popstate", pauseOnBrowserBack);
+  }, [assignment, assignmentStatus]);
+
+  useEffect(() => {
+    if (!completionSuccess) return undefined;
+    const timer = window.setTimeout(() => navigate(managerMode ? "/manager-jobs" : "/dashboard", { replace: true }), 2200);
+    return () => window.clearTimeout(timer);
+  }, [completionSuccess, managerMode, navigate]);
 
   const confirmJobCompletion = async () => {
     if (!assignment || assignmentStatus !== "in_progress") return;
@@ -237,6 +283,7 @@ export default function TechnicianJobDetails({ managerMode = false }) {
           : current,
       );
       setCompletionReviewItems(null);
+      setCompletionSuccess(true);
     } catch (failure) {
       setActionError(failure.message || "Could not complete this job.");
     } finally {
@@ -256,13 +303,21 @@ export default function TechnicianJobDetails({ managerMode = false }) {
 
   return (
     <section
-      className="technician-job-details"
+      className="technician-job-details technician-job-details--active"
       aria-labelledby="job-details-heading"
     >
+      {completionSuccess && <div className="tjd-review-backdrop tjd-completion-success" role="status">
+        <div className="tjd-review-dialog" role="dialog" aria-modal="true" aria-labelledby="tjd-success-title">
+          <FaCheckCircle aria-hidden="true" />
+          <h2 id="tjd-success-title">Job completed successfully</h2>
+          <p>Your work has been saved. Returning to My Jobs…</p>
+          <button type="button" className="tjd-review-confirm" onClick={() => navigate(managerMode ? "/manager-jobs" : "/dashboard", { replace: true })}>Back to My Jobs</button>
+        </div>
+      </div>}
       <button
         type="button"
         className="tjd-back"
-        onClick={() => navigate(managerMode ? "/manager-jobs" : "/dashboard")}
+        onClick={leaveJob}
       >
         <FaArrowLeft /> {managerMode ? "Back to My Jobs" : "Back to Jobs"}
       </button>
@@ -535,18 +590,18 @@ export default function TechnicianJobDetails({ managerMode = false }) {
                     event.preventDefault();
                     togglePause(pauseReason);
                   }}>
-                  <h2 id="tjd-pause-title">Pause job</h2>
-                  <p>Tell the manager why this booking is paused.</p>
+                  <h2 id="tjd-pause-title">{leaveAfterPause ? "Pause before leaving" : "Pause job"}</h2>
+                  <p>{leaveAfterPause ? "Enter a reason to pause this job before going back." : "Tell the manager why this booking is paused."}</p>
                   <label htmlFor="tjd-pause-reason">Reason<span className="required-mark" aria-hidden="true">*</span></label>
                   <textarea id="tjd-pause-reason" required maxLength={2000} rows={4}
                     value={pauseReason} onChange={(event) => setPauseReason(event.target.value)}
                     placeholder="Describe what is blocking the job" />
                   <div className="tjd-review-actions">
-                    <button type="button" onClick={() => { setPauseDialogOpen(false); setPauseReason(""); }}
+                    <button type="button" onClick={() => { setPauseDialogOpen(false); setPauseReason(""); setLeaveAfterPause(false); }}
                       disabled={updatingStatus}>Cancel</button>
                     <button type="submit" className="tjd-review-confirm"
                       disabled={updatingStatus || !pauseReason.trim()}>
-                      {updatingStatus ? "Pausing…" : "Pause Job"}
+                      {updatingStatus ? "Pausing…" : leaveAfterPause ? "Pause and go back" : "Pause Job"}
                     </button>
                   </div>
                 </form>

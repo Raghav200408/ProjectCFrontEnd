@@ -1,20 +1,29 @@
-import { FaBars, FaSearch, FaSignOutAlt, FaTimes } from "react-icons/fa";
+import { useEffect, useRef } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { FaBars, FaSearch, FaTimes } from "react-icons/fa";
 import NotificationBell from "./components/NotificationBell.jsx";
-import { useNavigate } from "react-router-dom";
-import { clearSession, useSessionUser } from "./services/session.js";
+import { useSessionUser } from "./services/session.js";
 import { useCustomerProfilePreferences } from "./services/customerProfileService.js";
 
 function Navbar({ menuOpen, onMenuToggle, useProfilePreferences }) {
   const user = useSessionUser();
   const customerPreferences = useCustomerProfilePreferences(useProfilePreferences ? user?.id ?? user?.userId : null);
-  const navigate = useNavigate();
   const initials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`;
   const isTechnician = user?.role === "technician";
-
-  const handleLogout = () => {
-    clearSession();
-    navigate("/login", { replace: true });
-  };
+  const { pathname } = useLocation();
+  const showJobSearch = (isTechnician && pathname === "/dashboard") || (user?.role === "manager" && pathname === "/manager-jobs");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchRef = useRef(null);
+  useEffect(() => {
+    if (!showJobSearch) return undefined;
+    const focusSearch = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault(); searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, [showJobSearch]);
 
   return (
     <header className="navbar">
@@ -29,10 +38,10 @@ function Navbar({ menuOpen, onMenuToggle, useProfilePreferences }) {
         {menuOpen ? <FaTimes /> : <FaBars />}
       </button>
 
-      {isTechnician && (
+      {showJobSearch && (
         <label className="technician-navbar-search">
           <FaSearch aria-hidden="true" />
-          <input aria-label="Search jobs, vehicles, or notes" placeholder="Search jobs, vehicles, or notes..." />
+          <input ref={searchRef} aria-label="Search jobs, vehicles, or notes" placeholder="Search jobs, vehicles, or notes..." value={searchParams.get("jobSearch") ?? ""} onChange={(event) => setSearchParams((current) => { const next = new URLSearchParams(current); if (event.target.value) next.set("jobSearch", event.target.value); else next.delete("jobSearch"); return next; }, { replace: true })} />
           <kbd>Ctrl K</kbd>
         </label>
       )}
@@ -57,10 +66,6 @@ function Navbar({ menuOpen, onMenuToggle, useProfilePreferences }) {
           </span>
         </div>
 
-        <button type="button" className="navbar-logout" onClick={handleLogout}>
-          <FaSignOutAlt />
-          <span>Logout</span>
-        </button>
       </div>
     </header>
   );
