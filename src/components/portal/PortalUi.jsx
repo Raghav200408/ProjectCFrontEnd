@@ -77,7 +77,6 @@ export function BookingActions({ reference, disabled, updating, available, onAct
       <div id={id} ref={menu} popover="auto" role="dialog"
         className="booking-actions-popover" aria-label={`Booking ${reference}`}
         onToggle={(event) => setOpen(event.newState === "open")}>
-        <p>{reference}</p>
         {bookingActionItems.filter(({ id: action }) => Object.hasOwn(available, action)).map(({ id: action, label, icon: Icon }) => (
           <button type="button" key={action} className={`booking-actions-item booking-actions-item--${action}`}
             disabled={!available[action]}

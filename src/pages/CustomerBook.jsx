@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { FaArrowRight, FaCheckCircle, FaPlus } from "react-icons/fa";
+import { FaArrowRight, FaCar, FaCheckCircle, FaPlus } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import { createBooking } from "../services/bookingService.js";
 import { date, money, name } from "../components/portal/portalFormat.js";
@@ -34,8 +34,6 @@ const LAST_STEP = STEPS.length;
 export default function CustomerBook() {
   const user = useSessionUser();
   const portal = usePortalData();
-  const [vehicleModal, setVehicleModal] = useState(false);
-  const customerId = user?.id ?? user?.userId;
   return (
     <PortalPageState {...portal}>
       <div className="customer-portal customer-book">
@@ -43,37 +41,25 @@ export default function CustomerBook() {
           user={user}
           data={portal.data}
           refresh={portal.refresh}
-          setVehicleModal={setVehicleModal}
         />
-        {vehicleModal && (
-          <AddVehicleModal
-            customer={{
-              id: customerId,
-              firstName: user.firstName,
-              lastName: user.lastName,
-            }}
-            onClose={() => setVehicleModal(false)}
-            onCreated={() => {
-              setVehicleModal(false);
-              portal.refresh();
-            }}
-          />
-        )}
       </div>
     </PortalPageState>
   );
 }
 
-function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
+function CustomerBookForm({ user, data, refresh }) {
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const { state, search } = useLocation();
   const options = bookingServiceOptions(data);
+  const selection = new URLSearchParams(search).get("selection") ?? state?.selection;
   const [step, setStep] = useState(1);
+  const [vehicleModalOpen, setVehicleModalOpen] = useState(false);
+  const [addedVehicles, setAddedVehicles] = useState([]);
   const holidays = useHolidays();
   const [form, setForm] = useState(() => ({
     vehicleId: "",
-    selections: options.some((option) => option.key === state?.selection)
-      ? [state.selection]
+    selections: options.some((option) => option.key === selection)
+      ? [selection]
       : [],
     preferredDate: "",
     preferredTime: "",
@@ -110,9 +96,15 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
     const hour = Math.floor(minutes / 60);
     return `${String(hour % 12 || 12).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
   });
-  const selectedVehicle = data.vehicles.find(
-    (v) => Number(v.id) === Number(form.vehicleId),
-  );
+  const vehicles = [...data.vehicles, ...addedVehicles].filter((vehicle) => vehicle.status === "active");
+  const selectedVehicle = vehicles.find((vehicle) => String(vehicle.id) === form.vehicleId);
+
+  const handleVehicleCreated = (vehicle) => {
+    setAddedVehicles((current) => [...current, vehicle]);
+    setForm((current) => ({ ...current, vehicleId: String(vehicle.id) }));
+    setMessage("");
+    setVehicleModalOpen(false);
+  };
   const selectedOptions = options.filter((option) =>
     form.selections.includes(option.key),
   );
@@ -244,24 +236,43 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         )}
         {step === 1 && (
           <div className="cp-step-panel">
-            <label>
-              <span className="cp-book-field-label">Select your vehicle</span>
-              <select
-                value={form.vehicleId}
-                onChange={(e) =>
-                  setForm({ ...form, vehicleId: e.target.value })
-                }
-              >
-                <option value="">Choose a vehicle</option>
-                {data.vehicles
-                  .filter((v) => v.status === "active")
-                  .map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.make} {v.model} · {v.registrationNumber}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <section className="cb-vehicle-section" aria-labelledby="cb-vehicle-heading">
+              <h2 id="cb-vehicle-heading">Select Your Vehicle</h2>
+              <div className="cb-vehicle-row">
+                <div className="cb-vehicle-picker">
+                  <div className="cb-vehicle-photo">
+                    {selectedVehicle?.imageBase64
+                      ? <img src={selectedVehicle.imageBase64} alt="" />
+                      : <FaCar aria-hidden="true" />}
+                  </div>
+                  <div className="cb-vehicle-choice">
+                    <select
+                      aria-labelledby="cb-vehicle-heading"
+                      value={form.vehicleId}
+                      onChange={(event) => {
+                        setForm((current) => ({ ...current, vehicleId: event.target.value }));
+                      }}
+                    >
+                      <option value="">{vehicles.length ? "Choose a vehicle" : "No vehicles yet"}</option>
+                      {vehicles.map((vehicle) => (
+                        <option key={vehicle.id} value={vehicle.id}>
+                          {vehicle.make} {vehicle.model}{vehicle.registrationNumber ? ` · ${vehicle.registrationNumber}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                    {selectedVehicle && (
+                      <small>{[selectedVehicle.manufacturingYear, selectedVehicle.fuel].filter(Boolean).join(" · ")}</small>
+                    )}
+                  </div>
+                </div>
+                <div className="cb-add-vehicle">
+                  <strong>Or Add New Vehicle</strong>
+                  <button type="button" className="cp-secondary" onClick={() => setVehicleModalOpen(true)}>
+                    <FaPlus aria-hidden="true" /> Add Vehicle
+                  </button>
+                </div>
+              </div>
+            </section>
             <div>
               <span className="cp-label cp-book-field-label">
                 Add services or packages to your cart
@@ -499,6 +510,13 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
           )}
         </div>
       </form>
+      {vehicleModalOpen && (
+        <AddVehicleModal
+          customer={{ id: user.id ?? user.userId, firstName: user.firstName, lastName: user.lastName }}
+          onClose={() => setVehicleModalOpen(false)}
+          onCreated={handleVehicleCreated}
+        />
+      )}
     </>
   );
 }

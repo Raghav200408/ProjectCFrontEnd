@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createOrLoadInvoice, createNewInvoice, listBookingInvoices, saveInvoice, finalizeInvoice } from "../services/invoiceService.js";
 import ManagerInvoiceOverview from "./ManagerInvoiceOverview.jsx";
+import PortalSearch from "./portal/PortalSearch.jsx";
 
 const field = (label, value, onChange, type = "text") => (
   <label className="mi-field">
@@ -21,6 +22,7 @@ const money = (value, currency) =>
 export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInvoiceOverview = false, onCountChange }) {
   const [invoice, setInvoice] = useState(null);
   const [invoices, setInvoices] = useState([]);
+  const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [workshopName, setWorkshopName] = useState("AutoCare");
@@ -146,14 +148,23 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
         index === i ? { ...line, [key]: value } : line,
       ),
     );
+  const query = search.trim().toLowerCase();
+  const matchingInvoices = invoices.filter((row) =>
+    [row.invoiceNumber, row.status === "final" ? "Final" : "Draft", row.document?.invoiceDate]
+      .join(" ").toLowerCase().includes(query));
+  const selectedInvoiceId = matchingInvoices.some((row) => row.id === invoice?.id) ? invoice.id : "";
+
   return (
     <div className="mi-wrap">
       {error && <p role="alert" className="booking-form-error">{error}</p>}
       {!invoice && !error && <p role="status">Loading invoice…</p>}
+      <PortalSearch label="Search invoices for this booking" placeholder="Invoice number, date, or status" value={search} onChange={setSearch} />
+      {query && !matchingInvoices.length && <p role="status">No invoices match your search.</p>}
       <div className="mi-selection">
         <strong>{invoices.length} {invoices.length === 1 ? "invoice" : "invoices"} for {booking.bookingReference}</strong>
-        <label>Choose invoice <select value={invoice?.id ?? ""} onChange={(event) => displayInvoice(invoices.find((row) => row.id === Number(event.target.value)))}>
-          {invoices.map((row) => <option key={row.id} value={row.id}>{row.invoiceNumber} · {row.status === "final" ? "Final" : "Draft"}</option>)}
+        <label>Choose invoice <select value={selectedInvoiceId} disabled={!matchingInvoices.length} onChange={(event) => displayInvoice(invoices.find((row) => String(row.id) === event.target.value))}>
+          <option value="" disabled>Select an invoice</option>
+          {matchingInvoices.map((row) => <option key={row.id} value={row.id}>{row.invoiceNumber} · {row.status === "final" ? "Final" : "Draft"}</option>)}
         </select></label>
         <button type="button" disabled={busy || invoices.some((row) => row.status === "draft")} onClick={addInvoice}>New invoice</button>
       </div>
