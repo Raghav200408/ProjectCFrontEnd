@@ -4,13 +4,14 @@ import { getBookingDetails } from "../services/bookingService.js";
 import { sameData, usePolling } from "../hooks/usePolling.js";
 import ServiceLocation from "./location/ServiceLocation.jsx";
 import LocationMap from "./location/LocationMap.jsx";
+import { bookingStatusLabel, customerBookingStatusLabel } from "../utils/bookingStatus.js";
 
 const label = (status) => status === "requested" ? "Pending" : status?.replaceAll("_", " ");
 const dateTime = (value) => value ? new Date(value).toLocaleString("en-IN", {
   dateStyle: "medium", timeStyle: "short",
 }) : "—";
 
-function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel = "Back to Customer" }) {
+function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel = "Back to Customer", customerStatus = false }) {
   const dialog = useRef(null);
   const [details, setDetails] = useState(null);
   const [error, setError] = useState("");
@@ -60,7 +61,8 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel =
           <div><dt>Price</dt><dd>{details.booking.bookingPrice != null ? `${details.booking.currency} ${details.booking.bookingPrice}` : "—"}</dd></div>
           <div><dt>Vehicle</dt><dd>{details.vehicle ? `${details.vehicle.make} ${details.vehicle.model}` : `Vehicle #${details.booking.vehicleId}`}</dd></div>
           <div><dt>Registration</dt><dd>{details.vehicle?.registrationNumber || "—"}</dd></div>
-          <div><dt>Booking status</dt><dd className="booking-details-status">{label(details.booking.status)}</dd></div>
+          <div><dt>Booking status</dt><dd className="booking-details-status">{customerStatus ? customerBookingStatusLabel(details.booking.status) : bookingStatusLabel(details.booking.status)}{details.booking.rescheduledAt && <small className="booking-rescheduled-note">Rescheduled appointment</small>}</dd></div>
+          {details.booking.status === "cancelled" && <><div><dt>Cancelled by</dt><dd>{details.booking.cancelledBy || "Unavailable"}</dd></div><div><dt>Cancellation reason</dt><dd>{details.booking.cancellationReason || "Unavailable for this booking"}</dd></div></>}
           {details.booking.status === "paused" && details.booking.pauseReason && (
             <div><dt>Pause reason</dt><dd>{details.booking.pauseReason}</dd></div>
           )}

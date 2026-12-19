@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { FaExclamationTriangle, FaPlus, FaTrashAlt } from "react-icons/fa";
 import { addHoliday, deleteHoliday, getHolidayBookings, listHolidays } from "../services/holidayService.js";
 import { formatIsoDate, isSunday, localToday } from "../utils/bookingDates.js";
+import { bookingStatusLabel } from "../utils/bookingStatus.js";
 import "../styles/ManagerHolidays.css";
 
 function AffectedList({ bookings }) {
@@ -16,7 +17,7 @@ function AffectedList({ bookings }) {
           <span>{booking.preferredTime?.replaceAll("_", " ")}</span>
           <span>{booking.customerName || "—"}</span>
           <span>{booking.vehicle || "—"}</span>
-          <span className="holiday-status">{booking.status === "requested" ? "pending" : booking.status?.replaceAll("_", " ")}</span>
+          <span className="holiday-status">{bookingStatusLabel(booking.status)}</span>
         </li>
       ))}
     </ul>

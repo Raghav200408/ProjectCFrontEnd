@@ -429,3 +429,6 @@ input[aria-invalid="true"] { border-color: #d81f26 !important; outline-color: #d
   border-radius: 50%;
   object-fit: cover;
 }
+.sidebar-logout-wrap { flex: 0 0 auto; margin-top: auto; padding: 12px 16px; background: #061630e6; }
+.sidebar-account { margin-top: 0; }
+.sidebar-logout { width: 100%; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; }

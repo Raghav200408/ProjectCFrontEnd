@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { confirmAction } from "../components/AppFeedback.jsx";
 import TechnicianInspection from "./TechnicianInspection.jsx";
 import "./Jobdetails.css";
 
@@ -425,8 +426,8 @@ export default function JobDetails() {
   const finished = status === "Completed";
 
   const toggleStep = (id) => setDone((prev) => ({ ...prev, [id]: !prev[id] }));
-  const complete = () => {
-    if (!window.confirm("Mark this job as completed?")) return;
+  const complete = async () => {
+    if (!(await confirmAction("Mark this job as completed?", { confirmLabel: "Complete job" }))) return;
     setDone(Object.fromEntries(STEPS.map((s) => [s.id, true])));
     setStatus("Completed");
   };

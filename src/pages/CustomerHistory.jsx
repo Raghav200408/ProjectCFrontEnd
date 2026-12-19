@@ -44,7 +44,7 @@ export default function CustomerHistory() {
     [invoices],
   );
   const historyRows = portal.data.bookings.filter((booking) =>
-    ["completed", "cancelled"].includes(booking.status),
+    ["ready_for_pickup", "cancelled"].includes(booking.status),
   );
   const actionColumns = [
     {
@@ -54,10 +54,10 @@ export default function CustomerHistory() {
         <button
           type="button"
           className="cp-history-action"
-          disabled={booking.status !== "completed"}
+          disabled={booking.status !== "ready_for_pickup"}
           onClick={() => setSelectedBooking(booking)}
         >
-          {booking.status === "completed" ? "View" : "Unavailable"}
+          {booking.status === "ready_for_pickup" ? "View" : "Unavailable"}
         </button>
       ),
     },

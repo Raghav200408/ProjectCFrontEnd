@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmAction, notify } from "../components/AppFeedback.jsx";
 import { CalendarDays, CarFront, ChevronRight, Mail, MapPin, Phone, Plus, ReceiptText, Search, UserRound, Wrench } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PageHeader } from "../components/portal/PortalUi.jsx";
@@ -82,9 +83,12 @@ function SupportRequests() {
         <p>{draft.message}</p>
         <div className="cp-support-request-actions">
           <button type="button" className="cp-row-action" onClick={() => { setEditor(draft); setError(""); }}>Edit</button>
-          <button type="button" className="cp-row-action" onClick={() => {
-            if (window.confirm("Remove this draft?") && saveDrafts(supportDrafts.filter((item) => item.id !== draft.id))
-              && editor?.id === draft.id) setEditor(null);
+          <button type="button" className="cp-row-action" onClick={async () => {
+            if (!(await confirmAction("Remove this draft?", { confirmLabel: "Remove" }))) return;
+            if (saveDrafts(supportDrafts.filter((item) => item.id !== draft.id))) {
+              if (editor?.id === draft.id) setEditor(null);
+              notify("Draft removed.", "success");
+            }
           }}>Remove</button>
           <a className="cp-primary" href={`mailto:${supportEmail}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.message)}`}>
             <Mail size={15} aria-hidden="true" /> Open in email

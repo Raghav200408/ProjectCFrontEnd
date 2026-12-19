@@ -211,10 +211,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
         title="Book a Service"
         subtitle="Schedule expert care for your vehicle in a few simple steps."
       />
-      <form
-        className="cp-book-form"
-        onSubmit={submit}
-      >
+      <form className="cp-book-form" onSubmit={submit}>
         <div className="cp-steps">
           {STEPS.map((item, index) => (
             <div className="cp-step-wrap" key={item.number}>
@@ -224,7 +221,6 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                 aria-current={step === item.number ? "step" : undefined}
                 className={`${step === item.number ? "active" : ""} ${step > item.number ? "complete" : ""}`}
                 disabled={item.number >= step || saving}
-                
                 onClick={() => {
                   setMessage("");
                   setStep(item.number);
@@ -320,7 +316,12 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
                 }
               />
               <label>
-                <span>Preferred time<span className="required-mark" aria-hidden="true">*</span></span>
+                <span>
+                  Preferred time
+                  <span className="required-mark" aria-hidden="true">
+                    *
+                  </span>
+                </span>
                 <select
                   required
                   value={form.preferredTime}
@@ -351,7 +352,12 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
               </label>
             </div>
             <label>
-              <span>What do you need help with?<span className="required-mark" aria-hidden="true">*</span></span>
+              <span>
+                What do you need help with?
+                <span className="required-mark" aria-hidden="true">
+                  *
+                </span>
+              </span>
               <select
                 required
                 value={form.concern}
@@ -371,7 +377,12 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
             </label>
             {form.concern === "Other" && (
               <label>
-                <span>Describe your concern<span className="required-mark" aria-hidden="true">*</span></span>
+                <span>
+                  Describe your concern
+                  <span className="required-mark" aria-hidden="true">
+                    *
+                  </span>
+                </span>
                 <textarea
                   required
                   rows="4"
@@ -483,7 +494,7 @@ function CustomerBookForm({ user, data, refresh, setVehicleModal }) {
             </button>
           ) : (
             <button type="submit" className="cp-primary" disabled={saving}>
-              {saving ? "Booking…" : "Confirm booking"} <FaCheckCircle />
+              {saving ? "Booking…" : "Request booking"} <FaCheckCircle />
             </button>
           )}
         </div>

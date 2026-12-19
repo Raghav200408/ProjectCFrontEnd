@@ -1,4 +1,5 @@
 import { LuImage, LuWrench } from "react-icons/lu";
+import { confirmAction } from "../components/AppFeedback.jsx";
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { FaEdit, FaPlus } from "react-icons/fa";
@@ -40,7 +41,7 @@ export default function ManagerServices() {
 
   const toggleCatalog = async (catalog) => {
     const status = catalog.status === "active" ? "inactive" : "active";
-    if (!window.confirm(`${status === "active" ? "Activate" : "Deactivate"} package “${catalog.name}”?`)) return;
+    if (!(await confirmAction(`${status === "active" ? "Activate" : "Deactivate"} package “${catalog.name}”?`, { confirmLabel: status === "active" ? "Activate" : "Deactivate" }))) return;
     try {
       setError("");
       await updateCatalog(catalog.id, {
@@ -54,7 +55,7 @@ export default function ManagerServices() {
 
   const toggleService = async (service) => {
     const status = service.status === "active" ? "inactive" : "active";
-    if (!window.confirm(`${status === "active" ? "Activate" : "Deactivate"} service “${service.name}”?`)) return;
+    if (!(await confirmAction(`${status === "active" ? "Activate" : "Deactivate"} service “${service.name}”?`, { confirmLabel: status === "active" ? "Activate" : "Deactivate" }))) return;
     try {
       setError("");
       await updateService(service.id, {

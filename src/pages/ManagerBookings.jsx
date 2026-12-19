@@ -1,4 +1,5 @@
 import { BookingActions } from "../components/portal/PortalUi.jsx";
+import { confirmAction, notify } from "../components/AppFeedback.jsx";
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FaPlus, FaSyncAlt } from "react-icons/fa";
@@ -14,12 +15,14 @@ import {
   addServiceToBooking,
   loadBookingOptions,
   listBookings,
+  searchBookings,
   markBookingReadyForPickup,
 } from "../services/bookingService.js";
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 import { bookingColumnMinWidths } from "../components/portal/bookingGridColumns.js";
+import { bookingStatusLabel, bookingStatusTabs } from "../utils/bookingStatus.js";
 
 const managerBookingColumnMinWidths = {
   ...Object.fromEntries(Object.entries(bookingColumnMinWidths).flatMap(([name, width]) =>
@@ -30,29 +33,13 @@ const BookingInspectionResultsModal = lazy(
   () => import("../components/BookingInspectionResultsModal.jsx"),
 );
 
-const TABS = [
-  { label: "All", status: "" },
-  { label: "Pending", status: "requested" },
-  { label: "Confirmed", status: "confirmed" },
-  { label: "Paused", status: "paused" },
-  { label: "Waiting for Parts", status: "waiting_for_parts" },
-  { label: "Rescheduled", status: "rescheduled" },
-  { label: "Cancelled", status: "cancelled" },
-];
-
-const statusLabel = (status) =>
-  status === "requested"
-    ? "Pending"
-    : status === "waiting_for_parts"
-      ? "Waiting for Parts"
-      : status?.replaceAll("_", " ");
-
 function ManagerBookings() {
   const user = useSessionUser();
   const isCustomer = false;
   const navigate = useNavigate();
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState("");
+  const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -71,13 +58,13 @@ function ManagerBookings() {
   const [actionError, setActionError] = useState("");
   const confirmationInFlight = useRef(false);
 
+  useEffect(() => { if (success) notify(success, "success"); }, [success]);
+  useEffect(() => { if (actionError) notify(actionError, "error"); }, [actionError]);
+
   const handleStatusAction = async (booking, action) => {
     if (confirmationInFlight.current) return;
-    if (
-      action === "cancel" &&
-      !window.confirm(`Cancel booking ${booking.bookingReference}?`)
-    )
-      return;
+    const reason = action === "cancel" ? await confirmAction(`Cancel booking ${booking.bookingReference}?`, { confirmLabel: "Cancel booking", requireReason: true }) : null;
+    if (action === "cancel" && !reason) return;
     confirmationInFlight.current = true;
     setConfirmingId(booking.id);
     setActionError("");
@@ -85,7 +72,7 @@ function ManagerBookings() {
     try {
       const bookingIds = booking.bookingIds ?? [booking.id];
       await (action === "cancel"
-        ? cancelBooking(bookingIds)
+        ? cancelBooking(bookingIds, reason)
         : action === "ready-for-pickup"
           ? Promise.all(bookingIds.map(markBookingReadyForPickup))
           : confirmBooking(bookingIds));
@@ -110,7 +97,7 @@ function ManagerBookings() {
     let cancelled = false;
     setLoading(true);
     setError("");
-    listBookings({ status, customerId, page })
+    searchBookings({ status, customerId, page, query })
       .then((data) => {
         if (!cancelled) setResult(data);
       })
@@ -123,7 +110,7 @@ function ManagerBookings() {
     return () => {
       cancelled = true;
     };
-  }, [status, customerId, page, retry]);
+  }, [status, customerId, page, retry, query]);
 
   return (
     <section className="bookings-page" aria-labelledby="bookings-heading">
@@ -162,11 +149,6 @@ function ManagerBookings() {
         </div>
       </div>
 
-      {success && (
-        <p className="booking-success" role="status">
-          {success}
-        </p>
-      )}
       {rescheduling && (
         <RescheduleBookingModal
           booking={rescheduling}
@@ -194,6 +176,13 @@ function ManagerBookings() {
           <BookingInspectionResultsModal
             booking={resultBooking}
             canAddParts
+            canEditResults
+            onConfirmReadyForPickup={async (booking) => {
+              await markBookingReadyForPickup(booking.id);
+              setResultBooking(null);
+              setSuccess(`Booking ${booking.bookingReference} is ready for pickup. The customer can now view the results.`);
+              setRetry((value) => value + 1);
+            }}
             onPartStatusChanged={() => { setStatus(""); setRetry((value) => value + 1); }}
             onPartsAdded={() => {
               setStatus("waiting_for_parts");
@@ -207,7 +196,7 @@ function ManagerBookings() {
       )}
       {progressBooking && <Suspense fallback={<p role="status">Opening booking progress…</p>}>
         <BookingInspectionResultsModal booking={progressBooking} initialTab="progress" showProgress
-          canAddParts showManagerInvoice
+          canAddParts canEditResults showManagerInvoice
           onPartStatusChanged={() => { setStatus(""); setRetry((value) => value + 1); }}
           onPartsAdded={() => {
             setStatus("waiting_for_parts");
@@ -235,11 +224,6 @@ function ManagerBookings() {
           }}
         />
       )}
-      {actionError && (
-        <p className="booking-form-error" role="alert">
-          {actionError}
-        </p>
-      )}
       {!isCustomer && adding && (
         <AddBookingModal
           onClose={() => setAdding(false)}
@@ -255,27 +239,12 @@ function ManagerBookings() {
         />
       )}
       <div className="bookings-card">
-        <div className="bookings-tabs" aria-label="Filter bookings by status">
-          {TABS.map((tab) => (
-            <button
-              key={tab.label}
-              type="button"
-              className={status === tab.status ? "is-active" : ""}
-              aria-pressed={status === tab.status}
-              disabled={tab.unavailable}
-              title={
-                tab.unavailable
-                  ? "Rescheduled bookings are not supported by the backend yet."
-                  : undefined
-              }
-              onClick={() => {
-                setStatus(tab.status);
-                setPage(0);
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="booking-filters">
+          <input type="search" aria-label="Search bookings" placeholder="Search reference, customer, vehicle or service" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
+          <select aria-label="Filter booking status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }}>
+            <option value="">All bookings</option>
+            {bookingStatusTabs.map((tab) => <option key={tab.status} value={tab.status}>{tab.label}</option>)}
+          </select>
         </div>
 
         {loading ? (
@@ -360,8 +329,8 @@ function ManagerBookings() {
                         <div key="cell-5"><span
                           className={`booking-status booking-status--${booking.status}`}
                         >
-                          {statusLabel(booking.status)}
-                        </span>{booking.status === "paused" && booking.pauseReason && (
+                          {bookingStatusLabel(booking.status)}
+                        </span>{booking.status === "cancelled" && <small className="booking-rescheduled-note">Cancelled by {booking.cancelledBy || "unknown"}{booking.cancellationReason ? ` · ${booking.cancellationReason}` : " · Reason unavailable"}</small>}{booking.rescheduledAt && <small className="booking-rescheduled-note">Rescheduled appointment</small>}{booking.status === "paused" && booking.pauseReason && (
                           <small className="booking-pause-reason">Reason: {booking.pauseReason}</small>
                         )}</div>,
                         booking.technicians === null
@@ -389,7 +358,6 @@ function ManagerBookings() {
                             view: true,
                             ...(!isCustomer && {
                               "add-service": booking.status === "completed",
-                              "ready-for-pickup": booking.status === "completed",
                               confirm: booking.status === "requested",
                               assign: ["confirmed", "all_parts_arrived"].includes(booking.status) && booking.currentTechnicians?.length === 0,
                               reassign: !!booking.currentTechnicians?.length &&

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmAction, notify } from "../components/AppFeedback.jsx";
 import { Link } from "react-router-dom";
 import {
   FaArrowRight, FaBell, FaCalendarAlt, FaCar, FaClock, FaFileInvoice,
@@ -33,8 +34,6 @@ export default function CustomerDashboard() {
   const [addingVehicle, setAddingVehicle] = useState(false);
   const [rescheduling, setRescheduling] = useState(null);
   const [cancelling, setCancelling] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
   const [tip, setTip] = useState(0);
 
   const upcoming = portal.data.bookings
@@ -44,16 +43,15 @@ export default function CustomerDashboard() {
   const vehicle = upcoming?.vehicle ?? portal.data.vehicles[0];
 
   async function cancelAppointment() {
-    if (!window.confirm("Cancel this booking?")) return;
+    const reason = await confirmAction("Cancel this booking?", { confirmLabel: "Cancel booking", requireReason: true });
+    if (!reason) return;
     setCancelling(true);
-    setMessage("");
-    setError("");
     try {
-      await cancelBooking(upcoming.id);
-      setMessage("Booking cancelled.");
+      await cancelBooking(upcoming.id, reason);
+      notify("Booking cancelled.", "success");
       portal.refresh();
     } catch (failure) {
-      setError(failure.message || "Unable to cancel the booking.");
+      notify(failure.message || "Unable to cancel the booking.", "error");
     } finally {
       setCancelling(false);
     }
@@ -68,8 +66,6 @@ export default function CustomerDashboard() {
           <Link className="cd-button cd-primary" to="/book">Book a Service <FaArrowRight /></Link>
         </section>
 
-        {message && <p className="cd-feedback" role="status">{message}</p>}
-        {error && <p className="cd-feedback cd-error" role="alert">{error}</p>}
 
         <div className="cd-overview">
           <section className="cd-card cd-vehicle-card">

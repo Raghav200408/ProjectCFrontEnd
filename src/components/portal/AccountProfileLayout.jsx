@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
-import { Bell, CreditCard, LockKeyhole, MapPin, UserRound } from "lucide-react";
+import { Bell, CreditCard, LockKeyhole, LogOut, MapPin, UserRound } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { clearSession } from "../../services/session.js";
 import ProfileLayout from "./ProfileLayout.jsx";
 import CustomerProfileSettings from "./CustomerProfileSettings.jsx";
 import { saveCustomerProfilePreferences, useCustomerProfilePreferences } from "../../services/customerProfileService.js";
@@ -32,6 +34,7 @@ async function preparePhoto(file) {
 }
 
 export default function AccountProfileLayout({ user, roleLabel, ...formProps }) {
+  const navigate = useNavigate();
   const customerId = user.id ?? user.userId;
   const settings = useCustomerProfilePreferences(customerId);
   const sections = roleLabel === "Customer" ? profileSections
@@ -70,6 +73,9 @@ export default function AccountProfileLayout({ user, roleLabel, ...formProps }) 
               <Icon size={17} aria-hidden="true" /> {label}
             </button>
           ))}
+          <button type="button" className="cp-profile-logout" onClick={() => { clearSession(); navigate("/login", { replace: true }); }}>
+            <LogOut size={17} aria-hidden="true" /> Logout
+          </button>
         </nav>}
         activeSectionContent={section !== "Personal Information" &&
           <CustomerProfileSettings key={section} section={section} settings={settings}

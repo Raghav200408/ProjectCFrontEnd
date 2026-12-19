@@ -8,7 +8,7 @@ import ManagerInvoiceEditor from "./ManagerInvoiceEditor.jsx";
 import { addApprovedPartToInvoice, createOrLoadInvoice, listBookingInvoices } from "../services/invoiceService.js";
 import BookingProgressModal from "./BookingProgressModal.jsx";
 import { date, money } from "./portal/portalFormat.js";
-import { getBookingInspectionResults } from "../services/bookingService.js";
+import { getBookingInspectionResults, updateBookingInspectionResult } from "../services/bookingService.js";
 import { sameData, usePolling } from "../hooks/usePolling.js";
 import LiveUpdateNote from "./LiveUpdateNote.jsx";
 import "../styles/Bookings.css";
@@ -31,6 +31,12 @@ const resultLabels = {
   not_applicable: "Not applicable",
   done: "Done",
   replaced: "Replaced",
+};
+
+const editableResults = {
+  inspection: ["good", "attention_required", "critical", "suggest_upgrade", "urgent_upgrade", "client_concern", "not_applicable"],
+  service: ["done", "replaced", "suggest_upgrade", "not_applicable"],
+  completion: ["done", "not_applicable"],
 };
 
 const partFindingStatuses = new Set([
@@ -97,6 +103,8 @@ function BookingInspectionResultsModal({
   onPartStatusChanged,
   showCustomerInvoice = false,
   showManagerInvoice = false,
+  canEditResults = false,
+  onConfirmReadyForPickup,
   showFinalInvoiceOverview = false,
   showProgress = false,
   customerProgressOnly = false,
@@ -122,6 +130,10 @@ function BookingInspectionResultsModal({
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [resultSaveError, setResultSaveError] = useState("");
+  const [savingResultId, setSavingResultId] = useState(null);
+  const [confirmingReady, setConfirmingReady] = useState(false);
+  const [readyError, setReadyError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [partOptions, setPartOptions] = useState([]);
@@ -184,7 +196,20 @@ function BookingInspectionResultsModal({
   const resultsUpdated = usePolling(async () => {
     const rows = await getBookingInspectionResults(booking.id, booking.completedTechnicianProfileIds);
     setResults((current) => (sameData(current, rows) ? current : rows));
-  }, { interval: 15_000, enabled: !loading && !error });
+  }, { interval: 15_000, enabled: !loading && !error && savingResultId === null });
+
+  const changeResult = async (row, result) => {
+    setSavingResultId(row.id);
+    setResultSaveError("");
+    try {
+      await updateBookingInspectionResult(row.id, result);
+      setResults((current) => current.map((item) => item.id === row.id ? { ...item, result } : item));
+    } catch (failure) {
+      setResultSaveError(failure.message || "Unable to update checklist result.");
+    } finally {
+      setSavingResultId(null);
+    }
+  };
 
   useEffect(() => {
     if (!canAddParts || activeTab !== "parts" || partOptionsLoaded) return undefined;
@@ -283,6 +308,7 @@ function BookingInspectionResultsModal({
     try {
       const saved = await updateBookingPartStatus(part.id, status);
       setLinkedParts((current) => current.map((row) => row.id === part.id ? saved : row));
+      setPartsSuccess(`${part.name} status updated to ${partStatuses.find(([value]) => value === status)?.[1] || status}.`);
       onPartStatusChanged?.();
     } catch (failure) {
       setPartStatusError(failure.message || "Unable to update the part status.");
@@ -404,7 +430,7 @@ function BookingInspectionResultsModal({
               className={activeTab === "parts" ? "is-active" : ""}
               onClick={() => setActiveTab("parts")}
             >
-              Add Parts
+              {booking.status === "completed" || booking.status === "ready_for_pickup" ? "Manage Parts" : "Add Parts"}
             </button>
           )}
           {(canAddParts || showManagerInvoice) && (
@@ -426,9 +452,11 @@ function BookingInspectionResultsModal({
             <p className="booking-results-empty" role="status">{activeResultTab.empty}</p>
           ) : (
             <div className="booking-results-table-wrap">
+              {resultSaveError && <p className="booking-form-error" role="alert">{resultSaveError}</p>}
               <table className="booking-results-table">
                 <thead>
                   <tr>
+                    {!isCompletionTab && <th scope="col">Inspection / service</th>}
                     {!isCompletionTab && <th scope="col">Checklist</th>}
                     {showArea && <th scope="col">Area</th>}
                     <th scope="col">Item</th>
@@ -447,10 +475,16 @@ function BookingInspectionResultsModal({
                     const measurements = measurementSummary(row);
                     return (
                       <tr key={`${row.technicianProfileId ?? "tech"}:${row.bookingInspectionId ?? "saved"}:${row.id}`}>
-                        {!isCompletionTab && <td>{row.checklistName || "Inspection Checklist"}</td>}
+                        {!isCompletionTab && <td><strong>{row.inspectionName || (activeTab === "service" ? "Service checklist" : "Inspection checklist")}</strong></td>}
+                        {!isCompletionTab && <td>{row.checklistName || "Checklist"}</td>}
                         {showArea && <td>{row.area || "—"}</td>}
                         <td>{row.checkName || `Checklist item #${row.checklistItemId ?? "—"}`}</td>
-                        <td><span className={`booking-result-status booking-result-status--${String(row.result ?? "not_checked").toLowerCase()}`}>{label}</span></td>
+                        <td>{canEditResults && row.id != null && row.editable !== false && editableResults[activeTab]?.includes(row.result) ? (
+                          <select aria-label={`Result for ${row.checkName || "checklist item"}`} value={row.result}
+                            disabled={savingResultId !== null} onChange={(event) => changeResult(row, event.target.value)}>
+                            {editableResults[activeTab].map((value) => <option key={value} value={value}>{resultLabels[value]}</option>)}
+                          </select>
+                        ) : <span className={`booking-result-status booking-result-status--${String(row.result ?? "not_checked").toLowerCase()}`}>{label}</span>}</td>
                         {!isCompletionTab && <td>{measurements || "—"}</td>}
                         {!isCompletionTab && <td className="booking-result-notes">{row.technicianNotes || "—"}</td>}
                         {!isCompletionTab && <td>
@@ -696,6 +730,19 @@ function BookingInspectionResultsModal({
         )}
         {(isResultTab || activeTab === "customer-invoice") && (
           <div className="booking-modal-actions">
+            {onConfirmReadyForPickup && booking.status === "completed" && <>
+              {readyError && <p role="alert" className="booking-form-error">{readyError}</p>}
+              <button type="button" className="booking-view-result-button" disabled={confirmingReady}
+                onClick={async () => {
+                  setConfirmingReady(true);
+                  setReadyError("");
+                  try { await onConfirmReadyForPickup(booking); }
+                  catch (failure) { setReadyError(failure.message || "Unable to confirm pickup readiness."); }
+                  finally { setConfirmingReady(false); }
+                }}>
+                {confirmingReady ? "Confirming…" : "Confirm ready for pickup"}
+              </button>
+            </>}
             <button type="button" onClick={onClose}>Close</button>
           </div>
         )}

@@ -5,7 +5,8 @@ import {
   LuChevronRight, LuEye, LuPlus, LuUserRound, LuUsersRound, LuX,
 } from "react-icons/lu";
 import { FaCar, FaTools } from "react-icons/fa";
-import { date, name, statusLabel } from "./portalFormat.js";
+import { date, name } from "./portalFormat.js";
+import { customerBookingStatusLabel } from "../../utils/bookingStatus.js";
 import "../../styles/CustomerPortal.css";
 import ReusableAgGrid from "../ReusableAgGrid.jsx";
 
@@ -118,7 +119,7 @@ export function Empty({ text }) {
 export function Status({ value }) {
   return (
     <span className={`cp-status cp-status--${value}`}>
-      {statusLabel(value)}
+      {customerBookingStatusLabel(value)}
     </span>
   );
 }
@@ -175,7 +176,7 @@ export function BookingTable({ rows, actionColumns = [] }) {
                   : `Vehicle #${booking.vehicleId}`,
                 name(booking.service),
                 date(booking.preferredDate),
-                <div key="cell-4"><Status value={booking.status} /></div>,
+                <div key="cell-4"><Status value={booking.status} />{booking.rescheduledAt && <small className="booking-rescheduled-note">Rescheduled appointment</small>}</div>,
                 ...actionColumns.map((column) => (
                 column.render(booking)
               )),

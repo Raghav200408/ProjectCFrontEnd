@@ -1,4 +1,5 @@
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
+import { confirmAction } from "../components/AppFeedback.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaClipboardList, FaEdit, FaPlus, FaToggleOff, FaToggleOn } from "react-icons/fa";
 import {
@@ -195,7 +196,7 @@ export default function ManagerChecklists() {
 
   const toggleChecklistStatus = async (checklist) => {
     try {
-      if (checklist.status === "active" && !window.confirm(`Deactivate “${checklist.name}”?`)) return;
+      if (checklist.status === "active" && !(await confirmAction(`Deactivate “${checklist.name}”?`, { confirmLabel: "Deactivate" }))) return;
       const body = {
         ...(isServiceChecklist ? {} : { inspectionId: Number(inspectionId) }),
         name: checklist.name,
@@ -211,7 +212,7 @@ export default function ManagerChecklists() {
 
   const toggleItemStatus = async (item) => {
     try {
-      if (item.status === "active" && !window.confirm(`Deactivate “${item.checkName}”?`)) return;
+      if (item.status === "active" && !(await confirmAction(`Deactivate “${item.checkName}”?`, { confirmLabel: "Deactivate" }))) return;
       const body = {
         checklistId: item.checklistId,
         checkName: item.checkName,

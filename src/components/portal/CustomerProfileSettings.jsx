@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmAction } from "../AppFeedback.jsx";
 import { Bell, CreditCard, LockKeyhole, MapPin, Plus } from "lucide-react";
 
 const emptyAddress = { label: "", street: "", city: "", region: "", postalCode: "" };
@@ -83,8 +84,8 @@ export default function CustomerProfileSettings({ section, settings, onSave, cus
           <div><strong>{item.label}</strong><p>{item.street}, {item.city}, {item.region} {item.postalCode}</p></div>
           <div className="cp-address-actions">
             <button type="button" className="cp-row-action" onClick={() => editAddress(index)}>Edit</button>
-            <button type="button" className="cp-row-action" onClick={() => {
-              if (window.confirm("Remove this saved address?") &&
+            <button type="button" className="cp-row-action" onClick={async () => {
+              if ((await confirmAction("Remove this saved address?", { confirmLabel: "Remove" })) &&
                 save({ savedAddresses: settings.savedAddresses.filter((_, itemIndex) => itemIndex !== index) }, "Address removed.")) {
                 setEditor(null);
               }
