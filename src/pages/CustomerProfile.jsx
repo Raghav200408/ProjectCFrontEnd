@@ -15,11 +15,18 @@ export default function CustomerProfile() {
     phone: user.phone || "",
   });
   const [message, setMessage] = useState("");
+  const [messageIsError, setMessageIsError] = useState(false);
+  const [saving, setSaving] = useState(false);
   const save = async (event) => {
     event.preventDefault();
     if (saving) return;
     setMessage("");
     setMessageIsError(false);
+    if (form.phone.trim() && !/^[0-9]{10}$/.test(form.phone.trim())) {
+      setMessageIsError(true);
+      setMessage("Enter a valid 10-digit phone number.");
+      return;
+    }
     setSaving(true);
 
     try {
@@ -40,5 +47,5 @@ export default function CustomerProfile() {
   };
 
   return <AccountProfileLayout user={user} roleLabel="Customer" form={form}
-    setForm={setForm} message={message} loading={false} onSubmit={save} />;
+    setForm={setForm} message={message} messageIsError={messageIsError} loading={false} saving={saving} onSubmit={save} />;
 }

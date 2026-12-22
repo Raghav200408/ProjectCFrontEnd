@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FaArrowRight, FaCar, FaCheckCircle, FaPlus } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import { createBooking } from "../services/bookingService.js";
@@ -168,6 +168,10 @@ function CustomerBookForm({ user, data, refresh }) {
   const submit = async (e) => {
     e.preventDefault();
     if (step !== LAST_STEP) return;
+    if (!/^[0-9]{10}$/.test((user.phone || "").trim())) {
+      setMessage("Add a valid 10-digit phone number to your profile before confirming this booking.");
+      return;
+    }
     setSaving(true);
     setMessage("");
     try {
@@ -445,7 +449,7 @@ function CustomerBookForm({ user, data, refresh }) {
               <div>
                 <small>Contact</small>
                 <strong>{form.preferredContactMethod.toUpperCase()}</strong>
-                <span>{user.phone || user.email}</span>
+                <span>{user.phone || "No phone number added"}</span>
               </div>
               <div>
                 <small>Estimated total time</small>
@@ -477,6 +481,11 @@ function CustomerBookForm({ user, data, refresh }) {
                 </strong>
               </div>
             </div>
+            {!/^[0-9]{10}$/.test((user.phone || "").trim()) && (
+              <p className="cp-form-error" role="alert">
+                A valid 10-digit phone number is required to confirm your booking. <Link to="/profile">Add it in your profile</Link>, then return here.
+              </p>
+            )}
             {form.concern && (
               <div className="cp-confirm-notes">
                 <small>Customer concern</small>
