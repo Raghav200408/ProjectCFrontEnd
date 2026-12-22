@@ -3,6 +3,7 @@ import "./AppFeedback.css";
 
 const listeners = new Set();
 let nextId = 0;
+const MAX_VISIBLE_TOASTS = 3;
 
 function emit(event) {
   listeners.forEach((listener) => listener(event));
@@ -26,7 +27,7 @@ export default function AppFeedback() {
   useEffect(() => {
     const listener = (event) => {
       if (event.type === "toast") {
-        setToasts((current) => [...current, event]);
+        setToasts((current) => [...current, event].slice(-MAX_VISIBLE_TOASTS));
       } else if (event.type === "confirm") {
         setConfirmation((current) => {
           if (current) current.resolve(false);
