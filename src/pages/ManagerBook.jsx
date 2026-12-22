@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { usePageDraft } from "../hooks/usePageDraft.js";
+import { useToastMessage } from "../hooks/useToastMessage.js";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FaArrowRight, FaCheckCircle, FaPlus } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
@@ -47,9 +49,8 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
   const navigate = useNavigate();
   const { state } = useLocation();
   const options = bookingServiceOptions(data);
-  const [step, setStep] = useState(1);
   const holidays = useHolidays();
-  const [form, setForm] = useState(() => ({
+  const [draft, setDraft, clearDraft] = usePageDraft("manager-book", user.id ?? user.userId, () => ({ step: 1, form: {
     vehicleId: "",
     selections: options.some((option) => option.key === state?.selection) ? [state.selection] : [],
     preferredDate: "",
@@ -57,9 +58,12 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
     preferredContactMethod: "phone",
     concern: "",
     otherConcern: "",
-  }));
+  }}));
+  const { step, form } = draft;
+  const setStep = (update) => setDraft((current) => ({ ...current, step: typeof update === "function" ? update(current.step) : update }));
+  const setForm = (update) => setDraft((current) => ({ ...current, form: typeof update === "function" ? update(current.form) : update }));
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useToastMessage();
   const concerns = [
     "Routine maintenance",
     "Engine or oil concern",
@@ -72,11 +76,7 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
     "Air conditioning concern",
     "Other",
   ];
-  const appointmentTimes = Array.from({ length: 19 }, (_, index) => {
-    const minutes = 9 * 60 + index * 30;
-    const hour = Math.floor(minutes / 60);
-    return `${String(hour % 12 || 12).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
-  });
+  const appointmentTimes = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"]];
   const selectedVehicle = data.vehicles.find(
     (v) => Number(v.id) === Number(form.vehicleId),
   );
@@ -130,7 +130,7 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
         !form.concern ||
         (form.concern === "Other" && !form.otherConcern.trim()))
     ) {
-      setMessage("Choose a date, exact time, and service concern to continue.");
+      setMessage("Choose a date, preferred time, and service concern to continue.");
       return;
     }
     const dateError =
@@ -169,6 +169,7 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
         status: "requested",
       });
       await refresh();
+      clearDraft();
       navigate("/bookings");
     } catch (err) {
       setMessage(err.message);
@@ -218,7 +219,6 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
             </div>
           ))}
         </div>
-        {message && <div className="cp-form-error">{message}</div>}
         {step === 1 && (
           <div className="cp-step-panel">
             <label>
@@ -281,10 +281,10 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
                     setForm({ ...form, preferredTime: e.target.value })
                   }
                 >
-                  <option value="">Choose an exact time</option>
-                  {appointmentTimes.map((time) => (
-                    <option key={time} value={time}>
-                      {time}
+                  <option value="">Choose a preferred time</option>
+                  {appointmentTimes.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
                     </option>
                   ))}
                 </select>
@@ -367,7 +367,7 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
               <div>
                 <small>Date &amp; time</small>
                 <strong>{date(form.preferredDate)}</strong>
-                <span>{form.preferredTime}</span>
+                <span>{form.preferredTime ? form.preferredTime[0].toUpperCase() + form.preferredTime.slice(1) : "—"}</span>
               </div>
               <div>
                 <small>Contact</small>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createOrLoadInvoice, createNewInvoice, listBookingInvoices, saveInvoice, finalizeInvoice } from "../services/invoiceService.js";
 import ManagerInvoiceOverview from "./ManagerInvoiceOverview.jsx";
 import PortalSearch from "./portal/PortalSearch.jsx";
+import "../styles/ManagerInvoiceEditor.css";
 
 const field = (label, value, onChange, type = "text") => (
   <label className="mi-field">
@@ -158,20 +159,20 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
     <div className="mi-wrap">
       {error && <p role="alert" className="booking-form-error">{error}</p>}
       {!invoice && !error && <p role="status">Loading invoice…</p>}
-      <PortalSearch label="Search invoices for this booking" placeholder="Invoice number, date, or status" value={search} onChange={setSearch} />
+      {invoices.length > 1 && <PortalSearch label="Find an invoice" placeholder="Search by invoice number, date, or status" value={search} onChange={setSearch} />}
       {query && !matchingInvoices.length && <p role="status">No invoices match your search.</p>}
       <div className="mi-selection">
-        <strong>{invoices.length} {invoices.length === 1 ? "invoice" : "invoices"} for {booking.bookingReference}</strong>
-        <label>Choose invoice <select value={selectedInvoiceId} disabled={!matchingInvoices.length} onChange={(event) => displayInvoice(invoices.find((row) => String(row.id) === event.target.value))}>
+        <div className="mi-selection-summary"><strong>Invoices for this booking</strong><span>{booking.bookingReference} · {invoices.length} {invoices.length === 1 ? "invoice" : "invoices"}</span></div>
+        <label className="mi-select-label">Invoice to view <select value={selectedInvoiceId} disabled={!matchingInvoices.length} onChange={(event) => displayInvoice(invoices.find((row) => String(row.id) === event.target.value))}>
           <option value="" disabled>Select an invoice</option>
           {matchingInvoices.map((row) => <option key={row.id} value={row.id}>{row.invoiceNumber} · {row.status === "final" ? "Final" : "Draft"}</option>)}
         </select></label>
-        <button type="button" disabled={busy || invoices.some((row) => row.status === "draft")} onClick={addInvoice}>New invoice</button>
+        <button type="button" disabled={busy || invoices.some((row) => row.status === "draft")} onClick={addInvoice}>Create another invoice</button>
       </div>
       <div className="mi-toolbar">
-        <strong>{invoice?.status === "final" ? "Final invoice" : "Editable invoice draft"}</strong>
+        <strong>{invoice?.status === "final" ? "Finalized invoice · view only" : "Invoice draft · editable"}</strong>
         <button type="button" disabled={!invoice || busy || invoice.status === "final"} onClick={() => persist(false)}>Save draft</button>
-        <button type="button" disabled={!invoice || busy || invoice.status === "final"} onClick={() => persist(true)}>Finalize invoice</button>
+        <button type="button" disabled={!invoice || busy || invoice.status === "final"} onClick={() => persist(true)}>Finalize and lock invoice</button>
         <button
           type="button"
           disabled={!invoice || invoice.status === "final"}
@@ -182,7 +183,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
             ])
           }
         >
-          Add line
+          Add service or part
         </button>
         <button
           type="button"
@@ -200,23 +201,23 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
       </div>
       {showFinalInvoiceOverview && invoice?.status === "final" ? <ManagerInvoiceOverview invoice={invoice} booking={booking} /> : (
       <article className="mi-paper" inert={invoice?.status === "final"}>
-        <h2>{field("Workshop / service center", workshopName, setWorkshopName)}</h2>
+        <h2>{field("Workshop name", workshopName, setWorkshopName)}</h2>
         <div className="mi-grid">
-          {field("Address", address, setAddress)}
-          {field("Phone / Email", phoneEmail, setPhoneEmail)}
-          {field("GSTIN / Tax ID", gstin, setGstin)}
+          {field("Workshop address", address, setAddress)}
+          {field("Workshop phone or email", phoneEmail, setPhoneEmail)}
+          {field("Workshop GSTIN or tax ID (if applicable)", gstin, setGstin)}
         </div>
         <hr />
         <div className="mi-grid">
-          <p>Invoice No. {invoiceNo}</p>
+          <p><strong>Invoice number</strong><br />{invoiceNo}</p>
           {field(
-            "Invoice Date",
+            "Invoice date",
             invoiceDate,
             setInvoiceDate,
             "date",
           )}
-          {field("RO / Job Card No.", booking.bookingReference, () => {})}
-          {field("Service Type", serviceType, setServiceType)}
+          <p><strong>Booking / job reference</strong><br />{booking.bookingReference}</p>
+          {field("Service category", serviceType, setServiceType)}
         </div>
         <hr />
         <div className="mi-grid">
@@ -238,12 +239,12 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
           <table>
             <thead>
               <tr>
-                <th>Sr.</th>
-                <th>Item / service description</th>
-                <th>Qty</th>
-                <th>Rate</th>
-                <th>Discount</th>
-                <th>Amount</th>
+                <th>No.</th>
+                <th>Service or part description</th>
+                <th>Quantity</th>
+                <th>Unit price (₹)</th>
+                <th>Discount (₹)</th>
+                <th>Line total (₹)</th>
                 <th className="mi-no-print"></th>
               </tr>
             </thead>
@@ -334,10 +335,10 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
         </section>
         <div className="mi-totals">
           <p>
-            Subtotal: <b>{money(subtotal, booking.currency)}</b>
+            Subtotal before tax: <b>{money(subtotal, booking.currency)}</b>
           </p>
           <p>
-            CGST ({cgst}%):{" "}
+            CGST rate (%):{" "}
             <input
               type="number"
               value={cgst}
@@ -346,7 +347,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
             {money(cgstAmount, booking.currency)}
           </p>
           <p>
-            SGST ({sgst}%):{" "}
+            SGST rate (%):{" "}
             <input
               type="number"
               value={sgst}
@@ -355,7 +356,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
             {money(sgstAmount, booking.currency)}
           </p>
           <h3>
-            Grand total:{" "}
+            Total amount payable:{" "}
             {money(subtotal + cgstAmount + sgstAmount, booking.currency)}
           </h3>
         </div>
@@ -373,7 +374,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
             </select>
           </label>
           <label className="mi-field">
-            Payment mode
+            Payment method
             <select
               value={paymentMode}
               onChange={(e) => setPaymentMode(e.target.value)}
@@ -385,7 +386,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
           </label>
         </div>
         <label className="mi-field">
-          Terms & notes
+          Invoice terms and notes
           <textarea value={terms} onChange={(event) => setTerms(event.target.value)} />
         </label>
         <div className="mi-signatures">

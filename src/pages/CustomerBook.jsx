@@ -1,4 +1,6 @@
 import { useCallback, useState } from "react";
+import { usePageDraft } from "../hooks/usePageDraft.js";
+import { useToastMessage } from "../hooks/useToastMessage.js";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FaArrowRight, FaCar, FaCheckCircle, FaPlus } from "react-icons/fa";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
@@ -52,11 +54,10 @@ function CustomerBookForm({ user, data, refresh }) {
   const { state, search } = useLocation();
   const options = bookingServiceOptions(data);
   const selection = new URLSearchParams(search).get("selection") ?? state?.selection;
-  const [step, setStep] = useState(1);
   const [vehicleModalOpen, setVehicleModalOpen] = useState(false);
   const [addedVehicles, setAddedVehicles] = useState([]);
   const holidays = useHolidays();
-  const [form, setForm] = useState(() => ({
+  const [draft, setDraft, clearDraft] = usePageDraft("customer-book", user.id ?? user.userId, () => ({ step: 1, form: {
     vehicleId: "",
     selections: options.some((option) => option.key === selection)
       ? [selection]
@@ -67,7 +68,10 @@ function CustomerBookForm({ user, data, refresh }) {
     concern: "",
     otherConcern: "",
     location: EMPTY_LOCATION,
-  }));
+  }}));
+  const { step, form } = draft;
+  const setStep = (update) => setDraft((current) => ({ ...current, step: typeof update === "function" ? update(current.step) : update }));
+  const setForm = (update) => setDraft((current) => ({ ...current, form: typeof update === "function" ? update(current.form) : update }));
   // The picker sends an updater function: apply it to the location inside the form.
   const setLocation = useCallback(
     (update) =>
@@ -78,7 +82,7 @@ function CustomerBookForm({ user, data, refresh }) {
     [],
   );
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useToastMessage();
   const concerns = [
     "Routine maintenance",
     "Engine or oil concern",
@@ -91,11 +95,7 @@ function CustomerBookForm({ user, data, refresh }) {
     "Air conditioning concern",
     "Other",
   ];
-  const appointmentTimes = Array.from({ length: 19 }, (_, index) => {
-    const minutes = 9 * 60 + index * 30;
-    const hour = Math.floor(minutes / 60);
-    return `${String(hour % 12 || 12).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
-  });
+  const appointmentTimes = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"]];
   const vehicles = [...data.vehicles, ...addedVehicles].filter((vehicle) => vehicle.status === "active");
   const selectedVehicle = vehicles.find((vehicle) => String(vehicle.id) === form.vehicleId);
 
@@ -149,7 +149,7 @@ function CustomerBookForm({ user, data, refresh }) {
         !form.concern ||
         (form.concern === "Other" && !form.otherConcern.trim()))
     ) {
-      setMessage("Choose a date, exact time, and service concern to continue.");
+      setMessage("Choose a date, preferred time, and service concern to continue.");
       return;
     }
     const dateError =
@@ -194,6 +194,7 @@ function CustomerBookForm({ user, data, refresh }) {
         status: "requested",
       });
       await refresh();
+      clearDraft();
       navigate("/bookings");
     } catch (err) {
       setMessage(err.message);
@@ -233,11 +234,6 @@ function CustomerBookForm({ user, data, refresh }) {
             </div>
           ))}
         </div>
-        {message && (
-          <div className="cp-form-error" role="alert">
-            {message}
-          </div>
-        )}
         {step === 1 && (
           <div className="cp-step-panel">
             <section className="cb-vehicle-section" aria-labelledby="cb-vehicle-heading">
@@ -344,10 +340,10 @@ function CustomerBookForm({ user, data, refresh }) {
                     setForm({ ...form, preferredTime: e.target.value })
                   }
                 >
-                  <option value="">Choose an exact time</option>
-                  {appointmentTimes.map((time) => (
-                    <option key={time} value={time}>
-                      {time}
+                  <option value="">Choose a preferred time</option>
+                  {appointmentTimes.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
                     </option>
                   ))}
                 </select>
@@ -440,7 +436,7 @@ function CustomerBookForm({ user, data, refresh }) {
               <div>
                 <small>Date &amp; time</small>
                 <strong>{date(form.preferredDate)}</strong>
-                <span>{form.preferredTime}</span>
+                <span>{form.preferredTime ? form.preferredTime[0].toUpperCase() + form.preferredTime.slice(1) : "—"}</span>
               </div>
               <div className="cp-confirm-location">
                 <small>Service location</small>

@@ -239,7 +239,7 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
               <BookingDateField label="Preferred date" name="preferredDate" customer={customerRules} holidays={holidays}
                 value={form.preferredDate} onChange={updateField} required />
               <label><span>Preferred time<span className="required-mark" aria-hidden="true">*</span></span><select name="preferredTime" value={form.preferredTime} onChange={updateField}>
-                <option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="no_preference">No preference</option>
+                <option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option>
               </select></label>
               <label className="booking-form-wide"><span>Contact method<span className="required-mark" aria-hidden="true">*</span></span><select name="preferredContactMethod" value={form.preferredContactMethod} onChange={updateField}>
                 <option value="phone">Phone</option><option value="sms">SMS</option><option value="email">Email</option>
