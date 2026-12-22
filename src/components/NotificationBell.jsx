@@ -34,11 +34,15 @@ export default function NotificationBell({ userId, preferences }) {
           let seen = [];
           try { seen = JSON.parse(sessionStorage.getItem(seenKey) || "[]"); } catch { /* Start a new display history. */ }
           const shown = new Set(Array.isArray(seen) ? seen : []);
-          const latest = sorted.filter((item) => !item.readAt && !shown.has(item.id)
+          const unseen = sorted.filter((item) => !item.readAt && !shown.has(item.id)
             && (item.type === "ready_for_pickup" ? preferences?.pickupAlerts !== false
-              : !item.bookingId || preferences?.bookingAlerts !== false)).slice(0, 3);
+              : !item.bookingId || preferences?.bookingAlerts !== false));
+          const latest = unseen.slice(0, 2);
+          // Keep older unread items in the bell without replaying them as popups on each poll.
+          if (unseen.length) {
+            sessionStorage.setItem(seenKey, JSON.stringify([...shown, ...unseen.map((item) => item.id)].slice(-500)));
+          }
           if (latest.length) {
-            sessionStorage.setItem(seenKey, JSON.stringify([...shown, ...latest.map((item) => item.id)].slice(-100)));
             latest.forEach((item) => notify(`${item.title}: ${item.message}`,
               item.type === "ready_for_pickup" ? "success"
                 : /cancel|declin|fail/i.test(`${item.type} ${item.title}`) ? "warning" : "info"));
