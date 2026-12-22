@@ -291,7 +291,7 @@ function ManagerBookings() {
                             {booking.preferredDate}
                             <small>
                               Preferred:{" "}
-                              {booking.preferredTime?.replaceAll("_", " ")}
+                              {booking.preferredTime?.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase())}
                             </small>
                           </>
                         ),
@@ -338,7 +338,7 @@ function ManagerBookings() {
                           : booking.technicians.length
                             ? booking.technicians.join(", ")
                             : "Unassigned",
-                        <div key="cell-7">{booking.currentTechnicians?.some((technician) => String(technician.userId) === String(user.userId ?? user.id))
+                        <div key="cell-7" className="booking-result-actions">{booking.currentTechnicians?.some((technician) => String(technician.userId) === String(user.userId ?? user.id))
                           && !["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status)
                           && <button type="button" className="booking-view-result-button" onClick={() => navigate(`/manager-jobs/${booking.id}`)}>Work on Job</button>}
                         {(["completed", "ready_for_pickup"].includes(booking.status)

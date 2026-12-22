@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import AuthPage from "./AuthPage.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 import Header from "./components/Header.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
 import DashboardLayout from "./DashboardLayout.jsx";
@@ -112,6 +113,7 @@ function App() {
       <Route path="/login" element={<AuthPage />} />
       <Route path="/register" element={<AuthPage />} />
       <Route path="/forgot-password" element={<AuthPage />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/unauthorized" element={<Unauthorized />} />
 
       <Route element={<DashboardShell authStatus={authStatus} />}>

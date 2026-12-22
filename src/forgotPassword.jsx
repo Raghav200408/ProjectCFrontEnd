@@ -12,6 +12,7 @@ function ForgotPassword({
   updateField,
   onSubmit,
   onBackToLogin,
+  submitting,
 }) {
   return (
     <>
@@ -39,8 +40,8 @@ function ForgotPassword({
 
         {message && <div className="alert alert-info py-2">{message}</div>}
 
-        <button type="submit" className="btn primary-btn">
-          Reset password <FaArrowRight />
+        <button type="submit" className="btn primary-btn" disabled={submitting}>
+          {submitting?"Sending...":"Send reset link"} <FaArrowRight />
         </button>
       </form>
     </>

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { confirmAction } from "../AppFeedback.jsx";
 import { Bell, CreditCard, LockKeyhole, MapPin, Plus } from "lucide-react";
+import { changePassword } from "../../services/authService.js";
+import { notify } from "../AppFeedback.jsx";
 
 const emptyAddress = { label: "", street: "", city: "", region: "", postalCode: "" };
 const addressFields = [
@@ -14,12 +16,14 @@ const addressFields = [
 export default function CustomerProfileSettings({ section, settings, onSave, customer }) {
   const [draft, setDraft] = useState(settings);
   const [editor, setEditor] = useState(null);
-  const [feedback, setFeedback] = useState(null);
+  const setFeedback = (feedback) => { if (feedback?.message) notify(feedback.message, feedback.error ? "error" : "success"); };
+  const [passwords,setPasswords]=useState({current:"",next:"",confirm:""});
+  const [savingPassword,setSavingPassword]=useState(false);
   const isPassword = section === "Change Password";
   const isAlerts = section === "Notification Preferences";
   const isAddresses = section === "Saved Addresses";
   const Icon = isPassword ? LockKeyhole : isAlerts ? Bell : isAddresses ? MapPin : CreditCard;
-  const description = isPassword ? "Password changes require support from the account server."
+  const description = isPassword ? "Enter your current password to choose a new one."
     : isAlerts ? (customer
       ? "Choose which alerts appear on Profile, Support, and My Vehicles in this browser."
       : "Choose which alerts appear on Profile in this browser.")
@@ -58,6 +62,15 @@ export default function CustomerProfileSettings({ section, settings, onSave, cus
     setEditor({ index, address: index === -1 ? emptyAddress : settings.savedAddresses[index] });
     setFeedback(null);
   }
+  async function submitPassword(event){
+    event.preventDefault();
+    if(passwords.next.length<8||passwords.next.length>72)return setFeedback({error:true,message:"New password must be 8 to 72 characters."});
+    if(passwords.next!==passwords.confirm)return setFeedback({error:true,message:"New passwords do not match."});
+    setSavingPassword(true);setFeedback(null);
+    try{await changePassword(passwords.current,passwords.next);setPasswords({current:"",next:"",confirm:""});setFeedback({message:"Password changed successfully."});}
+    catch(error){setFeedback({error:true,message:error.message||"Could not change password."});}
+    finally{setSavingPassword(false);}
+  }
 
   return (
     <section className="cp-profile-settings">
@@ -71,8 +84,12 @@ export default function CustomerProfileSettings({ section, settings, onSave, cus
             <Plus size={16} aria-hidden="true" /> Add address
           </button>}
       </header>
-      {feedback && <p className={feedback.error ? "cp-inline-error" : "cp-message"}
-        role={feedback.error ? "alert" : "status"}>{feedback.message}</p>}
+      {isPassword && <form className="cp-preference-form" onSubmit={submitPassword}>
+        <label>Current password<input type="password" autoComplete="current-password" required value={passwords.current} onChange={event=>setPasswords({...passwords,current:event.target.value})}/></label>
+        <label>New password<input type="password" autoComplete="new-password" required minLength={8} maxLength={72} value={passwords.next} onChange={event=>setPasswords({...passwords,next:event.target.value})}/></label>
+        <label>Confirm new password<input type="password" autoComplete="new-password" required value={passwords.confirm} onChange={event=>setPasswords({...passwords,confirm:event.target.value})}/></label>
+        <div className="cp-form-actions"><button type="submit" disabled={savingPassword}>{savingPassword?"Saving...":"Change password"}</button></div>
+      </form>}
       {isAddresses && !editor && settings.savedAddresses.length === 0 && (
         <div className="cp-profile-address-empty">
           <MapPin size={22} aria-hidden="true" />

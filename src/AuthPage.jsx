@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   FaCarSide,
@@ -6,11 +6,12 @@ import {
   FaWrench,
 } from "react-icons/fa";
 import ForgotPassword from "./forgotPassword.jsx";
+import { notify } from "./components/AppFeedback.jsx";
 import Login from "./login.jsx";
 import OtpVerification from "./otp.jsx";
 import Register from "./register.jsx";
 import { ApiError } from "./services/apiClient.js";
-import { login, loginWithGoogle } from "./services/authService.js";
+import { login, loginWithGoogle, requestPasswordReset } from "./services/authService.js";
 import GoogleSignIn from "./components/GoogleSignIn.jsx";
 import { getSignedOutMessage, setSessionUser } from "./services/session.js";
 import { registerCustomer } from "./services/userService.js";
@@ -24,6 +25,13 @@ const initialForm = {
   password: "",
   confirmPassword: "",
 };
+const AUTH_DRAFT_KEY = "autocare-auth-draft";
+function readAuthDraft() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(AUTH_DRAFT_KEY) || "{}");
+    return { ...initialForm, firstName: saved.firstName || "", lastName: saved.lastName || "", email: saved.email || "", phone: saved.phone || "" };
+  } catch { return initialForm; }
+}
 
 const PAGE_BY_PATH = {
   "/login": "login",
@@ -41,7 +49,10 @@ function AuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const page = PAGE_BY_PATH[location.pathname] ?? "login";
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(readAuthDraft);
+  useEffect(() => {
+    sessionStorage.setItem(AUTH_DRAFT_KEY, JSON.stringify({ firstName: form.firstName, lastName: form.lastName, email: form.email, phone: form.phone }));
+  }, [form.firstName, form.lastName, form.email, form.phone]);
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -191,6 +202,7 @@ function AuthPage() {
 
     try {
       const user = setSessionUser(await login(form.email.trim(), form.password));
+      sessionStorage.removeItem(AUTH_DRAFT_KEY);
       setForm(initialForm);
       navigate(user?.role === "customer" && bookingReturn ? bookingReturn : "/dashboard", { replace: true });
     } catch (error) {
@@ -213,7 +225,7 @@ function AuthPage() {
     }
   };
 
-  const handleForgotPassword = (event) => {
+  const handleForgotPassword = async (event) => {
     event.preventDefault();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
@@ -223,8 +235,10 @@ function AuthPage() {
       return;
     }
 
-    setErrors({});
-    setMessage("Connect your backend to send a password reset link.");
+    setErrors({});setSubmitting(true);setMessage("");
+    try {await requestPasswordReset(form.email.trim());notify("If this email has an account, a reset link is on its way. Check your inbox and spam folder.","success");}
+    catch(error){notify(error.message||"Could not send reset link.","error");}
+    finally{setSubmitting(false);}
   };
 
   const handleOtpChange = (index, value) => {
@@ -337,7 +351,6 @@ function AuthPage() {
                 submitting={submitting}
                 onForgotPassword={() => goTo("forgot")}
                 onRegister={() => {
-                  setForm(initialForm);
                   goTo("register");
                 }}
                 showPassword={showPassword}
@@ -388,6 +401,7 @@ function AuthPage() {
 
             {page === "forgot" && (
               <ForgotPassword
+                submitting={submitting}
                 form={form}
                 errors={errors}
                 message={message}

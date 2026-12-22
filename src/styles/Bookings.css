@@ -143,6 +143,8 @@
   white-space: normal;
 }
 .bookings-grid .booking-view-result-button { padding-inline: 8px; }
+.booking-result-actions{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.bookings-grid .booking-result-actions .booking-view-result-button{margin:0;max-width:100%;white-space:normal;text-align:center;line-height:1.25}
 .bookings-grid .booking-actions-trigger { gap: 5px; padding-inline: 7px; }
 .bookings-table-caption {
   caption-side: top;
@@ -234,6 +236,16 @@
 .booking-results-modal .booking-result-photo { display: inline-flex; align-items: center; gap: 7px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #142237; font-size: 12px; cursor: pointer; }
 .booking-result-photo img { display: block; width: 56px; height: 42px; border-radius: 3px; object-fit: cover; }
 .booking-results-empty { padding: 28px 12px; color: var(--muted); text-align: center; }
+.booking-result-vehicle{padding:8px 0 24px;color:var(--navy)}
+.booking-result-vehicle h3{margin:8px 0 20px;font-size:20px}
+.booking-result-vehicle h4{margin:26px 0 12px;font-size:16px}
+.booking-result-vehicle-grid,.booking-result-ride-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.booking-result-vehicle-grid>div,.booking-result-ride-grid>div{display:grid;gap:5px;min-width:0;padding:12px 14px;border:1px solid var(--border);border-radius:9px;background:#f8fafc}
+.booking-result-vehicle-grid span,.booking-result-ride-grid span{font-size:12px;color:var(--muted)}
+.booking-result-vehicle-grid strong,.booking-result-ride-grid strong{font-size:14px;overflow-wrap:anywhere}
+.booking-result-vehicle-note{margin:20px 0 0;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:900px){.booking-result-vehicle-grid,.booking-result-ride-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.booking-result-vehicle-grid,.booking-result-ride-grid{grid-template-columns:minmax(0,1fr)}}
 .booking-photo-modal { max-width: min(92vw, 1000px); max-height: 92vh; padding: 12px; border: 0; border-radius: 10px; background: #142237; color: #fff; }
 .booking-photo-modal::backdrop { background: rgba(8, 17, 29, .75); }
 .booking-photo-modal img { display: block; max-width: 88vw; max-height: 80vh; object-fit: contain; }

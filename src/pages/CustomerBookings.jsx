@@ -195,7 +195,7 @@ function CustomerBookings() {
                             {booking.preferredDate}
                             <small>
                               Preferred:{" "}
-                              {booking.preferredTime?.replaceAll("_", " ")}
+                              {booking.preferredTime?.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase())}
                             </small>
                           </>
                         ),

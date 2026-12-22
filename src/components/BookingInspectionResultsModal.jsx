@@ -85,6 +85,14 @@ const RESULT_TABS = [
   { key: "completion", label: "Job Completion", empty: "No job completion answers for this job." },
 ];
 const RESULT_TAB_KEYS = RESULT_TABS.map((tab) => tab.key);
+const vehicleFields = [
+  ["registrationNumber", "Registration"], ["registrationRegion", "State / region"],
+  ["vin", "VIN"], ["manufacturingYear", "Year"], ["series", "Series"],
+  ["variant", "Variant"], ["colour", "Colour"], ["buildDate", "Build date"],
+  ["engine", "Engine"], ["cylinders", "Cylinders"], ["capacityCC", "Capacity (cc)"],
+  ["fuel", "Fuel"], ["transmission", "Transmission"], ["driveType", "Drive type"],
+  ["body", "Body"],
+];
 
 function formatPartPrice(value, currency = "INR") {
   try {
@@ -395,6 +403,9 @@ function BookingInspectionResultsModal({
           titleId="booking-results-title" closeLabel="Close inspection results" onClose={onClose} />
 
         <div className="booking-results-tabs" role="tablist" aria-label="Booking result sections">
+          {!customerProgressOnly && <button type="button" role="tab" aria-selected={activeTab === "vehicle"}
+            className={activeTab === "vehicle" ? "is-active" : ""}
+            onClick={() => setActiveTab("vehicle")}>Vehicle Details</button>}
           {showProgress && <button type="button" role="tab" aria-selected={activeTab === "progress"}
             className={activeTab === "progress" ? "is-active" : ""}
             onClick={() => setActiveTab("progress")}>{customerProgressOnly ? "Progress" : "Live Progress"}</button>}
@@ -438,7 +449,30 @@ function BookingInspectionResultsModal({
           )}
         </div>
 
-        {activeTab === "progress" ? (
+        {activeTab === "vehicle" ? (
+          booking.vehicle ? <section className="booking-result-vehicle" aria-label="Vehicle details">
+            <h3>{[booking.vehicle.make, booking.vehicle.model].filter(Boolean).join(" ") || "Vehicle"}</h3>
+            <div className="booking-result-vehicle-grid">
+              {vehicleFields.map(([key, label]) => booking.vehicle[key] !== null && booking.vehicle[key] !== undefined && booking.vehicle[key] !== "" &&
+                <div key={key}><span>{label}</span><strong>{booking.vehicle[key]}</strong></div>)}
+            </div>
+            <h4>Ride heights (mm)</h4>
+            <div className="booking-result-ride-grid">
+              {[["Front LH", "frontRideHeightLhMm"], ["Front RH", "frontRideHeightRhMm"],
+                ["Rear LH", "rearRideHeightLhMm"], ["Rear RH", "rearRideHeightRhMm"]].map(([label, key]) =>
+                <div key={key}><span>{label}</span><strong>{booking.vehicle[key] ?? "—"}</strong></div>)}
+            </div>
+            <h4>Tyres and rims</h4>
+            <div className="booking-result-vehicle-grid">
+              {[["Front tyre width", "frontTyreWidth"], ["Front tyre profile", "frontTyreProfile"],
+                ["Front rim size", "frontRimSize"], ["Front load rating", "frontTyreLoadRating"],
+                ["Rear tyre width", "rearTyreWidth"], ["Rear tyre profile", "rearTyreProfile"],
+                ["Rear rim size", "rearRimSize"], ["Rear load rating", "rearTyreLoadRating"]]
+                .map(([label, key]) => <div key={key}><span>{label}</span><strong>{booking.vehicle[key] ?? "—"}</strong></div>)}
+            </div>
+            {booking.vehicle.description && <p className="booking-result-vehicle-note"><strong>Notes:</strong> {booking.vehicle.description}</p>}
+          </section> : <p className="booking-results-empty">Vehicle details are unavailable for this booking.</p>
+        ) : activeTab === "progress" ? (
           <BookingProgressModal booking={booking} customerSummary={customerProgressOnly} />
         ) : isResultTab ? (
           loading ? (

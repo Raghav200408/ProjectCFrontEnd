@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FaBell } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/apiClient.js";
+import { notify } from "./AppFeedback.jsx";
 import "../styles/NotificationBell.css";
 
 export default function NotificationBell({ userId, preferences }) {
@@ -16,6 +17,7 @@ export default function NotificationBell({ userId, preferences }) {
     return !item.bookingId || preferences?.bookingAlerts !== false;
   });
   const visibleUnread = filtered ? visibleItems.filter((item) => !item.readAt).length : unread;
+  const seenKey = `autocare-shown-notifications:${userId}`;
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -26,13 +28,28 @@ export default function NotificationBell({ userId, preferences }) {
           apiRequest("/api/notifications"),
           apiRequest("/api/notifications/unread-count"),
         ]);
-        if (active) { setItems(list); setUnread(count.count); setError(""); }
+        if (active) {
+          const sorted = [...list].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          setItems(sorted); setUnread(count.count); setError("");
+          let seen = [];
+          try { seen = JSON.parse(sessionStorage.getItem(seenKey) || "[]"); } catch { /* Start a new display history. */ }
+          const shown = new Set(Array.isArray(seen) ? seen : []);
+          const latest = sorted.filter((item) => !item.readAt && !shown.has(item.id)
+            && (item.type === "ready_for_pickup" ? preferences?.pickupAlerts !== false
+              : !item.bookingId || preferences?.bookingAlerts !== false)).slice(0, 3);
+          if (latest.length) {
+            sessionStorage.setItem(seenKey, JSON.stringify([...shown, ...latest.map((item) => item.id)].slice(-100)));
+            latest.forEach((item) => notify(`${item.title}: ${item.message}`,
+              item.type === "ready_for_pickup" ? "success"
+                : /cancel|declin|fail/i.test(`${item.type} ${item.title}`) ? "warning" : "info"));
+          }
+        }
       } catch { if (active) setError("Could not load notifications."); }
     };
     refresh();
     const timer = setInterval(refresh, 15000);
     return () => { active = false; clearInterval(timer); };
-  }, [userId]);
+  }, [userId, preferences?.bookingAlerts, preferences?.pickupAlerts]);
 
   const markRead = async (item) => {
     try {
