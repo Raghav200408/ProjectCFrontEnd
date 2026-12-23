@@ -242,7 +242,7 @@ export function CalendarInput({ type = "date", value = "", onChange, name, min, 
       const viewport = document.documentElement;
       const gap = 8;
       const below = viewport.clientHeight - rect.bottom - 2 * gap;
-      const left = rect.left;
+      const left = rect.right - popup.offsetWidth;
       popup.style.left = Math.max(gap, Math.min(left, viewport.clientWidth - popup.offsetWidth - gap)) + "px";
       popup.style.maxHeight = Math.max(0, below) + "px";
       popup.style.top = (rect.bottom + gap) + "px";
