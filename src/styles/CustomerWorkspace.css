@@ -4,7 +4,7 @@
   --workspace-red: #bf202d;
   --workspace-shadow: 0 2px 5px #13223808;
   min-height: 100vh;
-  background: #f5f7fb;
+  background: var(--app-canvas);
 }
 
 .customer-workspace .cp-page-header {
@@ -1022,3 +1022,27 @@
     margin-left: 0;
   }
 }
+.cp-support-hero{background:#081638;color:#fff;border-radius:22px;padding:clamp(24px,4vw,48px);margin-bottom:22px}
+.cp-support-hero h1{font-size:clamp(26px,3vw,42px);margin:0 0 12px}.cp-support-hero p{color:#c6d0e2;margin:0 0 22px}.cp-support-hero small{display:block;color:#c6d0e2;margin-top:14px}
+.cp-support-hero .cp-help-search{display:flex;align-items:center;gap:12px;background:white;color:#081638;border-radius:10px;max-width:720px;padding:0 16px}.cp-support-hero .cp-help-search input{width:100%;height:52px;border:0;outline:0;background:transparent}
+.cp-support-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:22px}.cp-support-actions :is(a,button){display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:145px;padding:22px;border:0;border-radius:18px;background:white;color:#0b193a;text-decoration:none;text-align:left;box-shadow:0 8px 24px #0b193a0c;cursor:pointer;font:inherit}.cp-support-actions svg{color:#c90b2e}.cp-support-actions strong{font-size:17px}.cp-support-actions span{color:#65718d;font-size:14px}.cp-support-booking{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:22px}.cp-support-booking h2{margin:0 0 8px}.cp-support-booking p{margin:0;color:#65718d}.cp-support-booking a{text-decoration:none;white-space:nowrap}
+@media(max-width:900px){.cp-support-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.cp-support-actions{grid-template-columns:1fr 1fr}.cp-support-actions :is(a,button){padding:16px;min-height:130px}.cp-support-booking{align-items:flex-start;flex-direction:column}}
+.cp-support-page .cp-support-hero{position:relative;overflow:hidden;min-height:310px;padding-right:min(35%,400px)}.cp-support-hero-car{position:absolute;right:6%;top:50%;transform:translateY(-50%);width:25%;height:180px;display:grid;place-items:center;border-radius:50%;background:#14295e}.cp-support-hero-car svg{width:75%;height:75%;stroke:#e30d36;stroke-width:1.4}.cp-support-page .cp-support-hero .cp-help-search{max-width:760px}.cp-support-page .cp-support-actions :is(a,button){min-height:160px}.cp-support-page .cp-support-actions svg{width:30px;height:30px}.cp-support-page .cp-support-booking{margin-bottom:22px}.cp-support-booking>div{flex:1;min-width:0}.cp-support-progress{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:18px}.cp-support-progress span{border-bottom:7px solid #dce2ec;padding-bottom:10px;font-size:13px;font-weight:650}.cp-support-progress span.done{border-color:#c90b2e;color:#c90b2e}.cp-support-page #support-requests{margin-bottom:22px}.cp-support-page #support-requests .cp-panel{border-radius:20px;padding:26px}.cp-support-page .cp-support-grid{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);align-items:start}.cp-support-page .cp-support-grid>.cp-panel{border-radius:20px;padding:30px}.cp-support-faq details{border-top:1px solid #e2e6ef;padding:17px 0}.cp-support-faq summary{cursor:pointer;font-weight:650}.cp-support-faq p{color:#5d6d8a;line-height:1.55;margin-bottom:0}.cp-support-faq a,.cp-support-address a{color:#c90b2e}.cp-support-hours{display:inline-block;background:#e0f5e9;color:#08663c;border-radius:30px;padding:8px 13px}.cp-support-contact :is(.cp-support-contact-primary,.cp-support-contact-button){display:block;text-align:center;text-decoration:none;border-radius:9px;padding:15px;margin:12px 0;font-weight:650}.cp-support-contact-primary{background:#c90b2e;color:#fff}.cp-support-contact-button{border:1px solid #cbd4e3;color:#0b193a}.cp-support-address{color:#65718d;line-height:1.6;margin-top:26px}.cp-support-address svg{vertical-align:middle}
+@media(max-width:900px){.cp-support-page .cp-support-grid{grid-template-columns:1fr}.cp-support-page .cp-support-hero{padding-right:28px}.cp-support-hero-car{display:none}}@media(max-width:600px){.cp-support-page .cp-support-hero{min-height:0}.cp-support-page .cp-support-actions :is(a,button){min-height:130px}.cp-support-page .cp-support-grid>.cp-panel{padding:20px}.cp-support-progress span{font-size:11px}}
+.cp-support-page .cp-support-hero{padding-right:clamp(24px,4vw,48px)}
+.cp-support-search-form{display:flex;align-items:stretch;gap:12px;max-width:900px}.cp-support-page .cp-support-search-form .cp-help-search{flex:1;max-width:none}.cp-support-search-form button{border:0;border-radius:10px;background:#c90b2e;color:#fff;padding:0 28px;font-weight:650;cursor:pointer}.cp-support-hero .cp-support-search-count{margin:10px 0 0;color:#fff}.cp-support-faq{scroll-margin-top:24px}@media(max-width:600px){.cp-support-search-form{flex-direction:column}.cp-support-search-form button{min-height:44px}}
+.cp-support-search-results{margin-bottom:22px;scroll-margin-top:20px}.cp-support-search-results h2{margin-top:0}.cp-support-search-results article{padding:14px 0;border-top:1px solid #e2e6ef}.cp-support-search-results article p{margin:7px 0;color:#5d6d8a}.cp-support-search-results a{color:#c90b2e}
+.cp-support-page{--support-red:var(--accent);--support-navy:var(--navy);--support-muted:var(--muted)}
+.cp-support-page .cp-support-hero{background:var(--support-navy)}
+.cp-support-page .cp-support-actions :is(a,button){color:var(--support-navy)}
+.cp-support-page .cp-support-actions svg,.cp-support-page .cp-support-progress span.done,.cp-support-page .cp-support-search-results a,.cp-support-page .cp-support-faq a,.cp-support-page .cp-support-address a{color:var(--support-red)}
+.cp-support-page .cp-support-search-form button,.cp-support-page .cp-support-contact-primary{background:var(--support-red)}
+.cp-support-page .cp-support-progress span.done{border-color:var(--support-red)}
+.cp-support-page .cp-support-actions span,.cp-support-page .cp-support-booking p,.cp-support-page .cp-support-faq p,.cp-support-page .cp-support-search-results article p,.cp-support-page .cp-support-address{color:var(--support-muted)}
+.cp-support-page .cp-support-hero{min-height:0;padding:28px 34px;border-radius:20px}
+.cp-support-page .cp-support-hero h1{font-size:clamp(24px,2.4vw,32px);margin-bottom:8px}
+.cp-support-page .cp-support-hero p{margin-bottom:16px}
+.cp-support-page .cp-support-hero .cp-help-search input{height:44px}
+.cp-support-page .cp-support-hero small{margin-top:10px}
+.cp-support-page .cp-support-search-form button{padding:0 22px}
+@media(max-width:600px){.cp-support-page .cp-support-hero{padding:22px}.cp-support-page .cp-support-hero h1{font-size:24px}}

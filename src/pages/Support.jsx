@@ -1,19 +1,30 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { confirmAction, notify } from "../components/AppFeedback.jsx";
-import { CalendarDays, CarFront, ChevronRight, Mail, MapPin, Phone, Plus, ReceiptText, Search, UserRound, Wrench } from "lucide-react";
+import { CalendarDays, Mail, MapPin, MessageCircle, Plus, Search, Wrench, TriangleAlert } from "lucide-react";
 import { Link } from "react-router-dom";
-import { PageHeader } from "../components/portal/PortalUi.jsx";
 import { saveCustomerProfilePreferences, useCustomerProfilePreferences } from "../services/customerProfileService.js";
 import { useSessionUser } from "../services/session.js";
+import { listBookings } from "../services/bookingService.js";
+import { customerBookingStatusLabel } from "../utils/bookingStatus.js";
+import { contactDetails, whatsapp } from "../services/workshop.js";
 
-const supportEmail = "support@autocare.com";
+const [supportPhone, supportEmailContact, supportAddress] = contactDetails;
+const supportEmail = supportEmailContact.value;
 
-const topics = [
-  { icon: CalendarDays, title: "Booking a service", description: "Choose a vehicle and service, then select a preferred appointment.", path: "/book", action: "Book a service" },
-  { icon: Wrench, title: "Tracking a service", description: "Open a booking to see its current status and technician assignments.", path: "/bookings", action: "Go to My Bookings" },
-  { icon: ReceiptText, title: "Payments and invoices", description: "Open a finalized invoice to review charges or save a PDF.", path: "/invoices", action: "Go to Invoices" },
-  { icon: CarFront, title: "Managing vehicles", description: "See your registered vehicles and add a vehicle to your garage.", path: "/vehicles", action: "Go to My Vehicles" },
-  { icon: UserRound, title: "Account and profile", description: "Update your name, email address or phone number in your profile.", path: "/profile", action: "Go to My Profile" },
+const bookingStages = ["Booked", "In service", "Quality check", "Ready"];
+function bookingStage(status) {
+  if (["ready_for_pickup", "completed"].includes(status)) return 3;
+  if (["all_parts_arrived"].includes(status)) return 2;
+  if (["in_progress", "paused", "waiting_for_parts"].includes(status)) return 1;
+  return 0;
+}
+const faqs = [
+  { question: "How do I reschedule a booking?", answer: "Open My Bookings, choose the booking and select a new time. If that option is unavailable, contact us for help.", path: "/bookings", keywords: "appointment change cancel" },
+  { question: "How do I track my service?", answer: "Open My Bookings and select your booking to see its current status.", path: "/bookings", keywords: "progress status car" },
+  { question: "How do I download my invoice?", answer: "Open Invoices and select a finalized invoice to save a PDF.", path: "/invoices", keywords: "bill receipt" },
+  { question: "How do I add a vehicle?", answer: "Open My Vehicles to add a vehicle to your garage.", path: "/vehicles", keywords: "car garage" },
+  { question: "I have a payment question. What should I do?", answer: "Check your finalized invoice, then email support with the invoice reference if a charge looks wrong.", path: "/invoices", keywords: "charge refund double payment" },
+  { question: "Is pickup and drop available?", answer: "Contact our team to check pickup and drop availability for your booking and location.", path: "/bookings", keywords: "pickup drop collection delivery address" },
 ];
 
 function SupportRequests() {
@@ -100,57 +111,59 @@ function SupportRequests() {
 }
 
 export default function Support() {
+  const user = useSessionUser();
+  const customerId = user?.id ?? user?.userId;
   const [query, setQuery] = useState("");
-  const [showRequests, setShowRequests] = useState(false);
+  const [latestBooking, setLatestBooking] = useState(null);
+  const [bookingError, setBookingError] = useState("");
+  useEffect(() => {
+    if (!customerId) return;
+    let cancelled = false;
+    listBookings({ customerId, size: 20 }).then((data) => {
+      if (!cancelled) setLatestBooking([...data.content].sort((a, b) => String(b.preferredDate ?? "").localeCompare(String(a.preferredDate ?? "")))[0] ?? null);
+    }).catch((error) => { if (!cancelled) setBookingError(error.message || "Unable to load booking."); });
+    return () => { cancelled = true; };
+  }, [customerId]);
   const search = query.trim().toLowerCase();
-  const matchingTopics = topics.filter(({ title, description }) =>
-    `${title} ${description}`.toLowerCase().includes(search),
-  );
+  const searchTerms = search.split(/\s+/).filter(Boolean);
+  const matchingFaqs = faqs.filter(({ question, answer, keywords }) => searchTerms.every((term) => `${question} ${answer} ${keywords}`.toLowerCase().includes(term)));
 
   return (
     <div className="customer-portal cp-reference-page cp-support-page">
-      <PageHeader title="Support & Help" subtitle="Find answers or contact our team." />
-      <div className="cp-support-toolbar">
-        <div className="cp-help-nav" aria-label="Support sections">
-          <button type="button" aria-pressed={!showRequests} onClick={() => setShowRequests(false)}>Help Center</button>
-          <button type="button" aria-pressed={showRequests} onClick={() => setShowRequests(true)}>My Support Requests</button>
-        </div>
-        {!showRequests && <label className="cp-help-search">
-          <input type="search" aria-label="Search help articles" placeholder="Search for help articles..."
-            value={query} onChange={(event) => setQuery(event.target.value)} />
-          <span><Search size={16} aria-hidden="true" /></span>
-        </label>}
+      <section className="cp-support-hero">
+        <h1>Hi {user?.firstName || user?.name?.split(" ")[0] || "there"}, how can we help?</h1>
+        <p>Find answers or reach our team.</p>
+        <form className="cp-support-search-form" onSubmit={(event) => event.preventDefault()}>
+          <label className="cp-help-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label="Search frequently asked questions" placeholder="Search: reschedule, invoice, vehicle..." value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+          <button type="submit" onClick={() => document.getElementById("support-search-results")?.scrollIntoView({ behavior: "smooth", block: "nearest" })}>Search</button>
+        </form>
+        {search && <p className="cp-support-search-count" role="status">{matchingFaqs.length} matching {matchingFaqs.length === 1 ? "question" : "questions"}</p>}
+        <small>Popular: Booking · Payments · Invoices · My vehicles</small>
+      </section>
+      {search && <section className="cp-panel cp-support-search-results" id="support-search-results" aria-label="Search results">
+        <h2>Search results for “{query.trim()}”</h2>
+        {matchingFaqs.length ? matchingFaqs.map(({ question, answer, path }) => <article key={question}><strong>{question}</strong><p>{answer}</p><Link to={path}>Open related page</Link></article>) : <p>No matching help found. Try “booking”, “invoice”, “pickup”, or <a href={supportEmailContact.href}>email support</a>.</p>}
+      </section>}
+      <div className="cp-support-actions">
+        <Link to="/bookings"><Wrench aria-hidden="true" /><strong>Track my service</strong><span>See current progress</span></Link>
+        <Link to="/bookings"><CalendarDays aria-hidden="true" /><strong>Reschedule or cancel</strong><span>Manage your booking</span></Link>
+        <a href={supportPhone.href}><TriangleAlert aria-hidden="true" /><strong>Roadside help</strong><span>Car broke down? Call us</span></a>
+        <a href="#support-requests"><MessageCircle aria-hidden="true" /><strong>Contact support</strong><span>Write an email request</span></a>
       </div>
+      {latestBooking && <section className="cp-panel cp-support-booking"><div><h2>{latestBooking.vehicle?.make || "Vehicle"} {latestBooking.vehicle?.model || ""} · {latestBooking.services?.map((service) => service.name).filter(Boolean).join(", ") || "Service booking"}</h2><p>{latestBooking.bookingReference} · {customerBookingStatusLabel(latestBooking.status)} · {latestBooking.preferredDate}</p>{!["cancelled", "rejected"].includes(latestBooking.status) && <div className="cp-support-progress">{bookingStages.map((stage, index) => <span className={index <= bookingStage(latestBooking.status) ? "done" : ""} key={stage}>{stage}</span>)}</div>}</div><Link to="/bookings" className="cp-primary">Get help with this booking</Link></section>}
+      {bookingError && <p role="alert">Booking unavailable: {bookingError}</p>}
+      <div id="support-requests"><SupportRequests /></div>
       <div className="cp-support-grid">
-        {showRequests ? <SupportRequests /> : <section className="cp-panel">
-            <h2>{search ? "Matching Topics" : "Popular Topics"}</h2>
-            {matchingTopics.length === 0 && <p role="status">No matching help topics.</p>}
-            {matchingTopics.map(({ icon: Icon, title, description, path, action }) => (
-            <details className="cp-help-topic" key={path}>
-              <summary>
-                <span className="cp-help-topic-icon"><Icon size={16} aria-hidden="true" /></span>
-                {title}<ChevronRight size={14} aria-hidden="true" />
-              </summary>
-              <p>{description}</p>
-              <Link to={path}>{action}</Link>
-            </details>
-            ))}
-        </section>}
+        <section className="cp-panel cp-support-faq" id="support-faq"><h2>Frequently asked questions</h2>
+          {matchingFaqs.length === 0 && <p role="status">No matching questions.</p>}
+          {matchingFaqs.map(({ question, answer, path }, index) => <details key={question} open={!search && index === 0}><summary>{question}</summary><p>{answer} <Link to={path}>View page</Link></p></details>)}
+        </section>
         <section className="cp-panel cp-support-contact">
-          <h2>Contact Us</h2>
-          <p>Need more help? Our team is here for you.</p>
-          <div className="cp-contact">
-            <span className="cp-contact-icon"><Phone size={17} aria-hidden="true" /></span>
-            <div><b>Call Us</b><a href="tel:+914012345678">+91 40 1234 5678</a><small>Monday–Saturday, 9:00 AM–7:00 PM</small></div>
-          </div>
-          <div className="cp-contact">
-            <span className="cp-contact-icon"><Mail size={17} aria-hidden="true" /></span>
-            <div><b>Email Us</b><a href={`mailto:${supportEmail}`}>{supportEmail}</a><small>We usually reply within 24 hours.</small></div>
-          </div>
-          <div className="cp-contact">
-            <span className="cp-contact-icon"><MapPin size={17} aria-hidden="true" /></span>
-            <div><b>Visit Us</b><a href="https://www.google.com/maps/search/?api=1&query=Hyderabad+Telangana">123 Automotive Street</a><small>Hyderabad, Telangana 500081, India</small></div>
-          </div>
+          <h2>Contact us</h2><p className="cp-support-hours">{supportPhone.note}</p>
+          <a className="cp-support-contact-primary" href={supportPhone.href}>Call {supportPhone.value}</a>
+          <a className="cp-support-contact-button" href={supportEmailContact.href}>Email {supportEmailContact.value}</a>
+          <a className="cp-support-contact-button" href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp</a>
+          <p className="cp-support-address"><MapPin size={16} aria-hidden="true" /> {supportAddress.value}<br />{supportAddress.note}<br /><a href={supportAddress.href}>Get directions</a></p>
         </section>
       </div>
     </div>
