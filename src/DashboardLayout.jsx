@@ -13,6 +13,7 @@ export default function DashboardLayout() {
   const { pathname } = useLocation();
   const user = useSessionUser();
   const page = pathname.split("/")[1].toLowerCase();
+  const customerHome = page === "dashboard" && user?.role === "customer";
   const redesignedWorkspace = page === "profile"
     || ((user?.role ?? getRole()) === "customer" && redesignedCustomerPages.has(page));
 
@@ -28,7 +29,7 @@ export default function DashboardLayout() {
   }, [menuOpen]);
 
   return (
-    <div className="app-shell">
+    <div className={customerHome ? "app-shell customer-home" : "app-shell"}>
       <Navbar
         menuOpen={menuOpen}
         onMenuToggle={() => setMenuOpen((previous) => !previous)}

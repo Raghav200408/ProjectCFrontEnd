@@ -3,6 +3,7 @@
 //  - Customers only: today up to today + 30 days.
 
 export const CUSTOMER_WINDOW_DAYS = 30;
+export const appointmentTimes = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"]];
 
 const pad = (value) => String(value).padStart(2, "0");
 

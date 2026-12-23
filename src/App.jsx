@@ -5,7 +5,6 @@ import ResetPassword from "./pages/ResetPassword.jsx";
 import Header from "./components/Header.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
 import DashboardLayout from "./DashboardLayout.jsx";
-import Contact from "./pages/Contact.jsx";
 import Home from "./pages/Home.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Book from "./pages/Book.jsx";
@@ -34,10 +33,8 @@ import "./styles/Site.css";
 
 function SitePage() {
   return (
-    <div className="site-page">
-      <Header />
+    <div className="workshop" id="workshop-top">
       <Home />
-      <Contact />
     </div>
   );
 }

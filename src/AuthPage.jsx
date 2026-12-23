@@ -216,8 +216,8 @@ function AuthPage() {
     setSubmitting(true);
     setMessage("");
     try {
-      setSessionUser(await loginWithGoogle(credential));
-      navigate("/dashboard");
+      const user = setSessionUser(await loginWithGoogle(credential));
+      navigate(user?.role === "customer" && bookingReturn ? bookingReturn : "/dashboard", { replace: true });
     } catch (error) {
       applyApiError(error);
     } finally {
@@ -332,8 +332,23 @@ function AuthPage() {
           </div>
         </aside>
 
+        {page === "register" && (
+          <aside className="signup-cover">
+            <div className="signup-wordmark">
+              <svg viewBox="0 0 180 26" aria-hidden="true">
+                <path fill="currentColor" d="M2 25C26 15 35 20 61 8Q96 -9 139 13Q166 14 179 25Q159 18 125 18L135 15Q118 6 103 6L95 19L99 5Q82 4 63 12C38 22 26 17 2 25Z" />
+              </svg>
+              AutoCare
+            </div>
+            <div className="signup-cover-copy">
+              <h2>Car care,<br />made simple.</h2>
+              <p>Book services and keep your vehicle records in one place.</p>
+            </div>
+          </aside>
+        )}
+
         <section className="form-panel">
-          {page !== "login" && (
+          {page !== "login" && page !== "register" && (
             <Link className="brand brand--form" to="/" aria-label="AutoCare home">
               {/* <span className="brand-name">Auto<span>Care</span></span>
               <span className="brand-tagline">Service · Repair · Drive Better</span> */}

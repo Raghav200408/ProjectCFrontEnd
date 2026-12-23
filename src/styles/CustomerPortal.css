@@ -42,7 +42,7 @@
 @media (max-width: 700px) { .cp-step-wrap > span { display: none; } .cp-step-wrap > i { width: 45px; } .cp-confirm-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 440px) { .cp-confirm-grid { grid-template-columns: 1fr; } }
 .cp-catalog-grid .cp-details-btn { color: #34455d; text-decoration: underline; text-underline-offset: 3px; }
-.cp-package-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(7,18,30,.68); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.cp-package-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(7,18,30,.68); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .cp-package-modal { width: min(720px,100%); max-height: calc(100vh - 40px); overflow: auto; border-radius: 13px; background: #fff; box-shadow: 0 30px 90px #0006; }
 .cp-package-modal > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 24px 16px; border-bottom: 1px solid #e7ebf1; background: #fff; }
 .cp-package-modal header small { color: #ed282e; font-size: 10px; font-weight: 800; }

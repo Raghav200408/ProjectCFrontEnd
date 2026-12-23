@@ -803,3 +803,140 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+.auth-page:has(.auth-layout--register) {
+  background: radial-gradient(ellipse at 50% 30%, #fff, #edf2fa 78%, #e3ebf6);
+}
+.auth-layout--register {
+  font-family: "Segoe UI", sans-serif;
+  --accent: #e91930;
+  --border: #cbd5e3;
+  display: grid;
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  align-items: stretch;
+  width: min(100%, 1140px);
+  border-radius: 20px;
+  box-shadow: 0 24px 64px -22px #132e5b47, 0 3px 12px #162d5010;
+  overflow: hidden;
+}
+.signup-wordmark {
+  position: relative;
+  padding-top: .56em;
+  width: fit-content;
+  color: #fff;
+  font: italic 700 clamp(24px, 2vw, 29px)/1 "Segoe UI", sans-serif;
+  letter-spacing: -.025em;
+}
+.signup-wordmark svg { position: absolute; inset: 0 0 auto; width: 100%; }
+.auth-layout--register .form-heading { text-align: center; color: #091b35; }
+.auth-layout--register :is(input, button) { font-family: inherit; }
+.auth-layout--register .input-wrapper:focus-within {
+  border-radius: 8px;
+  box-shadow: 0 0 0 3px #e9193014;
+}
+.auth-layout--register .primary-btn {
+  font-weight: 800;
+  min-height: 50px;
+  box-shadow: 0 5px 12px -5px #c30e294d;
+}
+.auth-layout--register .primary-btn svg { font-size: 15px; }
+.auth-layout--register .signup-cover {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 400px;
+  padding: clamp(20px, 3.5vw, 34px);
+  background: #040d1f;
+  color: #fff;
+}
+.auth-layout--register .signup-cover::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  transform: scaleX(-1);
+  background:
+    linear-gradient(180deg, #031326e8, #061b33a6 13%, transparent 32%, transparent 51%, #031633cf 82%, #02122c),
+    url("./assets/signup-workshop.jpg") center 21% / cover no-repeat;
+  content: "";
+}
+.auth-layout--register .signup-cover-copy h2 {
+  margin: 0;
+  font-weight: 800;
+  font-size: clamp(27px, 4vw, 40px);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+.auth-layout--register .signup-cover-copy p {
+  max-width: 30ch;
+  margin: 14px 0 0;
+  color: #e3ecfa;
+}
+.auth-layout--register .form-panel {
+  background: white;
+  width: 100%;
+  padding: clamp(20px, 4vw, 42px);
+}
+.auth-layout--register .form-card { max-width: none; }
+.auth-layout--register .form-heading h1 {
+  margin: 0 0 10px;
+  font-weight: 800;
+  font-size: clamp(25px, 3.5vw, 36px);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+.auth-layout--register .signup-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  margin-bottom: 18px;
+}
+.auth-layout--register .signup-fields > .mb-3 { min-width: 0; margin: 0 !important; }
+.auth-layout--register .signup-fields .input-icon { display: none; }
+.auth-layout--register .signup-fields .custom-input { border-radius: 8px; min-width: 0; border-left: 1px solid; border-left-color: var(--border); }
+.auth-layout--register .signup-fields .input-wrapper:focus-within .custom-input,
+.auth-layout--register .signup-fields .custom-input.is-invalid { border-left-color: var(--accent); }
+.auth-layout--register .custom-input::placeholder { color: #667793; }
+.auth-layout--register .signup-fields .custom-input:has(+ .password-toggle) { border-radius: 8px 0 0 8px; }
+.auth-layout--register .form-bottom { margin-top: 24px; font-size: 14px; color: #52637f; }
+.auth-layout--register .form-bottom .text-link { font-size: inherit; }
+.auth-layout--register .form-heading p { font-size: 16px; color: #52637f; }
+
+@media (min-width: 1100px) and (min-height: 680px) {
+  .auth-layout--register .signup-cover { padding: 24px 40px 40px; }
+  .auth-layout--register .signup-cover-copy h2 { font-size: 46px; }
+  .auth-layout--register .signup-cover-copy p { max-width: 34ch; line-height: 1.5; }
+  .auth-layout--register .form-panel { padding: 54px 48px; }
+  .auth-layout--register .form-heading h1 { font-size: 36px; }
+  .auth-layout--register .form-heading { margin-bottom: 28px; }
+  .auth-layout--register .signup-fields { gap: 19px 20px; margin-bottom: 28px; }
+  .auth-layout--register .form-label { font-size: 14px; }
+  .auth-layout--register :is(.custom-input, .password-toggle, .primary-btn) {
+    min-height: 46px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 820px) {
+  .auth-layout--register {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    background: white;
+  }
+  .auth-layout--register .signup-cover { min-height: clamp(210px, 61vw, 410px); }
+  .auth-layout--register .signup-cover-copy { display: none; }
+  .auth-layout--register .signup-cover::before {
+    background-position: center, center 21%;
+  }
+  .auth-layout--register .form-panel { padding-block: 28px; }
+  .auth-layout--register .form-heading p { font-size: 14px; }
+  .auth-layout--register .signup-fields .custom-input { font-size: 16px; }
+}
+@media (max-width: 640px) {
+  .auth-layout--register { border-radius: 0; }
+}
+@media (max-width: 540px) {
+  .auth-layout--register .signup-fields { grid-template-columns: minmax(0, 1fr); }
+}
