@@ -111,9 +111,10 @@ function Sidebar({ mobileOpen, onClose }) {
           ))}
         </div>
 
-        <SidebarArtwork />
+        <div className="sidebar-scene">
+          <SidebarArtwork />
+        </div>
 
-       
         <div className="sidebar-logout-wrap">
           <button type="button" className="sidebar-link sidebar-logout" onClick={() => {
             clearSession();

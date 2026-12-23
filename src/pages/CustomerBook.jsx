@@ -7,8 +7,9 @@ import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import { createBooking } from "../services/bookingService.js";
 import { date, money, name } from "../components/portal/portalFormat.js";
 import BookingDateField from "../components/BookingDateField.jsx";
+import BookingTimeField from "../components/BookingTimeField.jsx";
 import { useHolidays } from "../hooks/useHolidays.js";
-import { bookingDateError } from "../utils/bookingDates.js";
+import { appointmentTimes, bookingDateError } from "../utils/bookingDates.js";
 import { PageHeader } from "../components/portal/PortalUi.jsx";
 import BookingServicePicker, {
   bookingServiceOptions,
@@ -53,17 +54,24 @@ function CustomerBookForm({ user, data, refresh }) {
   const navigate = useNavigate();
   const { state, search } = useLocation();
   const options = bookingServiceOptions(data);
-  const selection = new URLSearchParams(search).get("selection") ?? state?.selection;
+  const params = new URLSearchParams(search);
+  const selection = params.get("selection") ?? state?.selection;
+  const requestedDate = params.get("date") || "";
+  const requestedTime = params.get("time");
   const [vehicleModalOpen, setVehicleModalOpen] = useState(false);
   const [addedVehicles, setAddedVehicles] = useState([]);
   const holidays = useHolidays();
-  const [draft, setDraft, clearDraft] = usePageDraft("customer-book", user.id ?? user.userId, () => ({ step: 1, form: {
+  // Keep a new landing-page request separate from the customer's dashboard draft.
+  const draftPage = selection && requestedDate && requestedTime
+    ? `landing-${selection}-${requestedDate}-${requestedTime}-book`
+    : "customer-book";
+  const [draft, setDraft, clearDraft] = usePageDraft(draftPage, user.id ?? user.userId, () => ({ step: 1, form: {
     vehicleId: "",
     selections: options.some((option) => option.key === selection)
       ? [selection]
       : [],
-    preferredDate: "",
-    preferredTime: "",
+    preferredDate: /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && !bookingDateError(requestedDate, { customer: true }) ? requestedDate : "",
+    preferredTime: appointmentTimes.some(([value]) => value === requestedTime) ? requestedTime : "",
     preferredContactMethod: "phone",
     concern: "",
     otherConcern: "",
@@ -71,7 +79,9 @@ function CustomerBookForm({ user, data, refresh }) {
   }}));
   const { step, form } = draft;
   const setStep = (update) => setDraft((current) => ({ ...current, step: typeof update === "function" ? update(current.step) : update }));
-  const setForm = (update) => setDraft((current) => ({ ...current, form: typeof update === "function" ? update(current.form) : update }));
+  const setForm = useCallback((update) => setDraft((current) => ({
+    ...current, form: typeof update === "function" ? update(current.form) : update,
+  })), [setDraft]);
   // The picker sends an updater function: apply it to the location inside the form.
   const setLocation = useCallback(
     (update) =>
@@ -79,10 +89,10 @@ function CustomerBookForm({ user, data, refresh }) {
         ...current,
         location: update(current.location),
       })),
-    [],
+    [setForm],
   );
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useToastMessage();
+  const [, setMessage] = useToastMessage();
   const concerns = [
     "Routine maintenance",
     "Engine or oil concern",
@@ -95,7 +105,6 @@ function CustomerBookForm({ user, data, refresh }) {
     "Air conditioning concern",
     "Other",
   ];
-  const appointmentTimes = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"]];
   const vehicles = [...data.vehicles, ...addedVehicles].filter((vehicle) => vehicle.status === "active");
   const selectedVehicle = vehicles.find((vehicle) => String(vehicle.id) === form.vehicleId);
 
@@ -326,28 +335,10 @@ function CustomerBookForm({ user, data, refresh }) {
                   setForm({ ...form, preferredDate: e.target.value })
                 }
               />
-              <label>
-                <span>
-                  Preferred time
-                  <span className="required-mark" aria-hidden="true">
-                    *
-                  </span>
-                </span>
-                <select
-                  required
-                  value={form.preferredTime}
-                  onChange={(e) =>
-                    setForm({ ...form, preferredTime: e.target.value })
-                  }
-                >
-                  <option value="">Choose a preferred time</option>
-                  {appointmentTimes.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <BookingTimeField
+                value={form.preferredTime}
+                onChange={(e) => setForm({ ...form, preferredTime: e.target.value })}
+              />
               <label>
                 Contact by
                 <select

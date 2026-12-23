@@ -30,7 +30,7 @@ const SignupIcon = () => (
 );
 
 const NAV_LINKS = [
-  { label: "About" },
+  { label: "About", target: "why-choose-us" },
   { label: "Shop by Vehicle", target: "vehicle-finder" },
   { label: "Services", target: "services" },
   { label: "Products", target: "products" },

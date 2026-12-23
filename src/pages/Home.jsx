@@ -1,305 +1,165 @@
-import hero from "../assets/home-hero.png";
-import "../styles/Home.css";
-import orangeCar from "../assets/firstcar.png";
-import greyCar from "../assets/secondcar.png";
-import shock from "../assets/airbrake.png";
-import spring from "../assets/spring.png";
-import brakeService from "../assets/brake-service.png";
-
-import product1 from "../assets/product1.png";
-import product2 from "../assets/product2.png";
-import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, MessageCircle, Phone, Wrench, Car } from "lucide-react";
+import WorkshopBrand from "../components/WorkshopBrand.jsx";
+import Contact from "./Contact.jsx";
+import hero from "../assets/landing-hero.jpg";
+import photos from "../assets/landing-services.png";
 import { bookingServiceOptions } from "../components/portal/BookingServicePicker.jsx";
+import ServiceArtwork from "../components/portal/ServiceArtwork.jsx";
 import { money, name } from "../components/portal/portalFormat.js";
 import { getCatalogs, getServices } from "../services/customerPortalService.js";
+import { contactDetails, whatsapp } from "../services/workshop.js";
+import { useSessionUser } from "../services/session.js";
+import BookingDateField from "../components/BookingDateField.jsx";
+import BookingTimeField from "../components/BookingTimeField.jsx";
+import { useHolidays } from "../hooks/useHolidays.js";
+import { bookingDateError } from "../utils/bookingDates.js";
+import FeaturedParts from "./FeaturedParts.jsx";
+import "../styles/Landing.css";
 
-const featuredProducts = [
-  {
-    img: shock,
-    category: "Suspension & Steering",
-    title: "Front Suspension Strut Mount-Supports stable suspension alignment.",
-    price: "$6–$32",
-    oldPrice: "$8–$35",
-  },
-  {
-    img: product1,
-    category: "Brakes",
-    title: "Isuzu D-Max Brake Kit-Drilled brake rotors, red calipers, brake pads and brake lines.",
-    price: "$3,370.00",
-    oldPrice: "$3,850.00",
-  },
-  {
-    img: spring,
-    category: "Suspension & Steering",
-    title: "Vehicle Suspension Coil Spring-Absorbs shocks, ensures comfort.",
-    price: "$8.42 per coil",
-    oldPrice: "$9.99 per coil",
-  },
-  {
-    img: product2,
-    category: "Suspension",
-    title: "Ford Ranger PX 4x4 Lift Kit-Red shock absorbers, coil springs, leaf springs.",
-    price: "$3,165.02",
-    oldPrice: "$3,669.02",
-  },
+const phone = contactDetails[0];
+const steps = [
+  [Wrench, "Choose your service", "Compare individual services and maintenance packages."],
+  [CalendarDays, "Pick a time", "Request a date and time that suit you. The workshop will confirm your appointment."],
+  [ClipboardCheck, "Track your booking", "Sign in and follow the progress of your service in My Bookings."],
 ];
+const photoNames = ["engine oil and oil filter replacement", "brake system inspection", "tyre and wheel inspection", "battery health check"];
+const photoIndex = item => photoNames.indexOf(name(item).trim().toLowerCase());
+const displayOrder = item => photoIndex(item) < 0 ? photoNames.length : photoIndex(item);
+function price(item) {
+  const amount = item.type === "Package" ? item.packagePrice : item.individualPrice;
+  return amount == null ? "Contact for price" : money(amount, item.currency || "INR");
+}
 
-
-function Home() {
-  const [services, setServices] = useState(null);
-  const [catalogError, setCatalogError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([getCatalogs(), getServices()])
-      .then(([catalogs, services]) => {
-        if (active) setServices(bookingServiceOptions({ catalogs, services }));
-      })
-      .catch(() => {
-        if (active) setCatalogError(true);
-      });
-    return () => { active = false; };
-  }, []);
-
+function BookingForm({ options, selected, choose }) {
+  const user = useSessionUser();
+  const [day, setDay] = useState("");
+  const [time, setTime] = useState("");
+  const holidays = useHolidays();
+  const navigate = useNavigate();
+  const error = bookingDateError(day, { customer: true, holidays });
+  function proceed(event) {
+    event.preventDefault();
+    if (!selected || !day || !time || error) return;
+    const query = new URLSearchParams({ selection: selected.key, date: day, time });
+    const destination = "/book?" + query;
+    if (user) navigate(destination);
+    else navigate(event.nativeEvent.submitter?.value === "register" ? "/register" : "/login", {
+      state: { from: destination },
+    });
+  }
   return (
-    <main className="home-page">
-
-      {/* HERO SECTION */}
-      <section className="home-hero">
-        <img
-          src={hero}
-          alt="Car suspension and brakes"
-          className="home-hero-image"
-        />
-
-        <div className="home-hero-content">
-          <h1>
-            DRIVE WITH CONFIDENCE
-            <br />
-            EXPLORE EVERY ROAD
-          </h1>
-
-          <p>
-            Quality suspension, brakes and vehicle solutions
-            for every journey.
-          </p>
-
-          <a href="#services" className="home-hero-button">
-            Explore Our Services
-          </a>
-        </div>
-      </section>
-
-     
-
-      {/* VEHICLE PRODUCT FINDER SECTION */}
-      <section className="vehicle-finder" id="vehicle-finder">
-
-        <h2 className="vehicle-finder-title">
-          Car & 4WD Suspension & Brakes Specialists
-        </h2>
-
-        <div className="vehicle-finder-layout">
-
-          {/* LEFT SIDE */}
-          <div className="vehicle-finder-side">
-            <img
-              src={orangeCar}
-              alt="Orange pickup truck"
-              className="vehicle-finder-car"
-            />
-
-            <img
-              src={shock}
-              alt="Suspension component"
-              className="vehicle-finder-part vehicle-finder-shock"
-            />
-          </div>
-
-          {/* CENTER CONTENT */}
-          <div className="vehicle-finder-center">
-            <h3>Find Products</h3>
-
-            <p>That Suit Your Vehicle</p>
-
-            <button
-              type="button"
-              className="vehicle-finder-button"
-            >
-              Set My Vehicle
-            </button>
-          </div>
-
-          {/* RIGHT SIDE */}
-          <div className="vehicle-finder-side">
-            <img
-              src={spring}
-              alt="Suspension spring"
-              className="vehicle-finder-part vehicle-finder-spring"
-            />
-
-            <img
-              src={greyCar}
-              alt="Grey SUV"
-              className="vehicle-finder-car"
-            />
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* BOOK A SERVICE SECTION */}
-      <section className="services-showcase" id="services">
-        
-
-          {/* HEADER */}
-          <div className="services-showcase-header">
-            <div className="services-showcase-intro">
-              <h2>
-                Services that
-                
-                we <em>provide</em>
-              </h2>
-
-              <p>
-                Keep your vehicle running at its best with our comprehensive automotive care and repair solutions. 
-                From routine maintenance and preventive servicing to advanced diagnostics and major mechanical repairs, 
-                our experienced professionals are committed to delivering reliable, efficient, and high-quality service. 
-
-              </p>
-              <Link className="services-see-all" to="/book">See all</Link>
-            </div>
-
-            <div className="services-showcase-decoration" aria-hidden="true">
-              <svg viewBox="0 0 600 230" fill="none">
-                <path d="M15 45 H180 Q235 45 235 100 T300 155 H600" />
-                <path d="M90 190 H190 Q240 190 240 140 T300 90 H600" />
-                <path d="M300 15 H430 Q475 15 475 65 V100 Q475 130 510 130 H600" />
-                <circle cx="15" cy="45" r="2" />
-                <circle cx="90" cy="190" r="2" />
-              </svg>
-            </div>
-          </div>
-
-         
-        <div className="services-showcase-track" id="service-cards" role="region" aria-label="Services and packages" tabIndex={0}>
-          {catalogError ? (
-            <p role="alert">The service catalog could not be loaded.</p>
-          ) : services === null ? (
-            <p role="status">Loading services…</p>
-          ) : services.length === 0 ? (
-            <p role="status">No services or packages are currently available to book.</p>
-          ) : (
-            <div className="services-marquee">
-              {services.map((service) => {
-                const isPackage = service.type === "Package";
-                const price = isPackage ? service.packagePrice : service.individualPrice;
-                return (
-                  <article className="showcase-service-card" key={service.key}>
-                    <div className="showcase-service-image">
-                      <img src={service.imageUrl || brakeService} alt="" loading="lazy" />
-                    </div>
-                    <div className="showcase-service-content">
-                      <span className="showcase-service-category">{service.type}</span>
-                      <h3>{name(service)}</h3>
-                      {service.description && <p>{service.description}</p>}
-                      {price != null && <p>{money(price, service.currency || "INR")}</p>}
-                      <div className="showcase-service-actions">
-                        <Link className="showcase-book-btn" to={`/book?${new URLSearchParams({ selection: service.key })}`}>
-                          {isPackage ? "Book Package" : "Book Service"}
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-      
-      
-
-      {/* BUILT FOR PERFORMANCE */}
-      <section className="performance-products" id="products">
-        <div className="performance-products-heading">
-          <span className="performance-eyebrow">
-            <i></i>
-            FEATURED PRODUCTS
-            <i></i>
-          </span>
-
-          <h2>
-            BUILT FOR <span>PERFORMANCE</span>
-          </h2>
-
-          <p>
-            Discover our range of high-quality suspension, braking, and
-            towing products, trusted by mechanics across Australia.
-            Designed for durability and performance, these products
-            help you tackle every road with confidence.
-          </p>
-        </div>
-
-        <div className="performance-products-grid">
-          {featuredProducts.map((product, index) => (
-            <article className="performance-product-card" key={index}>
-              <div className="performance-product-image">
-                {index === 0 && (
-                  <span className="performance-product-badge">
-                    BEST SELLER
-                  </span>
-                )}
-
-                {index === 1 && (
-                  <span className="performance-product-badge">
-                    POPULAR
-                  </span>
-                )}
-
-                <img src={product.img} alt={product.title} />
-
-                <span className="performance-product-arrow">↗</span>
-              </div>
-
-              <div className="performance-product-details">
-                <span className="performance-product-category">
-                  {product.category}
-                </span>
-
-                <h3>{product.title}</h3>
-
-                <div className="performance-product-prices">
-                  {product.oldPrice && (
-                    <span className="performance-old-price">
-                      {product.oldPrice}
-                    </span>
-                  )}
-
-                  <span className="performance-current-price">
-                    {product.price}
-                  </span>
-                </div>
-
-                <a
-                  href="#service-cards"
-                  className="performance-product-button"
-                >
-                  <span>View Product</span>
-                  <span className="performance-button-arrow">→</span>
-                </a>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-
-    </main>
+    <section id="booking" className="vp-wrap vp-pair">
+      <div>
+        <span className="vp-label">Book online</span>
+        <h2>Book a service</h2>
+        <p>Choose your service and preferred time. Sign in to add your vehicle, location and contact details.</p>
+        <ul className="vp-checks">
+          {["Review your selection and listed price", "Confirm your request in your account", "Follow updates in My Bookings"].map(text => <li key={text}><CheckCircle2 />{text}</li>)}
+        </ul>
+      </div>
+      <form className="vp-box" onSubmit={proceed}>
+        <label>1. Service
+          <select required disabled={!selected} value={selected?.key || ""} onChange={e => choose(e.target.value)}>
+            {!selected && <option value="">No services loaded</option>}
+            {options.map(item => <option key={item.key} value={item.key}>{name(item)}</option>)}
+          </select>
+        </label>
+        <BookingDateField customer required name="landing" label="2. Preferred date"
+          holidays={holidays} value={day} onChange={e => setDay(e.target.value)} />
+        <BookingTimeField label="3. Preferred time" value={time} onChange={e => setTime(e.target.value)} />
+        {selected && <div className="vp-total" aria-live="polite">{name(selected)}<strong>{price(selected)}</strong></div>}
+        {!selected ? <a className="vp-btn" href="#contact">Contact the workshop</a> : user ? (
+          <button disabled={Boolean(error)} className="vp-btn">Continue to booking <ArrowRight /></button>
+        ) : (
+          <>
+            <button value="register" disabled={Boolean(error)} className="vp-btn">Sign up to book <ArrowRight /></button>
+            <button value="login" disabled={Boolean(error)} className="vp-btn vp-outline">Already registered? Log in</button>
+          </>
+        )}
+        <small>No booking is submitted on this page.</small>
+      </form>
+    </section>
   );
 }
 
-export default Home;
-
+export default function Home() {
+  const user = useSessionUser();
+  const [items, setItems] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [key, choose] = useState("");
+  const [expanded, expand] = useState(false);
+  useEffect(() => {
+    let active = true;
+    Promise.all([getCatalogs(), getServices()]).then(([catalogs, services]) => {
+      if (!active) return;
+      const options = bookingServiceOptions({ catalogs, services });
+      setItems(options.sort((a, b) => displayOrder(a) - displayOrder(b)));
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [attempt]);
+  const selected = items?.find(item => item.key === key) || items?.[0];
+  return (
+    <>
+      <div className="vp-strip"><div className="vp-wrap vp-row">
+        <span>Get your car serviced, repaired or fitted with new parts.</span>
+        <div className="vp-actions"><a href={phone.href}><Phone />{phone.value}</a><a href={whatsapp}><MessageCircle />WhatsApp us</a></div>
+      </div></div>
+      <header className="vp-wrap vp-row vp-header">
+        <WorkshopBrand />
+        <nav aria-label="Main"><a href="#services">Services</a><a href="#parts">Parts</a><a href="#how">How it works</a><a href="#contact">Contact</a></nav>
+        <div className="vp-actions">
+          {user ? <Link to="/dashboard">Dashboard</Link> : (
+            <>
+              <Link to="/login">Log in</Link>
+              <Link className="vp-signup" to="/register">Sign up</Link>
+            </>
+          )}
+          <a className="vp-btn" href="#booking">Book a service <ArrowRight /></a>
+        </div>
+      </header>
+      <main>
+        <section className="vp-hero" id="top">
+          <img src={hero} alt="" fetchPriority="high" />
+          <div className="vp-wrap"><div className="vp-copy">
+            <span className="vp-label">Trust in every turn</span>
+            <h1>Expert care for every drive<span>.</span></h1>
+            <p>Find the right service, check prices and book a time that works for you.</p>
+            <div className="vp-actions"><a className="vp-btn" href="#services">Explore services <ArrowRight /></a><a href="#contact" className="vp-btn vp-ghost">Contact us</a></div>
+            <div className="vp-actions vp-features">{["Upfront pricing","Service packages","Vehicle care","Online booking"].map(text => <span key={text}><CheckCircle2 />{text}</span>)}</div>
+          </div></div>
+        </section>
+        <section className="vp-wrap vp-space" id="services">
+          <div className="vp-row"><h2>Popular services</h2>
+            {items?.length > 4 && <button className="vp-link" aria-expanded={expanded} onClick={() => expand(!expanded)}>{expanded ? "Show fewer" : "View all services"} <ArrowRight /></button>}
+          </div>
+          {failed ? <p role="alert">Couldn’t load the service catalogue. <button className="vp-link" onClick={() => { setFailed(false); retry(attempt + 1); }}>Try again</button></p>
+            : !items ? <p role="status">Loading services…</p> : !items.length && <p>Contact the workshop for available services.</p>}
+          <div className="vp-grid">
+            {items?.slice(0, expanded ? items.length : 4).map(item => (
+              <article className="vp-card" key={item.key}>
+                {photoIndex(item) >= 0 ? <div className={"vp-photo vp-photo-" + photoIndex(item)}><img src={photos} alt="" loading="lazy" /></div>
+                  : <div className="vp-art"><Car /><ServiceArtwork item={item} /></div>}
+                <div className="vp-card-body">
+                  <h3>{name(item)}</h3><strong>{price(item)}</strong>
+                  <small>{item.type}{item.estimatedDurationMinutes > 0 && " · " + item.estimatedDurationMinutes + " min"}</small>
+                  {item.description && <p>{item.description}</p>}
+                  <a className="vp-btn vp-outline" href="#booking" onClick={() => choose(item.key)}>Book service <ArrowRight /></a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section className="vp-soft" id="how"><div className="vp-wrap vp-process">
+          <h2>How it works</h2>
+          {steps.map(([Icon,title,text],i) => <div key={title}><Icon /><span className="vp-label">Step {i+1}</span><h3>{title}</h3><p>{text}</p></div>)}
+        </div></section>
+        <BookingForm options={items || []} selected={selected} choose={choose} />
+        <FeaturedParts />
+      </main>
+      <Contact services={items?.slice(0, 4) || []} choose={choose} />
+    </>
+  );
+}

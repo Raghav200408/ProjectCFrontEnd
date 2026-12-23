@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { confirmAction, notify } from "../components/AppFeedback.jsx";
 import { Link } from "react-router-dom";
-import {
-  FaArrowRight, FaBell, FaCalendarAlt, FaCar, FaClock, FaFileInvoice,
-  FaHeadset, FaLightbulb, FaTimes, FaTools,
-} from "react-icons/fa";
+import { ArrowRight, CalendarDays, CarFront, ChevronRight, Clock, Lightbulb, Wrench, X } from "lucide-react";
+import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import RescheduleBookingModal from "../components/RescheduleBookingModal.jsx";
 import { PortalPageState, Status } from "../components/portal/PortalUi.jsx";
-import { name } from "../components/portal/portalFormat.js";
+import { date, name } from "../components/portal/portalFormat.js";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { cancelBooking } from "../services/bookingService.js";
 import { useSessionUser } from "../services/session.js";
@@ -40,7 +38,11 @@ export default function CustomerDashboard() {
     .filter((booking) => upcomingStatuses.includes(booking.status) && appointmentDate(booking) >= today)
     .sort((a, b) => appointmentDate(a) - appointmentDate(b))[0];
   const appointment = upcoming && appointmentDate(upcoming);
-  const vehicle = upcoming?.vehicle ?? portal.data.vehicles[0];
+  const [detailsId, setDetailsId] = useState(null);
+  const { vehicles, bookings } = portal.data;
+  const recent = bookings
+    .filter((item) => item.status === "ready_for_pickup")
+    .sort((a, b) => appointmentDate(b) - appointmentDate(a))[0];
 
   async function cancelAppointment() {
     const reason = await confirmAction("Cancel this booking?", { confirmLabel: "Cancel booking", requireReason: true });
@@ -62,35 +64,16 @@ export default function CustomerDashboard() {
       <div className="customer-dashboard">
         <section className="cd-banner cd-welcome">
           <h1>{user?.firstName ? `Welcome back, ${user.firstName}!` : "Welcome back!"}</h1>
-          <p>Keep your vehicle in top condition with AutoCare</p>
-          <Link className="cd-button cd-primary" to="/book">Book a Service <FaArrowRight /></Link>
+          <p>{appointment ? "Your next service is on " + appointment.toLocaleDateString("en-IN", { day: "numeric", month: "long" }) + "." : "Ready to book your next service?"}</p>
+          <Link className="cd-button cd-primary" to="/book">Book a Service <ArrowRight /></Link>
         </section>
 
 
         <div className="cd-overview">
-          <section className="cd-card cd-vehicle-card">
+          <section className="cd-card">
             <header className="cd-heading">
-              <h2><FaCar /> Your Vehicle</h2>
-              {vehicle && <Link className="cd-button cd-neutral" to="/vehicles">View Details <FaArrowRight /></Link>}
-            </header>
-            {vehicle ? (
-              <div className="cd-vehicle">
-                <div className="cd-vehicle-art">
-                  {vehicle.imageBase64 ? <img src={vehicle.imageBase64} alt="" /> : <FaCar aria-hidden="true" />}
-                </div>
-                <div>
-                  <h3>{vehicle.make} {vehicle.model}</h3>
-                  <p>{vehicle.registrationNumber || "Registration pending"}</p>
-                  <p className="cd-muted">{[vehicle.manufacturingYear, vehicle.variant].filter(Boolean).join(" · ")}</p>
-                </div>
-              </div>
-            ) : <p className="cd-empty">Add a vehicle to see its details here.</p>}
-          </section>
-
-          <section className="cd-card cd-appointments-card">
-            <header className="cd-heading cd-dark">
-              <h2><FaCalendarAlt /> Upcoming Appointments</h2>
-              <Link to="/bookings">View All <FaArrowRight /></Link>
+              <h2>Next appointment</h2>
+              {upcoming && <Status value={upcoming.status} />}
             </header>
             {upcoming ? (
               <>
@@ -98,65 +81,71 @@ export default function CustomerDashboard() {
                   <time className="cd-date" dateTime={upcoming.scheduledAt || upcoming.preferredDate}>
                     <span>{appointment.toLocaleDateString("en-IN", { month: "short" })}</span>
                     <strong>{appointment.getDate()}</strong>
-                    <small>{appointment.toLocaleDateString("en-IN", { weekday: "short" })}</small>
                   </time>
                   <div className="cd-appointment-details">
                     <h3>{name(upcoming.service)}</h3>
+                    {upcoming.vehicle && <p>{upcoming.vehicle.make} {upcoming.vehicle.model} · {upcoming.vehicle.registrationNumber}</p>}
                     {(upcoming.scheduledAt || upcoming.preferredTime) && (
-                      <p><FaClock /> {upcoming.scheduledAt
+                      <p><Clock /> {appointment.toLocaleDateString("en-IN", { weekday: "long" })}, {upcoming.scheduledAt
                         ? appointment.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })
                         : upcoming.preferredTime.replaceAll("_", " ")}</p>
                     )}
-                    {upcoming.bookingReference && <p className="cd-muted">{upcoming.bookingReference}</p>}
                   </div>
-                  <Status value={upcoming.status} />
                 </div>
                 <div className="cd-booking-actions">
+                  <button className="cd-button" type="button" onClick={() => setDetailsId(upcoming.id)}>View booking <ArrowRight /></button>
                   {upcoming.status !== "rescheduled" && (
-                    <button type="button" className="cd-button cd-outline" disabled={cancelling} onClick={() => setRescheduling(upcoming)}>
-                      <FaCalendarAlt /> Reschedule
+                    <button type="button" className="cd-outline" disabled={cancelling} onClick={() => setRescheduling(upcoming)}>
+                      <CalendarDays /> Reschedule
                     </button>
                   )}
-                  <button type="button" className="cd-button cd-primary" disabled={cancelling} onClick={cancelAppointment}>
-                    <FaTimes /> {cancelling ? "Cancelling…" : "Cancel Booking"}
+                  <button type="button" className="cd-outline" disabled={cancelling} onClick={cancelAppointment}>
+                    <X /> {cancelling ? "Cancelling…" : "Cancel"}
                   </button>
                 </div>
               </>
             ) : <p className="cd-empty">You have no upcoming appointments.</p>}
           </section>
 
-          <section className="cd-card cd-reminder">
-            <FaBell aria-hidden="true" />
-            <div>
-              <h2>Service Reminders</h2>
-              <p>{upcoming
-                ? `Your next appointment is on ${appointment.toLocaleDateString("en-IN", { dateStyle: "long" })}.`
-                : "Check your owner’s manual for your vehicle’s next service interval."}</p>
-              <Link className="cd-button cd-outline" to={upcoming ? "/bookings" : "/book"}>
-                {upcoming ? "View Booking" : "Book Now"} <FaArrowRight />
+          <section className="cd-card">
+            <header className="cd-heading">
+              <h2>My Vehicles</h2>
+              <Link to="/vehicles">View all <ArrowRight /></Link>
+            </header>
+            {vehicles.slice(0, 2).map((vehicle) => (
+              <Link key={vehicle.id} className="cd-vehicle" to="/vehicles">
+                {vehicle.imageBase64
+                  ? <img src={vehicle.imageBase64} alt="" />
+                  : <CarFront className="cd-icon" />}
+                <div>
+                  <h3>{vehicle.make} {vehicle.model}</h3>
+                  <p>{vehicle.registrationNumber || "Registration pending"}</p>
+                </div>
+                <ChevronRight />
               </Link>
-            </div>
+            ))}
+            {!vehicles.length && <button className="cd-button" type="button" onClick={() => setAddingVehicle(true)}>Add your first vehicle <ArrowRight /></button>}
           </section>
 
-          <section className="cd-card cd-quick-card">
-            <header className="cd-heading"><h2><FaTools /> Quick Actions</h2></header>
-            <div className="cd-quick">
-              <Link to="/book"><FaCalendarAlt /> Book a Service</Link>
-              <button type="button" onClick={() => setAddingVehicle(true)}><FaCar /> Add Vehicle</button>
-              <Link to="/invoices"><FaFileInvoice /> View Invoices</Link>
-              <Link to="/support"><FaHeadset /> Get Help</Link>
-            </div>
+          <section className="cd-card">
+            <header className="cd-heading">
+              <h2>Recent service</h2>
+              <Link className="cd-button" to="/history">Service history <ArrowRight /></Link>
+            </header>
+            {recent ? (
+              <div className="cd-recent">
+                <Wrench className="cd-icon" />
+                <div>
+                  <h3>{name(recent.service)}</h3>
+                  <p>{[recent.vehicle?.make, recent.vehicle?.model].filter(Boolean).join(" ")} · {date(recent.scheduledAt || recent.preferredDate)}</p>
+                </div>
+                <Status value={recent.status} />
+              </div>
+            ) : <p className="cd-empty">Your first completed service will appear here.</p>}
           </section>
-        </div>
 
-        <div className="cd-extras">
-          <section className="cd-banner cd-promo">
-            <h2>Drive Worry-Free<br />with AutoCare</h2>
-            <p>Expert service. Genuine parts. Trusted care.</p>
-            <Link className="cd-button cd-primary" to="/book">Explore Services <FaArrowRight /></Link>
-          </section>
           <section className="cd-card cd-tips">
-            <header className="cd-heading"><h2><FaLightbulb /> Service Tips</h2></header>
+            <header className="cd-heading"><h2><Lightbulb /> Service Tips</h2></header>
             <div className="cd-tip-content" aria-live="polite" aria-atomic="true">
               <p key={tip}>{tips[tip]}</p>
             </div>
@@ -168,6 +157,8 @@ export default function CustomerDashboard() {
           </section>
         </div>
 
+      </div>
+      {detailsId != null && <BookingDetailsModal bookingId={detailsId} customerStatus onClose={() => setDetailsId(null)} />}
         {addingVehicle && (
           <AddVehicleModal
             customer={{ id: user?.id ?? user?.userId, firstName: user?.firstName, lastName: user?.lastName }}
@@ -181,13 +172,11 @@ export default function CustomerDashboard() {
             onClose={() => setRescheduling(null)}
             onRescheduled={() => {
               setRescheduling(null);
-              setError("");
-              setMessage("Booking rescheduled.");
+              notify("Booking rescheduled.", "success");
               portal.refresh();
             }}
           />
         )}
-      </div>
     </PortalPageState>
   );
 }
