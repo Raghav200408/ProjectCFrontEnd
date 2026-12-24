@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import Skeleton from "../components/Skeleton.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { BookingTable, PageHeader, PortalPageState } from "../components/portal/PortalUi.jsx";
 import PortalSearch from "../components/portal/PortalSearch.jsx";
@@ -43,7 +44,7 @@ export default function ManagerHistory() {
       ? <p role="status">No service records match your search.</p>
       : <BookingTable rows={historyRows} actionColumns={actionColumns} />}
     {selectedBooking && (
-      <Suspense fallback={<p role="status">Loading results…</p>}>
+      <Suspense fallback={<Skeleton label="Loading results" />}>
         <BookingInspectionResultsModal
           booking={selectedBooking}
           showManagerInvoice

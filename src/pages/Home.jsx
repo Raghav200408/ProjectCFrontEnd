@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Skeleton from "../components/Skeleton.jsx";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, MessageCircle, Phone, Wrench, Car } from "lucide-react";
 import WorkshopBrand from "../components/WorkshopBrand.jsx";
@@ -136,7 +137,7 @@ export default function Home() {
             {items?.length > 4 && <button className="vp-link" aria-expanded={expanded} onClick={() => expand(!expanded)}>{expanded ? "Show fewer" : "View all services"} <ArrowRight /></button>}
           </div>
           {failed ? <p role="alert">Couldn’t load the service catalogue. <button className="vp-link" onClick={() => { setFailed(false); retry(attempt + 1); }}>Try again</button></p>
-            : !items ? <p role="status">Loading services…</p> : !items.length && <p>Contact the workshop for available services.</p>}
+            : !items ? <Skeleton variant="cards" label="Loading services" /> : !items.length && <p>Contact the workshop for available services.</p>}
           <div className="vp-grid">
             {items?.slice(0, expanded ? items.length : 4).map(item => (
               <article className="vp-card" key={item.key}>

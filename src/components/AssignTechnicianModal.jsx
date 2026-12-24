@@ -1,4 +1,5 @@
 import PopupFormHeader from "./PopupFormHeader.jsx";
+import Skeleton from "./Skeleton.jsx";
 import { useEffect, useRef, useState } from "react";
 import { assignTechnician, loadAssignmentOptions } from "../services/bookingService.js";
 import { attendanceLabel, getAttendanceSheet } from "../services/attendanceService.js";
@@ -92,7 +93,7 @@ function AssignTechnicianModal({ booking, managerUserId, onClose, onAssigned, re
           The current assignment will be cancelled, and the new technician starts the job.
         </p>
       )}
-      {loading ? <p role="status">Loading available technicians…</p> : !options ? (
+      {loading ? <Skeleton label="Loading available technicians" /> : !options ? (
         <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt((value) => value + 1); }}>Try again</button>
       ) : (
         <form onSubmit={submit}>

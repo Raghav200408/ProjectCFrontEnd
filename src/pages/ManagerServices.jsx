@@ -1,4 +1,5 @@
 import { LuImage, LuWrench } from "react-icons/lu";
+import Skeleton from "../components/Skeleton.jsx";
 import { confirmAction } from "../components/AppFeedback.jsx";
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -77,7 +78,7 @@ export default function ManagerServices() {
           <FaPlus aria-hidden="true" /> Add service
         </button>} />
       {error && <div className="ms-error" role="alert">{error}</div>}
-      {loading ? <p>Loading services…</p> : <>
+      {loading ? <Skeleton variant="cards" label="Loading services" /> : <>
         <ServiceCatalogToolbar filter={filter} onFilter={setFilter} count={visibleCount} />
         {groups.map(({ type, title, items }) => (
           <section key={type} className="ms-catalog-group">

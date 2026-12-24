@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Skeleton from "../components/Skeleton.jsx";
 import { Link } from "react-router-dom";
 import { FaSearch, FaPlus, FaDownload } from "react-icons/fa";
 import TechnicianModal from "../components/TechnicianModal.jsx";
@@ -174,9 +175,7 @@ function Technicians() {
           </div>
         </div>
         {loading ? (
-          <div className="technicians-feedback" role="status">
-            Loading technicians…
-          </div>
+          <Skeleton label="Loading technicians" />
         ) : error ? (
           <div className="technicians-feedback" role="alert">
             <p>{error}</p>

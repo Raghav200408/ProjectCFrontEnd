@@ -1,4 +1,5 @@
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
+import Skeleton from "../components/Skeleton.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FaCheckDouble, FaChevronLeft, FaChevronRight, FaExclamationTriangle, FaUndo } from "react-icons/fa";
@@ -36,7 +37,7 @@ const key = (profileId, iso) => `${profileId}|${iso}`;
 
 /** Jobs of an absent (or half-day) technician, each with a Reassign button. */
 function JobsToReassign({ jobs, technician, onReassign }) {
-  if (!jobs) return <p className="attendance-jobs-note" role="status">Loading jobs…</p>;
+  if (!jobs) return <Skeleton rows={2} label="Loading jobs" />;
   if (jobs.error) return <p className="attendance-jobs-note" role="alert">{jobs.error}</p>;
   if (jobs.length === 0) return <p className="attendance-jobs-note is-ok">No open jobs on this day. Nothing to reassign.</p>;
   return (
@@ -247,7 +248,7 @@ function ManagerAttendance() {
           <div className="attendance-feedback" role="alert"><p>{error}</p>
             <button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Try again</button></div>
         ) : !loaded ? (
-          <p className="attendance-feedback" role="status">Loading attendance…</p>
+          <Skeleton label="Loading attendance" />
         ) : closedReason ? (
           <p className="attendance-closed" role="status">The workshop is closed on this day ({closedReason}). There is no attendance to mark.</p>
         ) : technicians.length === 0 ? (

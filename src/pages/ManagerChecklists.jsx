@@ -1,4 +1,5 @@
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
+import Skeleton from "../components/Skeleton.jsx";
 import { confirmAction } from "../components/AppFeedback.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaClipboardList, FaEdit, FaPlus, FaToggleOff, FaToggleOn } from "react-icons/fa";
@@ -309,7 +310,7 @@ export default function ManagerChecklists() {
             </select>
           </label>
           {loadingInspections || loadingChecklists ? (
-            <p className="mc-empty">Loading checklists…</p>
+            <Skeleton label="Loading checklists" />
           ) : !checklists.length ? (
             <div className="mc-empty-block">
               <FaClipboardList />
@@ -393,7 +394,7 @@ export default function ManagerChecklists() {
             </button>
           </div>
           {loadingItems ? (
-            <p className="mc-empty">Loading items…</p>
+            <Skeleton label="Loading checklist items" />
           ) : !selectedChecklist ? (
             <div className="mc-empty-block">
               <FaClipboardList />

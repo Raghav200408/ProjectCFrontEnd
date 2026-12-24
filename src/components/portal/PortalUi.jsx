@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import Skeleton from "../Skeleton.jsx";
 import { createPortal } from "react-dom";
 import {
   LuCalendarDays, LuCalendarClock, LuCheck, LuChevronDown, LuChevronLeft,
@@ -188,7 +189,7 @@ export function BookingTable({ rows, actionColumns = [] }) {
 
 export function PortalPageState({ loading, error, onRetry, children }) {
   if (loading)
-    return <div className="cp-loading">Loading your AutoCare account…</div>;
+    return <Skeleton variant="form" label="Loading your AutoCare account" />;
   if (error) {
     return (
       <div className="cp-error">

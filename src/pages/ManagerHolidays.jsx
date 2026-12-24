@@ -1,4 +1,5 @@
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
+import Skeleton from "../components/Skeleton.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaExclamationTriangle, FaPlus, FaTrashAlt } from "react-icons/fa";
@@ -131,7 +132,7 @@ function ManagerHolidays() {
 
       <div className="holidays-card">
         <h3>Upcoming holidays</h3>
-        {loading ? <p className="holidays-feedback" role="status">Loading holidays…</p>
+        {loading ? <Skeleton label="Loading holidays" />
           : error ? <div className="holidays-feedback" role="alert"><p>{error}</p>
             <button type="button" onClick={() => { setLoading(true); setError(""); setAttempt((value) => value + 1); }}>Try again</button></div>
           : holidays.length === 0 ? <p className="holidays-feedback">No holidays in the next 12 months.</p>
@@ -157,7 +158,7 @@ function ManagerHolidays() {
                     </div>
                     {details && (
                       <div className="holidays-details">
-                        {details.loading ? <p role="status">Loading bookings…</p>
+                        {details.loading ? <Skeleton rows={2} label="Loading bookings" />
                           : details.error ? <p role="alert" className="holidays-error">{details.error}</p>
                           : <AffectedList bookings={details.bookings} />}
                       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Skeleton from "../components/Skeleton.jsx";
 import { FaSearch, FaPlus, FaDownload } from "react-icons/fa";
 import { customerCsv, listCustomers } from "../services/customerService.js";
 import CustomerModal from "../components/CustomerModal.jsx";
@@ -146,9 +147,7 @@ function Customers() {
           </div>
         </div>
         {loading ? (
-          <div className="customers-feedback" role="status">
-            Loading customers…
-          </div>
+          <Skeleton label="Loading customers" />
         ) : error ? (
           <div className="customers-feedback" role="alert">
             <p>{error}</p>

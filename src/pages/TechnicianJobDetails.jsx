@@ -1,4 +1,5 @@
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
+import Skeleton from "../components/Skeleton.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -323,7 +324,7 @@ export default function TechnicianJobDetails({ managerMode = false }) {
       </button>
 
       {loading ? (
-        <p role="status">Loading job details…</p>
+        <Skeleton variant="form" label="Loading job details" />
       ) : error ? (
         <div role="alert">
           <p>{error}</p>

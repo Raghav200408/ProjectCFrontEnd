@@ -1,4 +1,5 @@
 import PopupFormHeader from "./PopupFormHeader.jsx";
+import Skeleton from "./Skeleton.jsx";
 import { useEffect, useRef, useState } from "react";
 import { VideoThumbs } from "./InspectionVideos.jsx";
 import { useInspectionVideos } from "../hooks/useInspectionVideos.js";
@@ -476,7 +477,7 @@ function BookingInspectionResultsModal({
           <BookingProgressModal booking={booking} customerSummary={customerProgressOnly} />
         ) : isResultTab ? (
           loading ? (
-            <p role="status">Loading inspection results…</p>
+            <Skeleton label="Loading inspection results" />
           ) : error ? (
             <div className="booking-form-error" role="alert">
               <p>{error}</p>
@@ -550,7 +551,7 @@ function BookingInspectionResultsModal({
           )
         ) : activeTab === "customer-invoice" ? (
           customerInvoiceLoading ? (
-            <p role="status">Loading invoice…</p>
+            <Skeleton variant="form" label="Loading invoice" />
           ) : customerInvoice ? (
             <section className="customer-result-invoice" aria-labelledby="customer-result-invoice-title">
               <header className="customer-result-invoice-header">
@@ -616,7 +617,7 @@ function BookingInspectionResultsModal({
             <section className="booking-linked-parts" aria-labelledby="booking-linked-parts-heading">
               <h3 id="booking-linked-parts-heading">Parts already linked to this booking</h3>
               {linkedPartsLoading ? (
-                <p role="status">Loading linked parts…</p>
+                <Skeleton label="Loading linked parts" />
               ) : linkedPartsError ? (
                 <div className="booking-form-error" role="alert">
                   <p>{linkedPartsError}</p>
@@ -668,7 +669,7 @@ function BookingInspectionResultsModal({
               <p>Items needing attention, marked failed, or flagged for an upgrade or customer concern are selected automatically. Review the list and enter each price before saving.</p>
             </div>
             {partsLoading ? (
-              <p role="status">Loading inspection items…</p>
+              <Skeleton label="Loading inspection items" />
             ) : partsLoadError ? (
               <div className="booking-form-error" role="alert">
                 <p>{partsLoadError}</p>

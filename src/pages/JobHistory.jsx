@@ -1,4 +1,5 @@
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
+import Skeleton from "../components/Skeleton.jsx";
 import { useEffect, useRef, useState } from "react";
 import { getJobHistory } from "../services/jobHistoryService.js";
 import { useSessionUser } from "../services/session.js";
@@ -220,7 +221,7 @@ export default function JobHistory() {
         </div>
 
         <div className="jh-wrap">
-          <ReusableAgGrid
+          {loading ? <Skeleton label="Loading job history" /> : <ReusableAgGrid
             label="Job history"
             emptyMessage={loading ? "Loading job history…" : error || "No jobs match these filters."}
             headers={[...COLUMNS.map((c) => c.label), "Actions"]}
@@ -239,7 +240,7 @@ export default function JobHistory() {
                       </button></div>,
                     ],
                   }))}
-          />
+          />}
         </div>
       </div>
 

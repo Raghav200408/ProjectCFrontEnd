@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import Skeleton from "./Skeleton.jsx";
 import { apiRequest } from "../services/apiClient.js";
 import { decideBookingPartApproval } from "../services/bookingPartService.js";
 import { bookingStatusLabel, customerBookingStatusLabel } from "../utils/bookingStatus.js";
@@ -53,7 +54,7 @@ export default function BookingProgressModal({ booking, customerSummary = false 
   }, [refresh, customerSummary]);
 
   return <section className="booking-progress-content" aria-label="Booking progress">
-    {loading && <p role="status">Loading progress…</p>}
+    {loading && <Skeleton label="Loading progress" />}
     {error && <p className="booking-form-error" role="alert">{error}</p>}
     {progress && <>
       <div className="booking-progress-summary">

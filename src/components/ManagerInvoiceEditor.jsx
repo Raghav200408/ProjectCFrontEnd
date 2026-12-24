@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Skeleton from "./Skeleton.jsx";
 import { createOrLoadInvoice, createNewInvoice, listBookingInvoices, saveInvoice, finalizeInvoice } from "../services/invoiceService.js";
 import ManagerInvoiceOverview from "./ManagerInvoiceOverview.jsx";
 import PortalSearch from "./portal/PortalSearch.jsx";
@@ -158,7 +159,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
   return (
     <div className="mi-wrap">
       {error && <p role="alert" className="booking-form-error">{error}</p>}
-      {!invoice && !error && <p role="status">Loading invoice…</p>}
+      {!invoice && !error && <Skeleton variant="form" label="Loading invoice" />}
       {invoices.length > 1 && <PortalSearch label="Find an invoice" placeholder="Search by invoice number, date, or status" value={search} onChange={setSearch} />}
       {query && !matchingInvoices.length && <p role="status">No invoices match your search.</p>}
       <div className="mi-selection">

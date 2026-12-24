@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Skeleton from "../components/Skeleton.jsx";
 import {
   FaCalendarAlt,
   FaCar,
@@ -280,7 +281,7 @@ export default function TechnicianDashboard({ managerMode = false }) {
 
         {actionError && <p role="alert">{actionError}</p>}
         {loading ? (
-          <div role="status">Loading your jobs…</div>
+          <Skeleton label="Loading your jobs" />
         ) : error ? (
           <div role="alert">
             <p>{error}</p>

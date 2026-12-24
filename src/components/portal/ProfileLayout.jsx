@@ -1,4 +1,5 @@
 import { FaUser } from "react-icons/fa";
+import Skeleton from "../Skeleton.jsx";
 import { PageHeader } from "./PortalUi.jsx";
 
 export default function ProfileLayout({
@@ -39,7 +40,7 @@ export default function ProfileLayout({
           {profilePhoto}
           {message && <div className="cp-message">{message}</div>}
           {loading ? (
-            <p>Loading {roleLabel.toLowerCase()} profile…</p>
+            <Skeleton variant="form" label={`Loading ${roleLabel.toLowerCase()} profile`} />
           ) : (
             <>
               <div className="cp-form-row">
