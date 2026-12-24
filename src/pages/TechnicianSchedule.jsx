@@ -1,4 +1,5 @@
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
+import Skeleton from "../components/Skeleton.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -462,7 +463,7 @@ function TechnicianSchedule() {
             <button type="button" onClick={refresh}>Try again</button>
           </div>
         ) : !loaded ? (
-          <div className="schedule-feedback" role="status">Loading schedule…</div>
+          <Skeleton label="Loading schedule" />
         ) : technicians.length === 0 ? (
           <div className="schedule-feedback" role="status">No active technicians found.</div>
         ) : view === "week" ? (

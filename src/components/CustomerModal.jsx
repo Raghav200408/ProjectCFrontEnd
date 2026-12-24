@@ -1,4 +1,5 @@
 import PopupFormHeader from "./PopupFormHeader.jsx";
+import Skeleton from "./Skeleton.jsx";
 import { isDialogBackdropClick } from "./isDialogBackdropClick.js";
 import { useEffect, useRef, useState } from "react";
 import { FaPen, FaEye } from "react-icons/fa";
@@ -107,7 +108,7 @@ function CustomerModal({ customerId, onClose, onCreated, onUpdated, onActivityUp
         {viewing && !editing && <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt((value) => value + 1); }}>Try again</button>}
       </div>}
       {success && <p className="customer-success" role="status">{success}</p>}
-      {viewing && !editing ? loading ? <p role="status">Loading customer details…</p> : details && <>
+      {viewing && !editing ? loading ? <Skeleton variant="form" label="Loading customer details" /> : details && <>
         <h3>{details.customer.firstName} {details.customer.lastName}</h3>
         <dl className="customer-detail-grid">
           <div><dt>Phone</dt><dd>{details.customer.phone || "—"}</dd></div>

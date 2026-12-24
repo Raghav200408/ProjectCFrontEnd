@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import Skeleton from "../components/Skeleton.jsx";
 import { getBookingParts, updateBookingPartWorkStatus } from "../services/bookingPartService.js";
 import "./TechnicianInspection.css";
 
@@ -90,7 +91,7 @@ export default function TechnicianPartsPanel({ bookingId, assignmentStatus, read
 
   return <section className="tjd-card td-page">
     <div className="tjd-parts-heading"><h2>{readyOnly ? "Repair Tasks · Arrived Parts" : "Parts"}</h2><button type="button" onClick={refresh}>Refresh</button></div>
-    {loading && <p role="status">Loading parts…</p>}
+    {loading && <Skeleton label="Loading parts" />}
     {error && <p role="alert">{error}</p>}
     {!loading && !parts.length && <p>No parts have been added to this booking.</p>}
     {!loading && readyOnly && parts.length > 0 && orderedParts.length === 0 && <p>No parts have arrived yet.</p>}

@@ -1,4 +1,5 @@
 import PopupFormHeader from "./PopupFormHeader.jsx";
+import Skeleton from "./Skeleton.jsx";
 import { useEffect, useRef, useState } from "react";
 import { getBookingDetails } from "../services/bookingService.js";
 import { sameData, usePolling } from "../hooks/usePolling.js";
@@ -49,7 +50,7 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel =
     <Container ref={dialog} className={embedded ? "customer-embedded-form" : "booking-modal"}
       {...(!embedded ? { closedby: "any", "aria-labelledby": "booking-details-title", onCancel: (event) => { event.preventDefault(); onClose(); } } : {})}>
       {!embedded && <PopupFormHeader title="Booking Details" subtitle={details?.booking.bookingReference} titleId="booking-details-title" closeLabel="Close booking details" onClose={onClose} />}
-      {loading ? <p role="status">Loading booking details…</p> : error ? (
+      {loading ? <Skeleton variant="form" label="Loading booking details" /> : error ? (
         <div role="alert" className="booking-form-error"><p>{error}</p>
           <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt((value) => value + 1); }}>Try again</button>
         </div>

@@ -1,4 +1,5 @@
 import PopupFormHeader from "./PopupFormHeader.jsx";
+import Skeleton from "./Skeleton.jsx";
 import { useEffect, useRef, useState } from "react";
 import { createBooking, loadBookingOptions } from "../services/bookingService.js";
 import BookingDateField from "./BookingDateField.jsx";
@@ -164,7 +165,7 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
     <Container ref={dialog} className={embedded ? "customer-embedded-form" : "booking-modal"}
       {...(!embedded ? { closedby: "any", "aria-labelledby": "add-booking-title", onCancel: (event) => { event.preventDefault(); if (!submitting) onClose(); } } : {})}>
       {!embedded && <PopupFormHeader title="Add Booking" subtitle="Create a customer service request." titleId="add-booking-title" closeLabel="Close booking form" disabled={submitting} onClose={onClose} />}
-      {loading ? <p role="status">Loading customers, vehicles and services…</p> : (
+      {loading ? <Skeleton variant="form" label="Loading customers, vehicles and services" /> : (
         <>
           {error && <div className="booking-form-error" role="alert">
             <p>{error}</p>

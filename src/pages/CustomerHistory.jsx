@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import Skeleton from "../components/Skeleton.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import {
   BookingTable,
@@ -78,7 +79,7 @@ export default function CustomerHistory() {
         )}
         <BookingTable rows={historyRows} actionColumns={actionColumns} />
         {selectedBooking && (
-          <Suspense fallback={<p role="status">Loading results…</p>}>
+          <Suspense fallback={<Skeleton label="Loading results" />}>
             <BookingInspectionResultsModal
               booking={selectedBooking}
               showCustomerInvoice

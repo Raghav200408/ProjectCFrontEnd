@@ -1,4 +1,5 @@
 import { BookingActions } from "../components/portal/PortalUi.jsx";
+import Skeleton from "../components/Skeleton.jsx";
 import { confirmAction, notify } from "../components/AppFeedback.jsx";
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -248,9 +249,7 @@ function ManagerBookings() {
         </div>
 
         {loading ? (
-          <div className="bookings-feedback" role="status">
-            Loading bookings…
-          </div>
+          <Skeleton label="Loading bookings" />
         ) : error ? (
           <div className="bookings-feedback" role="alert">
             <p>{error}</p>
@@ -454,7 +453,7 @@ function AddServiceModal({ booking, onClose, onSaved }) {
     onCancel={(event) => { event.preventDefault(); if (!saving) onClose(); }}>
     <PopupFormHeader title="Add New Service" subtitle={booking.bookingReference} onClose={onClose} />
     {error && <div className="booking-form-error">{error}</div>}
-    {!options ? <p>Loading services…</p> : <form onSubmit={submit}><label className="booking-form-wide"><span>Service or package<span className="required-mark" aria-hidden="true">*</span></span><select value={selection} onChange={(event) => setSelection(event.target.value)} required><option value="">Select service or package</option><optgroup label="Packages">{options.packages.map((item) => <option key={item.id} value={`package:${item.id}`}>{item.name}</option>)}</optgroup><optgroup label="Individual services">{options.services.map((item) => <option key={item.id} value={`service:${item.id}`}>{item.name}</option>)}</optgroup></select></label><div className="booking-modal-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" className="bookings-add-button" disabled={saving}>{saving ? "Adding…" : "Add service"}</button></div></form>}
+    {!options ? <Skeleton variant="form" rows={2} label="Loading services" /> : <form onSubmit={submit}><label className="booking-form-wide"><span>Service or package<span className="required-mark" aria-hidden="true">*</span></span><select value={selection} onChange={(event) => setSelection(event.target.value)} required><option value="">Select service or package</option><optgroup label="Packages">{options.packages.map((item) => <option key={item.id} value={`package:${item.id}`}>{item.name}</option>)}</optgroup><optgroup label="Individual services">{options.services.map((item) => <option key={item.id} value={`service:${item.id}`}>{item.name}</option>)}</optgroup></select></label><div className="booking-modal-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" className="bookings-add-button" disabled={saving}>{saving ? "Adding…" : "Add service"}</button></div></form>}
   </dialog>;
 }
 

@@ -1,4 +1,5 @@
 import { BookingActions } from "../components/portal/PortalUi.jsx";
+import Skeleton from "../components/Skeleton.jsx";
 import { confirmAction, notify } from "../components/AppFeedback.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FaPlus } from "react-icons/fa";
@@ -152,9 +153,7 @@ function CustomerBookings() {
         </div>
 
         {loading ? (
-          <div className="bookings-feedback" role="status">
-            Loading bookings…
-          </div>
+          <Skeleton label="Loading bookings" />
         ) : error ? (
           <div className="bookings-feedback" role="alert">
             <p>{error}</p>

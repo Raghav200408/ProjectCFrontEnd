@@ -1,4 +1,5 @@
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
+import Skeleton from "../components/Skeleton.jsx";
 import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { apiRequest } from "../services/apiClient.js";
 import "../styles/VehicleReportPanel.css";
@@ -212,7 +213,7 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
     }
   }, [vehicleId]);
 
-  if (loading) return <p role="status">Loading vehicle report…</p>;
+  if (loading) return <Skeleton variant="form" label="Loading vehicle report" />;
 
   return (
     <section className="tjd-card tjd-report-panel" aria-labelledby="vehicle-report-heading">

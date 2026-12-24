@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import AuthPage from "./AuthPage.jsx";
+import Skeleton from "./components/Skeleton.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
 import Header from "./components/Header.jsx";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute.jsx";
@@ -42,9 +43,7 @@ function SitePage() {
 function DashboardShell({ authStatus }) {
   if (authStatus === "checking") {
     return (
-      <div className="app-loading" role="status">
-        Loading your account…
-      </div>
+      <Skeleton variant="cards" rows={3} label="Loading your account" />
     );
   }
 

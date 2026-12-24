@@ -1,4 +1,5 @@
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
+import Skeleton from "../components/Skeleton.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChecklistItemVideos } from "../components/InspectionVideos.jsx";
 import { useInspectionVideos } from "../hooks/useInspectionVideos.js";
@@ -432,7 +433,7 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
       {photoMessage && <p role="status">{photoMessage}</p>}
 
       {inspectionLoading ? (
-        <div role="status">{text.loading}</div>
+        <Skeleton label={text.loading} />
       ) : inspectionError ? (
         <div role="alert">
           <p>{inspectionError}</p>
@@ -458,7 +459,7 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
           )}
 
           {definitionLoading ? (
-            <div role="status">Loading checklists…</div>
+            <Skeleton label="Loading checklists" />
           ) : definitionError ? (
             <div role="alert">{definitionError}</div>
           ) : selectedInspectionId == null ? (

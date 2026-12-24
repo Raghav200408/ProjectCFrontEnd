@@ -1,4 +1,5 @@
 import { CalendarInput } from "./portal/PortalUi.jsx";
+import Skeleton from "./Skeleton.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { getAttendanceSummary } from "../services/attendanceService.js";
 import { addDaysIso, formatIsoDate, localToday } from "../utils/bookingDates.js";
@@ -127,7 +128,7 @@ function AttendanceSummary({ onOpenDay }) {
         <div className="attendance-feedback" role="alert"><p>{error}</p>
           <button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Try again</button></div>
       ) : !loaded ? (
-        <p className="attendance-feedback" role="status">Loading summary…</p>
+        <Skeleton variant="cards" rows={3} label="Loading summary" />
       ) : (
         <>
           <p className="summary-range">

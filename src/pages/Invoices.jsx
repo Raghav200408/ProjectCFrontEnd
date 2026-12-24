@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Skeleton from "../components/Skeleton.jsx";
 import { LuClock3, LuPrinter, LuX } from "react-icons/lu";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
@@ -141,7 +142,7 @@ export default function Invoices() {
           subtitle="View finalized charges for your services."
         />
         {loading ? (
-          <p>Loading invoices…</p>
+          <Skeleton label="Loading invoices" />
         ) : error ? (
           <p role="alert">{error}</p>
         ) : invoices.length ? (

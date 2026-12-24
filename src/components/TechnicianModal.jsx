@@ -1,4 +1,5 @@
 import PopupFormHeader from "./PopupFormHeader.jsx";
+import Skeleton from "./Skeleton.jsx";
 import { CalendarInput } from "./portal/PortalUi.jsx";
 import { isDialogBackdropClick } from "./isDialogBackdropClick.js";
 import { useEffect, useRef, useState } from "react";
@@ -89,7 +90,7 @@ function TechnicianModal({ technicianId, onClose, onSaved }) {
         {!editing && <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt((value) => value + 1); }}>Try again</button>}
       </div>}
       {success && <p role="status" className="customer-success">{success}</p>}
-      {loading ? <p role="status">Loading technician details…</p> : editing ? <form onSubmit={submit}>
+      {loading ? <Skeleton variant="form" label="Loading technician details" /> : editing ? <form onSubmit={submit}>
         <fieldset className="customer-form" disabled={submitting}>
           <h3 className="popup-form-section">Contact details</h3>
           {[
