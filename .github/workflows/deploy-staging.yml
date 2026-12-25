@@ -1,0 +1,80 @@
+name: Deploy frontend staging to VPS
+
+# Same approach as the backend. Repository secrets needed: VPS_HOST, VPS_USER,
+# VPS_SSH_KEY, VPS_SSH_FINGERPRINT and, if not 22, VPS_PORT.
+
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: viswascar-frontend-staging-vps
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/raghav200408/projectcfrontend:staging-${{ github.sha }}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          build-args: BUILD_MODE=staging
+          push: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Upload Compose configuration
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          fingerprint: ${{ secrets.VPS_SSH_FINGERPRINT }}
+          source: "docker-compose.yml"
+          target: /opt/viswascar-staging/frontend
+
+      - name: Deploy on VPS
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          fingerprint: ${{ secrets.VPS_SSH_FINGERPRINT }}
+          envs: IMAGE,GHCR_USER,GHCR_TOKEN
+          script: |
+            set -eu
+            cd /opt/viswascar-staging/frontend
+            printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            printf 'IMAGE=%s\nFRONTEND_NETWORK_ALIAS=%s\n' "$IMAGE" viswascar-frontend-staging > .env
+            docker compose -p viswascar-staging-frontend pull
+            docker compose -p viswascar-staging-frontend up -d --remove-orphans
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}

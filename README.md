@@ -1,16 +1,25 @@
-# React + Vite
+# Viswascar frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + Vite. The API is the Spring Boot backend in https://github.com/Raghav200408/ProjectCar.
 
-Currently, two official plugins are available:
+## Run it on your computer
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Start the backend on port 8080.
+2. Copy `.env.example` to `.env` and fill in the values you need.
+3. Run `npm install`, then `npm run dev`.
 
-## React Compiler
+## Deployment
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Each push builds a Docker image and deploys it to the Hostinger server.
 
-## Expanding the Oxlint configuration
+| Branch | Address | API | Build settings |
+|---|---|---|---|
+| `main` | https://vishwascar.in | https://api.vishwascar.in | `.env.production` |
+| `develop` | https://staging.vishwascar.in | https://api-staging.vishwascar.in | `.env.staging` |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Everything in those two files ends up in the browser, so never put a secret in them.
+
+The repository needs the secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` and `VPS_SSH_FINGERPRINT`.
+
+HTTPS and the addresses are handled by the shared Caddy on the server. Its settings file is
+`Caddyfile` in https://github.com/maryalaprashanthi/Hintmatrix-Project.
