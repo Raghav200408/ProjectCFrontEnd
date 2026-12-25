@@ -1,0 +1,24 @@
+# Viswascar frontend on the shared Hintmatrix VPS. The same file runs both environments:
+#   production  /opt/viswascar-frontend          project viswascar-frontend
+#   staging     /opt/viswascar-staging/frontend  project viswascar-staging-frontend
+# No host ports: the Hintmatrix Caddy reaches it over hintmatrix-edge as
+# viswascar-frontend-prod:80 or viswascar-frontend-staging:80.
+# The deploy workflow writes IMAGE and FRONTEND_NETWORK_ALIAS to .env.
+services:
+  viswascar-frontend:
+    image: ${IMAGE:?Set IMAGE}
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      edge:
+        aliases:
+          - ${FRONTEND_NETWORK_ALIAS:?Set FRONTEND_NETWORK_ALIAS}
+
+networks:
+  edge:
+    name: hintmatrix-edge
+    external: true

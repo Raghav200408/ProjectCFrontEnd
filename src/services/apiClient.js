@@ -1,6 +1,6 @@
 const TOKEN_KEY = "authTokenCar";
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.PROD ? "https://projectcar-d07c.onrender.com" : "");
+// Set per environment in .env.production and .env.staging. Empty in development: Vite proxies /api.
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 export class ApiError extends Error {
   constructor(status, message, fieldErrors = {}) {
