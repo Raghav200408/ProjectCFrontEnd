@@ -15,7 +15,7 @@ import {
   confirmBooking,
   addServiceToBooking,
   loadBookingOptions,
-  listBookings,
+  searchBookings,
   markBookingReadyForPickup,
 } from "../services/bookingService.js";
 import { useDebouncedValue } from "../hooks/useDebouncedValue.js";
@@ -40,14 +40,9 @@ function ManagerBookings() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
-<<<<<<< HEAD
   const [status, setStatus] = useState(() => searchParams.get("status") ?? "");
   const [query, setQuery] = useState(() => searchParams.get("query") ?? "");
-=======
-  const [status, setStatus] = useState("");
-  const [query, setQuery] = useState("");
   const searchTerm = useDebouncedValue(query.trim());
->>>>>>> origin/develop
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -120,7 +115,7 @@ function ManagerBookings() {
     let cancelled = false;
     setLoading(true);
     setError("");
-    listBookings({ status, customerId, page, query: searchTerm })
+    searchBookings({ status, customerId, page, query: searchTerm })
       .then((data) => {
         if (!cancelled) setResult(data);
       })
@@ -263,13 +258,8 @@ function ManagerBookings() {
       )}
       <div className="bookings-card">
         <div className="booking-filters">
-<<<<<<< HEAD
-          <input type="search" aria-label="Search bookings" placeholder="Search reference, customer, vehicle or service" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
-          <select aria-label="Filter booking status" value={status} onChange={(event) => changeFilter(event.target.value)}>
-=======
           <input type="search" maxLength={100} aria-label="Search bookings" placeholder="Search reference, customer, vehicle or service" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
-          <select aria-label="Filter booking status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }}>
->>>>>>> origin/develop
+          <select aria-label="Filter booking status" value={status} onChange={(event) => changeFilter(event.target.value)}>
             <option value="">All bookings</option>
             <option value="today">Appointments today</option>
             <option value="upcoming">Upcoming appointments</option>

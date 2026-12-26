@@ -140,77 +140,6 @@ export async function listBookings({ status, customerId, query, page = 0, size =
         .map((assignment) => assignment.technicianProfileId))],
       currentTechnicians: assignments
         .filter((assignment) => ["assigned", "accepted", "in_progress", "paused"].includes(assignment.status))
-<<<<<<< HEAD
-        .map((assignment) => {
-          const technician = details[`/api/users/${assignment.technicianUserId}`];
-          const name = technician && [technician.firstName, technician.lastName].filter(Boolean).join(" ");
-          return {
-            profileId: assignment.technicianProfileId,
-            userId: assignment.technicianUserId,
-            name: name || assignment.technicianEmployeeCode || `Technician #${assignment.technicianUserId}`,
-          };
-        }),
-      technicians: assignments[index] === null ? null : [...new Map(assignments[index].map((assignment) => {
-        const technician = details[`/api/users/${assignment.technicianUserId}`];
-        const name = technician && [technician.firstName, technician.lastName].filter(Boolean).join(" ");
-        return [assignment.technicianUserId, name || assignment.technicianEmployeeCode || `Technician #${assignment.technicianUserId}`];
-      })).values()],
-      customer: details[`/api/users/${booking.customerId}`],
-      vehicle: details[`/api/vehicles/${booking.vehicleId}`],
-      service: details[booking.serviceCatalogId != null
-        ? `/api/serviceCatalogs/${booking.serviceCatalogId}`
-        : `/api/services/${booking.serviceId}`],
-      services: (booking.items ?? []).map((item) => details[item.serviceCatalogId != null
-        ? `/api/serviceCatalogs/${item.serviceCatalogId}`
-        : `/api/services/${item.serviceId}`]).filter(Boolean),
-    }));
-  const content = enriched.map((booking) => ({
-    ...booking,
-    bookingIds: [booking.id],
-    groupItems: [booking],
-    services: booking.services?.length
-      ? booking.services : [booking.service].filter(Boolean),
-  }));
-  return {
-    ...result,
-    content,
-    totalElements: result.totalElements,
-  };
-}
-
-export async function searchBookings({ query, status, customerId, page = 0, size = 20 }) {
-  const term = (query ?? "").trim().toLowerCase();
-    const dashboardFilters = new Set(["today", "active", "overdue", "upcoming"]);
-    const statuses = status === "in_progress" ? ["in_progress", "paused"]
-      : status === "waiting_for_parts" ? ["waiting_for_parts", "all_parts_arrived"]
-        : dashboardFilters.has(status) ? [""] : [status];
-    if (!term && statuses.length === 1 && !dashboardFilters.has(status)) return listBookings({ status, customerId, page, size });
-  const rows = [];
-  for (const groupedStatus of statuses) {
-    for (let index = 0; ; index++) {
-      const batch = await listBookings({ status: groupedStatus, customerId, page: index, size: 100 });
-      rows.push(...batch.content);
-      if (index + 1 >= batch.totalPages) break;
-    }
-  }
-    const today = new Date();
-    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    const activeStatuses = new Set(["assigned", "in_progress", "paused", "waiting_for_parts", "all_parts_arrived"]);
-    const matches = rows.filter((booking) => {
-      if (status === "today" && (booking.preferredDate !== todayKey || ["cancelled", "rejected"].includes(booking.status))) return false;
-      if (status === "active" && !activeStatuses.has(booking.status)) return false;
-      if (status === "overdue" && (!activeStatuses.has(booking.status) || booking.preferredDate >= todayKey)) return false;
-      if (status === "upcoming" && (!["confirmed", ...activeStatuses].includes(booking.status) || booking.preferredDate < todayKey)) return false;
-      return [
-      booking.id, booking.bookingReference,
-    booking.customer?.firstName, booking.customer?.lastName, booking.customer?.phone,
-    booking.vehicle?.make, booking.vehicle?.model, booking.vehicle?.registrationNumber,
-    booking.service?.name, ...(booking.services ?? []).map((service) => service.name),
-      ].some((value) => String(value ?? "").toLowerCase().includes(term));
-    });
-  return { content: matches.slice(page * size, (page + 1) * size), totalElements: matches.length,
-    totalPages: Math.max(1, Math.ceil(matches.length / size)) };
-=======
         .map((assignment) => ({
           profileId: assignment.technicianProfileId,
           userId: assignment.technicianUserId,
@@ -224,7 +153,43 @@ export async function searchBookings({ query, status, customerId, page = 0, size
     return { ...enriched, bookingIds: [booking.id], groupItems: [enriched] };
   });
   return { ...result, content };
->>>>>>> origin/develop
+}
+
+export async function searchBookings({ query, status, customerId, page = 0, size = 20 }) {
+  const term = (query ?? "").trim().toLowerCase();
+  const dashboardFilters = new Set(["today", "active", "overdue", "upcoming"]);
+  if (!dashboardFilters.has(status)) {
+    return listBookings({ status, customerId, query: term, page, size });
+  }
+
+  const rows = [];
+  for (let index = 0; ; index++) {
+    const batch = await listBookings({ customerId, page: index, size: 100 });
+    rows.push(...batch.content);
+    if (index + 1 >= batch.totalPages) break;
+  }
+
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const activeStatuses = new Set(["assigned", "in_progress", "paused", "waiting_for_parts", "all_parts_arrived"]);
+  const matches = rows.filter((booking) => {
+    if (status === "today" && (booking.preferredDate !== todayKey || ["cancelled", "rejected"].includes(booking.status))) return false;
+    if (status === "active" && !activeStatuses.has(booking.status)) return false;
+    if (status === "overdue" && (!activeStatuses.has(booking.status) || booking.preferredDate >= todayKey)) return false;
+    if (status === "upcoming" && (!["confirmed", ...activeStatuses].includes(booking.status) || booking.preferredDate < todayKey)) return false;
+    return [
+      booking.id, booking.bookingReference,
+      booking.customer?.firstName, booking.customer?.lastName, booking.customer?.phone,
+      booking.vehicle?.make, booking.vehicle?.model, booking.vehicle?.registrationNumber,
+      booking.service?.name, ...(booking.services ?? []).map((service) => service.name),
+    ].some((value) => String(value ?? "").toLowerCase().includes(term));
+  });
+
+  return {
+    content: matches.slice(page * size, (page + 1) * size),
+    totalElements: matches.length,
+    totalPages: Math.max(1, Math.ceil(matches.length / size)),
+  };
 }
 
 export function updateBookingInspectionResult(id, result) {

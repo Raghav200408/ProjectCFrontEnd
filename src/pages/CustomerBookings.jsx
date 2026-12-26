@@ -8,7 +8,7 @@ import AddBookingModal from "../components/AddBookingModal.jsx";
 import AssignTechnicianModal from "../components/AssignTechnicianModal.jsx";
 import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
 import RescheduleBookingModal from "../components/RescheduleBookingModal.jsx";
-import { cancelBooking, confirmBooking, listBookings } from "../services/bookingService.js";
+import { cancelBooking, confirmBooking, listBookings, searchBookings } from "../services/bookingService.js";
 import { useDebouncedValue } from "../hooks/useDebouncedValue.js";
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
@@ -33,12 +33,8 @@ function CustomerBookings() {
   const isCustomer = true;
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState("");
-<<<<<<< HEAD
   const [query, setQuery] = useState(() => searchParams.get("query") ?? "");
-=======
-  const [query, setQuery] = useState("");
   const searchTerm = useDebouncedValue(query.trim());
->>>>>>> origin/develop
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -87,7 +83,7 @@ function CustomerBookings() {
     let cancelled = false;
     setLoading(true);
     setError("");
-    listBookings({ status, customerId, page, query: searchTerm })
+    searchBookings({ status, customerId, page, query: searchTerm })
       .then((data) => {
         if (!cancelled) setResult(data);
       })
