@@ -3,6 +3,7 @@ import Skeleton from "../components/Skeleton.jsx";
 import { confirmAction, notify } from "../components/AppFeedback.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FaPlus } from "react-icons/fa";
+import { useSearchParams } from "react-router-dom";
 import AddBookingModal from "../components/AddBookingModal.jsx";
 import AssignTechnicianModal from "../components/AssignTechnicianModal.jsx";
 import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
@@ -27,15 +28,17 @@ const customerBookingColumnMinWidths = Object.fromEntries(
 
 function CustomerBookings() {
   const user = useSessionUser();
+  const [searchParams] = useSearchParams();
   const isCustomer = true;
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState("");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => searchParams.get("query") ?? "");
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  useEffect(() => { setQuery(searchParams.get("query") ?? ""); setPage(0); }, [searchParams]);
   const [adding, setAdding] = useState(false);
   const [assigningBooking, setAssigningBooking] = useState(null);
   const [detailsBookingId, setDetailsBookingId] = useState(null);

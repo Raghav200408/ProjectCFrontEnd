@@ -264,6 +264,12 @@ export default function TechnicianJobDetails({ managerMode = false }) {
     setCompleting(true);
     setActionError("");
     try {
+      if (!vehicleReportRef.current?.validateRequired()) {
+        setVehicleReportOpened(true);
+        setActiveTab("vehicle-report");
+        return;
+      }
+      await vehicleReportRef.current.flush();
       if (vehicleReportOpened) await vehicleReportRef.current?.flush();
       await saveTechnicianInspectionProgress(assignment, {
         inspectionStatus: "completed",
@@ -295,12 +301,11 @@ export default function TechnicianJobDetails({ managerMode = false }) {
   const completionAnswered = completionItems.every((item) => completionAnswers[item.key])
     && (completionReviewItems ?? []).every((item) => checklistCompletionAnswers[item.key]);
 
-  const progress =
-    assignmentStatus === "completed"
-      ? 100
-      : assignmentStatus === "in_progress"
-        ? 60
-        : 0;
+  const jobStatus = details?.bookingStatus || assignmentStatus;
+  const finished = ["completed", "ready_for_pickup"].includes(assignmentStatus) || ["completed", "ready_for_pickup"].includes(jobStatus);
+  const started = finished || ["in_progress", "paused", "waiting_for_parts", "all_parts_arrived"].includes(assignmentStatus);
+  const progress = finished ? 100 : Number.isFinite(details?.progressPercent)
+    ? Math.max(0, Math.min(100, details.progressPercent)) : null;
 
   return (
     <section
@@ -465,24 +470,6 @@ export default function TechnicianJobDetails({ managerMode = false }) {
                     </div>
                   </article>
                   <article className="tjd-card">
-                    <h2>Customer Information</h2>
-                    <div className="tjd-customer">
-                      <span>
-                        <FaUser />
-                      </span>
-                      <div>
-                        <strong>
-                          {details.customerName || "Customer name unavailable"}
-                        </strong>
-                        <p>
-                          {details.customerMobileNumber ||
-                            "Mobile number unavailable"}
-                        </p>
-                        <button type="button">View History</button>
-                      </div>
-                    </div>
-                  </article>
-                  <article className="tjd-card">
                     <h2>Service Location</h2>
                     <div className="tjd-location">
                       <ServiceLocation location={details} directions empty="The customer did not give a location for this booking." />
@@ -508,6 +495,8 @@ export default function TechnicianJobDetails({ managerMode = false }) {
                   <article className="tjd-card">
                     <h2>Job Information</h2>
                     <dl className="tjd-info-list">
+                      <div><dt>Booking reference</dt><dd>{details.bookingReference || bookingId}</dd></div>
+                      <div><dt>Job status</dt><dd>{formatStatus(assignmentStatus)}</dd></div>
                       <div>
                         <dt>
                           <FaTools /> Service Type
@@ -526,22 +515,22 @@ export default function TechnicianJobDetails({ managerMode = false }) {
                     <h2>Work Progress</h2>
                     <div className="tjd-progress-heading">
                       <span>
-                        {assignmentStatus === "completed"
+                        {finished
                           ? "Job completed"
+                          : assignmentStatus === "paused" ? "Job paused"
                           : assignmentStatus === "in_progress"
                             ? "Work in progress"
                             : "Not started"}
                       </span>
-                      <strong>{progress}%</strong>
+                      {progress !== null && <strong>{progress}%</strong>}
                     </div>
-                    <div className="tjd-progress">
+                    {progress !== null && <div className="tjd-progress">
                       <i style={{ width: `${progress}%` }} />
-                    </div>
+                    </div>}
                     <ul className="tjd-progress-list">
                       <li
                         className={
-                          assignmentStatus !== "assigned" &&
-                          assignmentStatus !== "accepted"
+                          started
                             ? "complete"
                             : ""
                         }
@@ -550,7 +539,7 @@ export default function TechnicianJobDetails({ managerMode = false }) {
                       </li>
                       <li
                         className={
-                          assignmentStatus === "completed" ? "complete" : ""
+                          finished ? "complete" : ""
                         }
                       >
                         Job completed

@@ -17,6 +17,8 @@ export default function ProfileLayout({
   navigation,
   activeSectionContent,
   profilePhoto,
+  readOnly = false,
+  onChangeEmail,
 }) {
   const update = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -47,7 +49,7 @@ export default function ProfileLayout({
                 <label>
                   <span>First name<span className="required-mark" aria-hidden="true">*</span></span>
                   <input
-                    required
+                    required readOnly={readOnly}
                     value={form.firstName}
                     onChange={(event) => update("firstName", event.target.value)}
                   />
@@ -55,24 +57,29 @@ export default function ProfileLayout({
                 <label>
                   Last name
                   <input
+                    readOnly={readOnly}
                     value={form.lastName}
                     onChange={(event) => update("lastName", event.target.value)}
                   />
                 </label>
               </div>
               <div className="cp-profile-contact">
+                <div className={readOnly ? "cp-profile-email-row" : "cp-profile-email-field"}>
                 <label>
-                  <span>Email<span className="required-mark" aria-hidden="true">*</span></span>
+                  <span>Email{!readOnly && <span className="required-mark" aria-hidden="true">*</span>}</span>
                   <input
-                    required
+                    required readOnly={readOnly}
                     type="email"
                     value={form.email}
                     onChange={(event) => update("email", event.target.value)}
                   />
                 </label>
+                {readOnly && onChangeEmail && <button type="button" className="cp-profile-change-email" onClick={onChangeEmail}>Change email</button>}
+                </div>
                 <label>
                   Phone
                   <input
+                    readOnly={readOnly}
                     type="tel"
                     pattern="[0-9]{10}"
                     value={form.phone || ""}
@@ -81,9 +88,9 @@ export default function ProfileLayout({
                 </label>
               </div>
               {children}
-              <div className="cp-form-actions">
-                <button type="submit" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
-              </div>
+              {!readOnly && <div className="cp-form-actions">
+                <button type="submit" disabled={saving}>{saving ? "Saving..." : "Save changes"}</button>
+              </div>}
             </>
           )}
         </form>

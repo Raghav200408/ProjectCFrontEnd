@@ -133,6 +133,15 @@ export function saveTechnician(id, fields) {
   );
 }
 
+export function resignTechnician(id, technician) {
+  return apiRequest(`/api/users/technician/${id}`, { method: "PUT", body: {
+    firstName: technician.firstName, lastName: technician.lastName, email: technician.email,
+    phone: technician.phone, employeeCode: technician.employeeCode,
+    joiningDate: technician.joiningDate, specialization: technician.specialization,
+    experienceYears: technician.experienceYears, availabilityStatus: "unavailable", status: "inactive",
+  } });
+}
+
 async function loadAll(path) {
   const records = [];
   for (let page = 0; ; page++) {
