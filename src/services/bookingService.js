@@ -115,44 +115,32 @@ export async function loadBookingOptions(path) {
   }
 }
 
-export async function listBookings({ status, customerId, page = 0, size = 20 } = {}) {
+// One status tab can cover several booking statuses.
+const STATUS_GROUPS = {
+  in_progress: "in_progress,paused",
+  waiting_for_parts: "waiting_for_parts,all_parts_arrived",
+};
+
+/** One page of bookings. Each row already holds its customer, vehicle, services and technicians. */
+export async function listBookings({ status, customerId, query, page = 0, size = 20 } = {}) {
   const params = new URLSearchParams({ page, size });
-  if (status) params.set("status", status);
+  const term = (query ?? "").trim();
+  if (status) params.set("status", STATUS_GROUPS[status] ?? status);
   if (customerId) params.set("customerId", customerId);
+  if (term) params.set("query", term);
   const result = await apiRequest(`/api/bookings?${params}`);
-  const assignmentResults = await Promise.allSettled(result.content.map((booking) =>
-    loadBookingOptions(`/api/bookingAssignments?bookingId=${booking.id}`)));
-  const assignments = assignmentResults.map((entry) => entry.status === "fulfilled"
-    ? entry.value.filter((assignment) => !["cancelled", "rejected"].includes(assignment.status))
-    : null);
-
-  // The booking API returns IDs. Resolve each unique related record once per page.
-  const paths = [...new Set([...result.content.flatMap((booking) => [
-    `/api/users/${booking.customerId}`,
-    `/api/vehicles/${booking.vehicleId}`,
-    booking.serviceCatalogId != null
-      ? `/api/serviceCatalogs/${booking.serviceCatalogId}`
-      : `/api/services/${booking.serviceId}`,
-    ...(booking.items ?? []).map((item) => item.serviceCatalogId != null
-      ? `/api/serviceCatalogs/${item.serviceCatalogId}`
-      : `/api/services/${item.serviceId}`),
-  ]), ...assignments.flatMap((items) => (items ?? []).map((assignment) =>
-    `/api/users/${assignment.technicianUserId}`))])];
-  const records = await Promise.allSettled(paths.map((path) => apiRequest(path)));
-  const details = Object.fromEntries(paths.map((path, index) => [
-    path, records[index].status === "fulfilled" ? records[index].value : null,
-  ]));
-
-  const enriched = result.content.map((booking, index) => ({
+  const content = result.content.map((source) => {
+    const { assignments = [], serviceName, ...booking } = source;
+    const service = serviceName ? { name: serviceName } : null;
+    const enriched = {
       ...booking,
-      completedTechnicianProfileIds: assignments[index] === null
-        ? []
-        : [...new Set(assignments[index]
-            .filter((assignment) => assignment.status === "completed"
-              || ["completed", "ready_for_pickup", "waiting_for_parts"].includes(booking.status))
-            .map((assignment) => assignment.technicianProfileId))],
-      currentTechnicians: assignments[index] === null ? [] : assignments[index]
+      completedTechnicianProfileIds: [...new Set(assignments
+        .filter((assignment) => assignment.status === "completed"
+          || ["completed", "ready_for_pickup", "waiting_for_parts"].includes(booking.status))
+        .map((assignment) => assignment.technicianProfileId))],
+      currentTechnicians: assignments
         .filter((assignment) => ["assigned", "accepted", "in_progress", "paused"].includes(assignment.status))
+<<<<<<< HEAD
         .map((assignment) => {
           const technician = details[`/api/users/${assignment.technicianUserId}`];
           const name = technician && [technician.firstName, technician.lastName].filter(Boolean).join(" ");
@@ -222,6 +210,21 @@ export async function searchBookings({ query, status, customerId, page = 0, size
     });
   return { content: matches.slice(page * size, (page + 1) * size), totalElements: matches.length,
     totalPages: Math.max(1, Math.ceil(matches.length / size)) };
+=======
+        .map((assignment) => ({
+          profileId: assignment.technicianProfileId,
+          userId: assignment.technicianUserId,
+          name: assignment.name,
+        })),
+      technicians: [...new Map(assignments.map((assignment) =>
+        [assignment.technicianUserId, assignment.name])).values()],
+      service,
+      services: booking.items?.length ? booking.items : [service].filter(Boolean),
+    };
+    return { ...enriched, bookingIds: [booking.id], groupItems: [enriched] };
+  });
+  return { ...result, content };
+>>>>>>> origin/develop
 }
 
 export function updateBookingInspectionResult(id, result) {
