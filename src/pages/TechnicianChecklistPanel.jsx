@@ -162,6 +162,7 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
   const [inspectionAttempt, setInspectionAttempt] = useState(0);
   const [chosenInspectionId, setSelectedInspectionId] = useState(draft.selectedInspectionId);
   const [definition, setDefinition] = useState(null);
+  const [definitions, setDefinitions] = useState({});
   const [definitionLoading, setDefinitionLoading] = useState(false);
   const [definitionError, setDefinitionError] = useState("");
   const [selectedChecklistName, setSelectedChecklistName] = useState(draft.selectedChecklistName);
@@ -234,6 +235,27 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
       : null;
 
   useEffect(() => {
+    let cancelled = false;
+    setDefinitions({});
+    Promise.allSettled(inspections.map(async (inspection) => [inspection.id, await getInspectionDefinition(inspection.id)]))
+      .then((results) => {
+        if (!cancelled) setDefinitions(Object.fromEntries(results.filter((result) => result.status === "fulfilled").map((result) => result.value)));
+      });
+    return () => { cancelled = true; };
+  }, [inspections]);
+
+  const inspectionProgress = (id) => {
+    if (!definitions[id]) return "empty";
+    const items = Object.values(definitions[id]).flatMap((group) => Object.values(group ?? {}));
+    const done = items.filter((item) => {
+      const entry = draft.entries[`${item.checklistId}:${item.checklistItemId}`];
+      return Boolean(entry?.status) && (item.measurable ?? []).every((measurement) =>
+        entry.measurements?.some((saved) => (String(saved.checklistItemReasonId) === String(measurement.checklistItemReasonId) || saved.reason === measurement.reason) && String(saved.value ?? "").trim() !== ""));
+    }).length;
+    return items.length && done === items.length ? "complete" : done ? "partial" : "empty";
+  };
+
+  useEffect(() => {
     if (selectedInspectionId == null) {
       setDefinition(null);
       return undefined;
@@ -274,6 +296,13 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
   const selectedChecklist = checklistGroups.find((group) => group.name === selectedChecklistName)
     ?? checklistGroups[0]
     ?? null;
+  const groupComplete = (group) => group.items.length > 0 && group.items.every((item) => {
+    const entry = draft.entries[itemKey(item)];
+    return Boolean(entry?.status) && item.measurable.every((measurement) =>
+      entry.measurements?.some((saved) =>
+        (String(saved.checklistItemReasonId) === String(measurement.checklistItemReasonId) || saved.reason === measurement.reason)
+        && String(saved.value ?? "").trim() !== ""));
+  });
 
   const updateItem = (item, patch) => {
     const key = itemKey(item);
@@ -449,7 +478,8 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
               <button
                 key={inspection.id}
                 type="button"
-                className={String(selectedInspectionId) === String(inspection.id) ? "active" : ""}
+                className={[`td-service-${inspectionProgress(inspection.id)}`, String(selectedInspectionId) === String(inspection.id) ? "active" : ""].join(" ")}
+                aria-label={`${inspection.name}, ${inspectionProgress(inspection.id)}`}
                 onClick={() => selectInspection(inspection)}
               >
                 {inspection.name}
@@ -473,7 +503,8 @@ export default function TechnicianChecklistPanel({ assignment, details, type = "
                   <button
                     key={group.name}
                     type="button"
-                    className={selectedChecklist?.name === group.name ? "active" : ""}
+                    className={[selectedChecklist?.name === group.name ? "active" : "", groupComplete(group) ? "td-checklist-complete" : ""].filter(Boolean).join(" ")}
+                    aria-label={`${group.name}${groupComplete(group) ? ", completed" : ""}`}
                     onClick={() => selectChecklist(group.name)}
                   >
                     {group.name}

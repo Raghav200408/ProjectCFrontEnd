@@ -6,3 +6,4 @@
 .app-toast--error{border-left-color:#df3542;background:#fff0f1;color:#9d1d29}
 .app-toast--warning{border-left-color:#d99213;background:#fff7e6;color:#855500}
 .app-toast--info{border-left-color:#3975d7;background:#eff5ff;color:#173d75}
+.app-toast .app-toast-action{margin-left:auto;padding:2px 8px;border:1px solid currentColor;border-radius:6px;color:inherit;font:700 12px/1.5 inherit;white-space:nowrap}

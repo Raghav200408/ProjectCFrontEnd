@@ -503,3 +503,25 @@
   max-width: 100%;
   min-width: 0;
 }
+.td-checklist-picker button.td-checklist-complete {
+  color: #146c43;
+  background: #e5f6ec;
+  border-color: #36a36d;
+}
+.td-checklist-picker button.td-checklist-complete.active {
+  color: #fff;
+  background: #19784b;
+  border-color: #19784b;
+}
+.td-inspection-picker button.td-service-partial {
+  background: #fff5df;
+  border-color: #d99b25;
+  color: #875500;
+}
+.td-inspection-picker button.td-service-complete {
+  background: #e5f6ec;
+  border-color: #36a36d;
+  color: #146c43;
+}
+.td-inspection-picker button.td-service-partial.active { background: #fff0c9; border-color: #b87910; }
+.td-inspection-picker button.td-service-complete.active { background: #19784b; border-color: #19784b; color: white; }

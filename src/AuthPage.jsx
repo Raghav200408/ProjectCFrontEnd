@@ -10,11 +10,10 @@ import { notify } from "./components/AppFeedback.jsx";
 import Login from "./login.jsx";
 import OtpVerification from "./otp.jsx";
 import Register from "./register.jsx";
-import { ApiError } from "./services/apiClient.js";
+import { ApiError, apiRequest } from "./services/apiClient.js";
 import { login, loginWithGoogle, requestPasswordReset } from "./services/authService.js";
 import GoogleSignIn from "./components/GoogleSignIn.jsx";
 import { getSignedOutMessage, setSessionUser } from "./services/session.js";
-import { registerCustomer } from "./services/userService.js";
 import "./App.css";
 
 const initialForm = {
@@ -48,7 +47,8 @@ const PATH_BY_PAGE = {
 function AuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const page = PAGE_BY_PATH[location.pathname] ?? "login";
+  const [verifying, setVerifying] = useState(false);
+  const page = verifying && location.pathname === "/register" ? "otp" : PAGE_BY_PATH[location.pathname] ?? "login";
   const [form, setForm] = useState(readAuthDraft);
   useEffect(() => {
     sessionStorage.setItem(AUTH_DRAFT_KEY, JSON.stringify({ firstName: form.firstName, lastName: form.lastName, email: form.email, phone: form.phone }));
@@ -159,21 +159,16 @@ function AuthPage() {
     setSubmitting(true);
 
     try {
-      await registerCustomer({
+      await apiRequest("/api/auth/register/start", { method: "POST", body: {
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         password: form.password,
-      });
-
-      setForm((previous) => ({
-        ...initialForm,
-        email: previous.email.trim(),
-      }));
-      navigate("/login", {
-        state: { from: bookingReturn, message: "Account created. Please log in." },
-      });
+      } });
+      setOtp(["", "", "", "", "", ""]);
+      setVerifying(true);
+      setOtpMessage("Enter the code sent to your email.");
     } catch (error) {
       applyApiError(error);
     } finally {
@@ -262,7 +257,7 @@ function AuthPage() {
     }
   };
 
-  const handleOtpSubmit = (event) => {
+  const handleOtpSubmit = async (event) => {
     event.preventDefault();
 
     if (otp.some((digit) => digit === "")) {
@@ -270,10 +265,19 @@ function AuthPage() {
       return;
     }
 
-    // Actual OTP verification requires a backend API.
-    setOtpMessage(
-      "OTP entered successfully. Connect your backend to verify it.",
-    );
+    setSubmitting(true);
+    try {
+      await apiRequest("/api/auth/register/verify", { method: "POST", body: { email: form.email.trim(), code: otp.join("") } });
+      setVerifying(false);
+      setForm({ ...initialForm, email: form.email.trim() });
+      navigate("/login", { state: { from: bookingReturn, message: "Email verified. Please log in." } });
+    } catch (error) {
+      if (error.status === 409) {
+        setVerifying(false);
+        applyApiError(error);
+      } else setOtpMessage(error.message || "Unable to verify code.");
+    }
+    finally { setSubmitting(false); }
   };
 
   return (
@@ -401,15 +405,17 @@ function AuthPage() {
                 otp={otp}
                 errors={errors}
                 message={otpMessage}
-                onBack={() => goTo("register")}
+                onBack={() => { setVerifying(false); setErrors({}); }}
                 onChange={handleOtpChange}
                 onKeyDown={handleOtpKeyDown}
                 onSubmit={handleOtpSubmit}
-                onResend={() => {
-                  setOtp(["", "", "", "", "", ""]);
-                  setOtpMessage(
-                    "Connect your backend to resend the email OTP.",
-                  );
+                onResend={async () => {
+                  try {
+                    await apiRequest("/api/auth/register/start", { method: "POST", body: {
+                      firstName: form.firstName.trim(), lastName: form.lastName.trim(), email: form.email.trim(), phone: form.phone.trim(), password: form.password,
+                    } });
+                    setOtp(["", "", "", "", "", ""]); setOtpMessage("A new code was sent.");
+                  } catch (error) { setOtpMessage(error.message || "Unable to resend code."); }
                 }}
               />
             )}

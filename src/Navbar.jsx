@@ -51,7 +51,7 @@ function Navbar({ menuOpen, onMenuToggle, useProfilePreferences }) {
       </span>
 
       <div className="navbar-actions">
-        <NotificationBell userId={user?.id} preferences={customerPreferences} />
+        <NotificationBell userId={user?.id} role={user?.role} preferences={customerPreferences} />
         <div className="navbar-user">
           <span className="navbar-avatar" aria-hidden="true">
             {customerPreferences.profilePhoto

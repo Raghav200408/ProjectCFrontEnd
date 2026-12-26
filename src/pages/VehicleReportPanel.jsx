@@ -5,9 +5,8 @@ import { apiRequest } from "../services/apiClient.js";
 import "../styles/VehicleReportPanel.css";
 
 const FIELDS = [
-  { name: "registrationNumber", label: "REGO", group: "Identification", maxLength: 30 },
-  { name: "vin", label: "VIN", maxLength: 50 },
-  { name: "buildDate", label: "Build date", type: "date" },
+  { name: "registrationNumber", label: "Registration number", group: "Identification", required: true, maxLength: 30 },
+  { name: "vin", label: "VIN", required: true, maxLength: 50 },
   { name: "make", label: "Make", group: "Vehicle details", required: true, maxLength: 100 },
   { name: "model", label: "Model", required: true, maxLength: 100 },
   { name: "manufacturingYear", label: "Year", type: "number", required: true, min: 1900, max: 2200 },
@@ -20,38 +19,39 @@ const FIELDS = [
     ["2000", "2000 cc"], ["2200", "2200 cc"], ["2500", "2500 cc"],
     ["2600", "2600 cc"], ["3000", "3000 cc"],
   ] },
-  { name: "fuel", label: "Fuel", options: [
+  { name: "fuel", label: "Fuel type", required: true, options: [
     ["petrol", "Petrol"], ["diesel", "Diesel"], ["electric", "Electric"], ["cng", "CNG"],
   ] },
-  { name: "transmission", label: "Transmission", options: [
+  { name: "transmission", label: "Transmission", required: true, options: [
     ["automatic", "Automatic"], ["manual", "Manual"],
   ] },
-  { name: "driveType", label: "Drive type", options: [
+  { name: "driveType", label: "Drive type", required: true, options: [
     ["front_wheel_drive", "Front-wheel drive"],
     ["rear_wheel_drive", "Rear-wheel drive"],
     ["all_wheel_drive", "All-wheel drive (AWD)"],
     ["4x4", "4x4"],
   ] },
-  { name: "body", label: "Body type", options: [
+  { name: "body", label: "Body type", required: true, options: [
     ["hatchback", "Hatchback"], ["sedan", "Sedan"], ["suv", "SUV"],
     ["mpv", "MPV"], ["pickup_truck", "Pickup truck"],
   ] },
-  { name: "colour", label: "Colour", maxLength: 50 },
-  { name: "frontRideHeightRhMm", label: "Front ride height — RH (mm)", group: "Ride heights", type: "number", min: 1, step: 1 },
-  { name: "frontRideHeightLhMm", label: "Front ride height — LH (mm)", type: "number", min: 1, step: 1 },
-  { name: "rearRideHeightRhMm", label: "Rear ride height — RH (mm)", type: "number", min: 1, step: 1 },
-  { name: "rearRideHeightLhMm", label: "Rear ride height — LH (mm)", type: "number", min: 1, step: 1 },
-  { name: "frontTyreWidth", label: "Front tyre width", group: "Front tyres", type: "number", min: 1 },
-  { name: "frontTyreProfile", label: "Front tyre profile", type: "number", min: 1 },
-  { name: "frontRimSize", label: "Front rim size", maxLength: 30 },
-  { name: "frontTyreLoadRating", label: "Front tyre load rating", type: "number", min: 1 },
-  { name: "rearTyreWidth", label: "Rear tyre width", group: "Rear tyres", type: "number", min: 1 },
-  { name: "rearTyreProfile", label: "Rear tyre profile", type: "number", min: 1 },
-  { name: "rearRimSize", label: "Rear rim size", maxLength: 30 },
-  { name: "rearTyreLoadRating", label: "Rear tyre load rating", type: "number", min: 1 },
+  { name: "colour", label: "Colour", required: true, maxLength: 50 },
+  { name: "frontRideHeightRhMm", label: "Front ride height — RH (mm)", group: "Ride heights", required: true, type: "number", min: 1, step: 1 },
+  { name: "frontRideHeightLhMm", label: "Front ride height — LH (mm)", required: true, type: "number", min: 1, step: 1 },
+  { name: "rearRideHeightRhMm", label: "Rear ride height — RH (mm)", required: true, type: "number", min: 1, step: 1 },
+  { name: "rearRideHeightLhMm", label: "Rear ride height — LH (mm)", required: true, type: "number", min: 1, step: 1 },
+  { name: "frontTyreWidth", label: "Front tyre width", group: "Tyres", required: true, type: "number", min: 1 },
+  { name: "frontTyreProfile", label: "Front tyre profile", required: true, type: "number", min: 1 },
+  { name: "frontRimSize", label: "Front rim size", required: true, maxLength: 30 },
+  { name: "frontTyreLoadRating", label: "Front tyre load rating", required: true, type: "number", min: 1 },
+  { name: "rearTyreWidth", label: "Rear tyre width", group: "Rear tyres", required: true, type: "number", min: 1 },
+  { name: "rearTyreProfile", label: "Rear tyre profile", required: true, type: "number", min: 1 },
+  { name: "rearRimSize", label: "Rear rim size", required: true, maxLength: 30 },
+  { name: "rearTyreLoadRating", label: "Rear tyre load rating", required: true, type: "number", min: 1 },
 ];
 const NUMERIC_FIELDS = new Set(FIELDS.filter((field) => field.type === "number").map((field) => field.name));
 const RIDE_HEIGHT_FIELDS = FIELDS.filter((field) => field.group === "Ride heights" || field.name.includes("RideHeight"));
+const REQUIRED_REPORT_FIELDS = FIELDS.filter((field) => field.required).map((field) => field.name);
 
 function fieldValue(field, value) {
   if (value == null) return "";
@@ -123,6 +123,7 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
   }, [vehicleId, attempt]);
 
   const updateField = (name, value) => {
+    setFieldErrors((current) => { const nextErrors = { ...current }; delete nextErrors[name]; return nextErrors; });
     const next = { ...formRef.current, [name]: value };
     formRef.current = next;
     setForm(next);
@@ -187,14 +188,14 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
     const Input = props.type === "date" ? CalendarInput : "input";
     return (
       <label className="tjd-report-field" key={name}>
-        <span>{label}</span>
+        <span>{label}{props.required && <b aria-hidden="true"> *</b>}</span>
         {options ? (
-          <select name={name} value={form[name]} onChange={(event) => updateField(name, event.target.value)}>
+          <select name={name} aria-invalid={Boolean(fieldErrors[name])} value={form[name]} onChange={(event) => updateField(name, event.target.value)}>
             <option value="">Select {label.toLowerCase()}</option>
             {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
           </select>
         ) : (
-          <Input {...props} name={name} value={form[name]} onChange={(event) => updateField(name, event.target.value)} />
+          <Input {...props} aria-invalid={Boolean(fieldErrors[name])} name={name} value={form[name]} onChange={(event) => updateField(name, event.target.value)} />
         )}
       </label>
     );
@@ -204,6 +205,15 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = null;
     return queueSave();
+  }, validateRequired: () => {
+    if (loading) return false;
+    const missing = REQUIRED_REPORT_FIELDS.filter((name) => !String(formRef.current[name] ?? "").trim());
+    if (missing.length) {
+      setFieldErrors(Object.fromEntries(missing.map((name) => [name, "This field is required."])));
+      setError("");
+      return false;
+    }
+    return true;
   } }));
 
   useEffect(() => () => {
@@ -229,13 +239,11 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
 
       {error && <p className="tjd-report-message error" role="alert">{error}</p>}
       {success && <p className="tjd-report-message success" role="status">{success}</p>}
-      {Object.entries(fieldErrors).map(([field, message]) => (
-        <p className="tjd-report-message error" key={field}>{field}: {message}</p>
-      ))}
 
       <form onSubmit={(event) => { event.preventDefault(); queueSave().catch(() => {}); }}>
         {FIELDS.map((field) => {
           if (field.name.includes("RideHeight") && field.name !== RIDE_HEIGHT_FIELDS[0].name) return null;
+          if (["frontTyreWidth", "frontTyreProfile", "frontRimSize", "frontTyreLoadRating", "rearTyreWidth", "rearTyreProfile", "rearRimSize", "rearTyreLoadRating"].includes(field.name)) return field.name === "frontTyreWidth" ? <div className="tjd-tyre-section" key="tyres"><h3 className="tjd-report-group">Tyres</h3><div className="tjd-tyre-grid">{["Front", "Rear"].map((side) => <div className="tjd-tyre-row" key={side}><strong>{side}</strong>{FIELDS.filter((item) => item.name.startsWith(`${side.toLowerCase()}Tyre`) || item.name === `${side.toLowerCase()}RimSize`).map((item) => renderField(item))}</div>)}</div></div> : null;
           if (field.name === RIDE_HEIGHT_FIELDS[0].name) return (
             <div className="tjd-ride-height-section" key="ride-heights">
               <h3 className="tjd-report-group">Ride heights (mm)</h3>
@@ -255,19 +263,13 @@ const VehicleReportPanel = forwardRef(function VehicleReportPanel({ vehicleId },
           return <Fragment key={field.name}>
             {field.group && <h3 className="tjd-report-group">{field.group}</h3>}
             {renderField(field)}
+            {field.name === "variant" && <label className="tjd-report-field tjd-report-description">
+              <span>Additional vehicle information</span>
+              <textarea name="description" rows={3} maxLength={10000} placeholder="Enter any additional vehicle details or observations"
+                value={form.description} onChange={(event) => updateField("description", event.target.value)} />
+            </label>}
           </Fragment>;
         })}
-
-        <label className="tjd-report-field tjd-report-description">
-          <span>Description</span>
-          <textarea
-            name="description"
-            rows={3}
-            maxLength={10000}
-            value={form.description}
-            onChange={(event) => updateField("description", event.target.value)}
-          />
-        </label>
 
         {saving && <p className="tjd-report-saving" role="status">Saving vehicle details…</p>}
       </form>

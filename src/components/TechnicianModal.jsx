@@ -3,15 +3,14 @@ import Skeleton from "./Skeleton.jsx";
 import { CalendarInput } from "./portal/PortalUi.jsx";
 import { isDialogBackdropClick } from "./isDialogBackdropClick.js";
 import { useEffect, useRef, useState } from "react";
-import { FaEye } from "react-icons/fa";
 import BookingDetailsModal from "./BookingDetailsModal.jsx";
 import "../styles/Bookings.css";
-import { getTechnicianDetails, saveTechnician } from "../services/technicianService.js";
+import { getTechnicianDetails, saveTechnician, resignTechnician } from "../services/technicianService.js";
 import "../styles/Customers.css";
 
 const blank = { firstName: "", lastName: "", email: "", phone: "", employeeCode: "", joiningDate: "",
   specialization: "", experienceYears: "", availabilityStatus: "available", password: "", confirmPassword: "" };
-const label = (value) => value?.replaceAll("_", " ") || "—";
+const label = (value) => value?.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) || "—";
 
 function TechnicianModal({ technicianId, onClose, onSaved }) {
   const creating = technicianId == null;
@@ -27,6 +26,7 @@ function TechnicianModal({ technicianId, onClose, onSaved }) {
   const [success, setSuccess] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [viewingBookingId, setViewingBookingId] = useState(null);
+  const [confirmingResignation, setConfirmingResignation] = useState(false);
   const backToTechnician = () => {
     setViewingBookingId(null);
     requestAnimationFrame(() => dialog.current?.querySelector("h2")?.focus());
@@ -75,6 +75,17 @@ function TechnicianModal({ technicianId, onClose, onSaved }) {
       setError(failure.message || "Unable to save technician."); setErrors(failure.fieldErrors || {});
     } finally { busy.current = false; setSubmitting(false); }
   };
+  const resign = async () => {
+    setSubmitting(true); setError("");
+    try {
+      const technician = await resignTechnician(technicianId, details.technician);
+      setDetails((previous) => ({ ...previous, technician }));
+      setConfirmingResignation(false);
+      setSuccess("Technician access disabled. Past records remain available.");
+      onSaved(technician, false);
+    } catch (failure) { setError(failure.message || "Unable to update technician access."); }
+    finally { setSubmitting(false); }
+  };
   return (
     <dialog ref={dialog} className="customer-modal" aria-labelledby="technician-modal-title"
       onClick={(event) => {
@@ -84,6 +95,11 @@ function TechnicianModal({ technicianId, onClose, onSaved }) {
       {viewingBookingId !== null && <button type="button" className="customer-back-button" onClick={backToTechnician}>← Back to Technician</button>}
       {editing && !creating && <button type="button" className="customer-back-button" disabled={submitting} onClick={() => { setEditing(false); setError(""); setErrors({}); }}>← Back to Technician</button>}
       <PopupFormHeader title={viewingBookingId !== null ? "Booking Details" : creating ? "Add Technician" : editing ? "Edit Technician" : "Technician Details"} titleId="technician-modal-title" titleTabIndex={-1} closeLabel="Close technician popup" disabled={submitting} onClose={onClose} />
+      {confirmingResignation && <div className="technician-resign-backdrop"><div className="technician-resign-confirm" role="alertdialog" aria-modal="true" aria-labelledby="technician-resign-title" aria-describedby="technician-resign-description">
+        <h3 id="technician-resign-title">Mark technician as resigned?</h3>
+        <p id="technician-resign-description">{details.technician.firstName} {details.technician.lastName} will lose sign-in access. Past assignments and records will stay available.</p>
+        <div className="customer-modal-actions"><button type="button" disabled={submitting} onClick={() => setConfirmingResignation(false)}>Cancel</button><button type="button" className="customer-primary" disabled={submitting} onClick={resign}>{submitting ? "Saving…" : "Mark resigned"}</button></div>
+      </div></div>}
       {viewingBookingId !== null ? <BookingDetailsModal embedded bookingId={viewingBookingId} backLabel="Back to Technician" onClose={backToTechnician} /> : <>
       {error && <div role="alert" className="customer-error"><p>{error}</p>
         {Object.entries(errors).map(([field, message]) => <p key={field}>{field}: {message}</p>)}
@@ -126,27 +142,27 @@ function TechnicianModal({ technicianId, onClose, onSaved }) {
           if (creating) onClose(); else { setEditing(false); setError(""); setErrors({}); }
         }}>Cancel</button><button type="submit" className="customer-primary" disabled={submitting}>{submitting ? "Saving…" : creating ? "Create Technician" : "Save Changes"}</button></div>
       </form> : details && <>
-        <h3>{details.technician.firstName} {details.technician.lastName}</h3>
+        <h3 className="customer-detail-name">{details.technician.firstName} {details.technician.lastName}</h3>
         <dl className="customer-detail-grid">{[
           ["Phone", details.technician.phone], ["Email", details.technician.email],
           ["Employee code", details.technician.employeeCode], ["Joining date", details.technician.joiningDate],
           ["Skills", details.technician.specialization], ["Experience", details.technician.experienceYears != null ? `${details.technician.experienceYears} years` : null],
-          ["Availability", label(details.technician.availabilityStatus)], ["Account status", label(details.technician.status)],
+          ["Work availability", label(details.technician.availabilityStatus)], ["Employment status", label(details.technician.status)],
         ].map(([title, value]) => <div key={title}><dt>{title}</dt><dd>{value || "—"}</dd></div>)}</dl>
-        <h3>Assigned bookings ({details.assignments.length})</h3>
+        <h3>Assignment history ({details.assignments.length})</h3>
         {details.assignments.length ? <ul className="customer-detail-list">{details.assignments.map((assignment) => <li key={assignment.id}>
-          <div className="customer-vehicle-title"><strong>{assignment.bookingReference}</strong>
-            <button type="button" className="customer-vehicle-edit" title="View booking details"
+          <div className="customer-detail-row"><div className="customer-detail-row-main"><strong>{assignment.bookingReference || `Booking #${assignment.bookingId}`}</strong>
+          <span>Assignment: {label(assignment.status)}</span>
+          <span>Assigned: {assignment.assignedAt ? new Date(assignment.assignedAt).toLocaleString("en-IN") : "—"}</span>
+          {assignment.notes && <span>Notes: {assignment.notes}</span>}</div>
+            <button type="button" className="customer-detail-action" title="View booking details"
               aria-label={`View booking ${assignment.bookingReference}`} onClick={() => {
                 setViewingBookingId(assignment.bookingId); setSuccess(""); dialog.current.scrollTop = 0;
                 requestAnimationFrame(() => dialog.current?.querySelector("h2")?.focus());
-              }}><FaEye aria-hidden="true" /></button></div>
-          <span>Assignment: {label(assignment.status)}</span>
-          <span>Assigned: {assignment.assignedAt ? new Date(assignment.assignedAt).toLocaleString("en-IN") : "—"}</span>
-          {assignment.notes && <span>{assignment.notes}</span>}
+              }}>View booking</button></div>
         </li>)}</ul> : <p>No assignments yet.</p>}
       </>}
-      {!editing && <div className="customer-modal-actions">{details && !loading && <button type="button" className="customer-primary" onClick={startEditing}>Edit Technician</button>}
+      {!editing && <div className="customer-modal-actions">{details && !loading && details.technician.status === "active" && <button type="button" disabled={submitting} onClick={() => setConfirmingResignation(true)}>Mark resigned</button>}{details && !loading && <button type="button" className="customer-primary" onClick={startEditing}>Edit Technician</button>}
         <button type="button" onClick={onClose}>Close</button></div>}
       </>}
     </dialog>
