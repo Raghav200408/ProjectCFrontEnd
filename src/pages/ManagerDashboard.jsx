@@ -1,187 +1,214 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaArrowRight, FaCalendarCheck, FaCar, FaClipboardCheck, FaTools } from "react-icons/fa";
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
+import Skeleton from "../components/Skeleton.jsx";
+import { getBookingDetails, loadBookingOptions } from "../services/bookingService.js";
+import { bookingStatusLabel } from "../utils/bookingStatus.js";
 import "../styles/ManagerDashboard.css";
 
-const ACTIVITY = [
-  { time: "8 am", value: 2 },
-  { time: "10 am", value: 4 },
-  { time: "12 pm", value: 6 },
-  { time: "2 pm", value: 5 },
-  { time: "4 pm", value: 4 },
-  { time: "6 pm", value: 2 },
-  { time: "8 pm", value: 1 },
+const ACTIVE = new Set(["assigned", "in_progress", "paused", "waiting_for_parts", "all_parts_arrived"]);
+const UPCOMING = new Set(["confirmed", ...ACTIVE]);
+const STAGES = [
+  { label: "Awaiting confirmation", statuses: ["requested"] },
+  { label: "Confirmed", statuses: ["confirmed"] },
+  { label: "Assigned", statuses: ["assigned"] },
+  { label: "Service in progress", statuses: ["in_progress", "paused"] },
+  { label: "Awaiting parts", statuses: ["waiting_for_parts", "all_parts_arrived"] },
+  { label: "Final review", statuses: ["completed"] },
+  { label: "Ready for pickup", statuses: ["ready_for_pickup"] },
 ];
+const SLOTS = ["Morning", "Afternoon", "Evening", "Other"];
 
-const JOB_STATUSES = [
-  { label: "Assigned", count: 4 },
-  { label: "Checked in", count: 3 },
-  { label: "Inspection", count: 3 },
-  { label: "Repair in progress", count: 6 },
-  { label: "Quality check", count: 2 },
-  { label: "Ready for pickup", count: 4 },
-];
+function localDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 
-const ATTENTION = [
-  { label: "Overdue jobs", count: 3, description: "Review work that missed its promised completion.", urgent: true },
-  { label: "Approvals to follow up", count: 2, description: "Confirm estimates awaiting a customer response." },
-  { label: "Upcoming check-ins", count: 4, description: "Appointments due in the next hour." },
-];
+function timeSlot(value) {
+  const text = String(value ?? "").trim().toLowerCase();
+  if (["morning", "afternoon", "evening"].includes(text)) return text[0].toUpperCase() + text.slice(1);
+  const match = text.match(/^(\d{1,2})(?::\d{2})?\s*(am|pm)?$/);
+  if (!match) return "Other";
+  const hour = match[2]
+    ? (Number(match[1]) % 12) + (match[2] === "pm" ? 12 : 0)
+    : Number(match[1]);
+  return hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening";
+}
 
-const SCHEDULE = [
-  { time: "10:30 am", vehicle: "Toyota Innova", service: "Brake system inspection", technician: "Neha Shah", status: "Scheduled" },
-  { time: "11:00 am", vehicle: "Hyundai Creta", service: "Suspension inspection", technician: "Ravi Kumar", status: "Scheduled" },
-  { time: "11:30 am", vehicle: "Tata Nexon", service: "Oil and filter replacement", technician: "Unassigned", status: "Needs assignment" },
-];
+function appointmentOrder(booking) {
+  return `${booking.preferredDate ?? "9999-12-31"}-${String(SLOTS.indexOf(timeSlot(booking.preferredTime))).padStart(2, "0")}`;
+}
 
-const activityTotal = ACTIVITY.reduce((sum, point) => sum + point.value, 0);
-const activityAverage = activityTotal / ACTIVITY.length;
-const peakActivity = ACTIVITY.reduce((peak, point) => point.value > peak.value ? point : peak);
-const chartStep = Math.max(1, Math.ceil(peakActivity.value / 3));
-const chartMax = chartStep * 3;
-const workshopTotal = JOB_STATUSES.reduce((sum, status) => sum + status.count, 0);
-const largestStage = Math.max(...JOB_STATUSES.map((status) => status.count));
-const METRICS = [
-  { label: "Bookings today", value: 24, detail: "+12% vs yesterday", icon: FaCalendarCheck, tone: "red", path: "/bookings" },
-  { label: "Active jobs", value: 18, detail: `${ATTENTION[0].count} overdue`, icon: FaTools, tone: "orange", path: "/manager-jobs" },
-  { label: "Awaiting approval", value: 6, detail: "2 estimates", icon: FaClipboardCheck, tone: "blue", path: "/bookings" },
-  { label: "Ready for pickup", value: 4, detail: "2 today", icon: FaCar, tone: "green", path: "/bookings" },
-];
+function appointmentDetails(booking, detail) {
+  const vehicle = detail?.vehicle;
+  const serviceNames = (detail?.services?.length ? detail.services : [detail?.service])
+    .filter(Boolean).map((service) => service.name).filter(Boolean);
+  const technicians = detail?.assignments
+    ?.filter((assignment) => ["assigned", "accepted", "in_progress", "paused"].includes(assignment.status))
+    .map((assignment) => [assignment.technician?.firstName, assignment.technician?.lastName].filter(Boolean).join(" "))
+    .filter(Boolean) ?? [];
+  return {
+    ...booking,
+    vehicleName: vehicle ? [vehicle.make, vehicle.model].filter(Boolean).join(" ") : "Vehicle unavailable",
+    serviceName: serviceNames.join(", ") || "Service unavailable",
+    technicianName: technicians.join(", ") || "Unassigned",
+  };
+}
 
-function ManagerDashboard() {
-  const [today] = useState(() => new Date());
-  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  const [activityDate, setActivityDate] = useState(todayKey);
+export default function ManagerDashboard() {
+  const [todayKey, setTodayKey] = useState(localDateKey);
+  const [activityDate, setActivityDate] = useState(localDateKey);
+  const [bookings, setBookings] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+
+  const refresh = useCallback(() => setRevision((value) => value + 1), []);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const records = await loadBookingOptions("/api/bookings");
+        const currentDate = localDateKey();
+        const next = records.filter((booking) => UPCOMING.has(booking.status) && booking.preferredDate >= currentDate)
+          .sort((a, b) => appointmentOrder(a).localeCompare(appointmentOrder(b)) || a.id - b.id)
+          .slice(0, 5);
+        const details = await Promise.allSettled(next.map((booking) => getBookingDetails(booking.id)));
+        if (!active) return;
+        setBookings(records);
+        setAppointments(next.map((booking, index) => appointmentDetails(
+          booking, details[index].status === "fulfilled" ? details[index].value : null,
+        )));
+        setTodayKey(currentDate);
+        setError("");
+      } catch (failure) {
+        if (active) setError(failure.message || "Could not load the workshop overview.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    const timer = window.setInterval(load, 60_000);
+    window.addEventListener("focus", load);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", load); };
+  }, [revision]);
+
+  const todayBookings = useMemo(() => bookings.filter((booking) => booking.preferredDate === todayKey
+    && !["cancelled", "rejected"].includes(booking.status)), [bookings, todayKey]);
+  const overdue = useMemo(() => bookings.filter((booking) => booking.preferredDate < todayKey
+    && ACTIVE.has(booking.status)).length, [bookings, todayKey]);
+  const attention = [
+    { label: "Overdue jobs", count: overdue, description: "Active work with an appointment date in the past.", urgent: true },
+    { label: "Bookings to confirm", count: bookings.filter((booking) => booking.status === "requested").length,
+      description: "New customer requests awaiting confirmation." },
+    { label: "Completed jobs to review", count: bookings.filter((booking) => booking.status === "completed").length,
+      description: "Review results before marking ready for pickup." },
+  ];
+  const stages = STAGES.map((stage) => ({ ...stage, count: bookings.filter((booking) => stage.statuses.includes(booking.status)).length }));
+  const workshopTotal = stages.reduce((sum, stage) => sum + stage.count, 0);
+  const largestStage = Math.max(1, ...stages.map((stage) => stage.count));
+  const metrics = [
+    { label: "Appointments today", value: todayBookings.length, detail: "Scheduled for today", icon: FaCalendarCheck, tone: "red", path: "/bookings" },
+    { label: "Active jobs", value: bookings.filter((booking) => ACTIVE.has(booking.status)).length,
+      detail: `${overdue} overdue`, icon: FaTools, tone: "orange", path: "/manager-jobs" },
+    { label: "Awaiting confirmation", value: attention[1].count, detail: "Customer requests", icon: FaClipboardCheck, tone: "blue", path: "/bookings" },
+    { label: "Ready for pickup", value: bookings.filter((booking) => booking.status === "ready_for_pickup").length,
+      detail: "Awaiting customer pickup", icon: FaCar, tone: "green", path: "/bookings" },
+  ];
+  const activity = SLOTS.map((slot) => ({ time: slot, value: bookings.filter((booking) => booking.preferredDate === activityDate
+    && !["cancelled", "rejected"].includes(booking.status) && timeSlot(booking.preferredTime) === slot).length }));
+  const activityTotal = activity.reduce((sum, point) => sum + point.value, 0);
+  const activityAverage = activityTotal / activity.length;
+  const peakActivity = activity.reduce((peak, point) => point.value > peak.value ? point : peak, activity[0]);
+  const chartStep = Math.max(1, Math.ceil(peakActivity.value / 3));
+  const chartMax = chartStep * 3;
 
   return (
     <section className="manager-dashboard">
       <header className="manager-dashboard-header">
-        <div>
-          <h1>Workshop overview</h1>
-          <p>{today.toLocaleDateString("en-IN", { dateStyle: "full" })}</p>
-        </div>
+        <div><h1>Workshop overview</h1><p>{new Date(`${todayKey}T12:00:00`).toLocaleDateString("en-IN", { dateStyle: "full" })}</p></div>
+        <button className="manager-dashboard-refresh" type="button" onClick={refresh} disabled={loading}>Refresh</button>
       </header>
 
-      <div className="manager-dashboard-metrics">
-        {METRICS.map(({ icon: Icon, ...metric }) => (
-          <Link className="manager-metric-card" to={metric.path} key={metric.label}>
-            <span className={`manager-metric-icon manager-metric-icon--${metric.tone}`}><Icon aria-hidden="true" /></span>
-            <div className="manager-metric-content">
-              <span>{metric.label}</span>
-              <strong>{metric.value}</strong>
-              <small className={`manager-metric-change manager-metric-change--${metric.tone}`}>{metric.detail}</small>
-            </div>
-            <FaArrowRight className="manager-metric-arrow" aria-hidden="true" />
-          </Link>
-        ))}
-      </div>
-
-      <div className="manager-dashboard-insights">
-        <section className="manager-dashboard-panel">
-          <div className="manager-panel-heading">
-            <h2>Needs attention</h2>
-            <Link className="manager-text-link" to="/manager-jobs">Open my jobs <FaArrowRight aria-hidden="true" /></Link>
-          </div>
-          <ul className="manager-attention-list">
-            {ATTENTION.map((item) => (
-              <li key={item.label} data-urgent={item.urgent}>
-                <span className="manager-attention-count">{item.count}</span>
-                <div><strong>{item.label}</strong><p>{item.description}</p></div>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="manager-dashboard-panel">
-          <div className="manager-panel-heading">
-            <h2>Live job status</h2>
-            <p>{workshopTotal} vehicles</p>
-          </div>
-          <ul className="manager-job-status-list">
-            {JOB_STATUSES.map((status) => (
-              <li className="manager-job-status-row" key={status.label} data-largest={status.count === largestStage}>
-                <span>{status.label}</span>
-                <div className="manager-job-status-track" aria-hidden="true">
-                  <i style={{ width: `${status.count / largestStage * 100}%` }} />
-                </div>
-                <strong>{status.count}</strong>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      <section className="manager-dashboard-panel manager-activity-panel">
-        <div className="manager-panel-heading">
-          <div>
-            <h2>Workshop activity</h2>
-            <p>Bookings by time of day</p>
-          </div>
-          <div className="manager-activity-date">
-            <CalendarInput type="date" value={activityDate} max={todayKey}
-              onChange={(event) => setActivityDate(event.target.value)}
-              aria-label="Workshop activity date" aria-describedby="manager-overview-data-note" />
-          </div>
+      {error && <div className="manager-dashboard-error" role="alert">{error} <button type="button" onClick={refresh}>Try again</button></div>}
+      {loading ? <Skeleton variant="cards" rows={4} label="Loading workshop overview" /> : <>
+        <div className="manager-dashboard-metrics">
+          {metrics.map(({ icon: Icon, ...metric }) => (
+            <Link className="manager-metric-card" to={metric.path} key={metric.label}>
+              <span className={`manager-metric-icon manager-metric-icon--${metric.tone}`}><Icon aria-hidden="true" /></span>
+              <div className="manager-metric-content"><span>{metric.label}</span><strong>{metric.value}</strong>
+                <small className={`manager-metric-change manager-metric-change--${metric.tone}`}>{metric.detail}</small></div>
+              <FaArrowRight className="manager-metric-arrow" aria-hidden="true" />
+            </Link>
+          ))}
         </div>
-        <dl className="manager-activity-summary">
-          <div><dt>Total bookings</dt><dd>{activityTotal}</dd></div>
-          <div><dt>Busiest time</dt><dd>{peakActivity.time}</dd></div>
-        </dl>
-        <div className="manager-activity-chart" role="img"
-          aria-label={`Sample workshop activity. ${ACTIVITY.map((point) => `${point.time}: ${point.value} bookings`).join(", ")}. Average: ${activityAverage.toFixed(1)} bookings per time slot.`}>
-          <div className="manager-chart-grid" aria-hidden="true">
-            {[3, 2, 1, 0].map((tick) => (
+
+        <div className="manager-dashboard-insights">
+          <section className="manager-dashboard-panel">
+            <div className="manager-panel-heading"><h2>Needs attention</h2>
+              <Link className="manager-text-link" to="/bookings">Open bookings <FaArrowRight aria-hidden="true" /></Link></div>
+            <ul className="manager-attention-list">{attention.map((item) => (
+              <li key={item.label} data-urgent={item.urgent}><span className="manager-attention-count">{item.count}</span>
+                <div><strong>{item.label}</strong><p>{item.description}</p></div></li>
+            ))}</ul>
+          </section>
+          <section className="manager-dashboard-panel">
+            <div className="manager-panel-heading"><h2>Live booking status</h2><p>{workshopTotal} open bookings</p></div>
+            <ul className="manager-job-status-list">{stages.map((stage) => (
+              <li className="manager-job-status-row" key={stage.label} data-largest={stage.count > 0 && stage.count === largestStage}>
+                <span>{stage.label}</span><div className="manager-job-status-track" aria-hidden="true">
+                  <i style={{ width: `${stage.count / largestStage * 100}%` }} /></div><strong>{stage.count}</strong>
+              </li>
+            ))}</ul>
+          </section>
+        </div>
+
+        <section className="manager-dashboard-panel manager-activity-panel">
+          <div className="manager-panel-heading"><div><h2>Workshop activity</h2><p>Appointments by preferred time of day</p></div>
+            <div className="manager-activity-date"><CalendarInput type="date" value={activityDate} max={todayKey}
+              onChange={(event) => setActivityDate(event.target.value)} aria-label="Workshop activity date" /></div></div>
+          <dl className="manager-activity-summary"><div><dt>Total appointments</dt><dd>{activityTotal}</dd></div>
+            <div><dt>Busiest period</dt><dd>{activityTotal ? peakActivity.time : "None"}</dd></div></dl>
+          <div className="manager-activity-chart" role="img"
+            aria-label={`${activityDate}: ${activity.map((point) => `${point.time} ${point.value}`).join(", ")} appointments`}>
+            <div className="manager-chart-grid" aria-hidden="true">{[3, 2, 1, 0].map((tick) => (
               <span key={tick} style={{ bottom: `${tick / 3 * 100}%` }}>{tick * chartStep}</span>
-            ))}
-          </div>
-          <div className="manager-chart-bars" aria-hidden="true">
-            <div className="manager-chart-average" style={{ bottom: `${activityAverage / chartMax * 100}%` }}>
-              <span>Average {activityAverage.toFixed(1)}</span>
-            </div>
-            {ACTIVITY.map((point) => (
-              <div className="manager-chart-column" key={point.time} data-peak={point === peakActivity}>
-                <div className="manager-chart-bar" style={{ height: `${point.value / chartMax * 100}%` }}
-                  title={`${point.time}: ${point.value} bookings`}>
-                  <b>{point.value}</b>
+            ))}</div>
+            <div className="manager-chart-bars" aria-hidden="true">
+              {activityTotal > 0 && <div className="manager-chart-average" style={{ bottom: `${activityAverage / chartMax * 100}%` }}>
+                <span>Average {activityAverage.toFixed(1)}</span></div>}
+              {activity.map((point) => (
+                <div className="manager-chart-column" key={point.time} data-peak={activityTotal > 0 && point === peakActivity}>
+                  <div className="manager-chart-bar" style={{ height: `${point.value / chartMax * 100}%` }}
+                    title={`${point.time}: ${point.value} appointments`}>{point.value > 0 && <b>{point.value}</b>}</div>
+                  <span>{point.time}</span>
                 </div>
-                <span>{point.time}</span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="manager-dashboard-panel manager-schedule-panel">
-        <div className="manager-panel-heading">
-          <h2>Next appointments</h2>
-          <Link className="manager-text-link" to="/bookings">View schedule <FaArrowRight aria-hidden="true" /></Link>
-        </div>
-        <ReusableAgGrid
-          label="Next appointments"
-          className="manager-schedule-table"
-          headers={["Time", "Vehicle", "Service", "Technician", "Status"]}
-          rows={SCHEDULE.map((appointment) => ({
-            id: appointment.time,
-            cells: [
-              <strong key="time">{appointment.time}</strong>,
-              <strong key="vehicle">{appointment.vehicle}</strong>,
-              appointment.service,
-              appointment.technician,
-              <span key="status" className="manager-schedule-status" data-unassigned={appointment.technician === "Unassigned"}>
-                {appointment.status}
-              </span>,
-            ],
-          }))}
-        />
-      </section>
-
-      <p className="manager-dashboard-note" id="manager-overview-data-note">
-        Sample dashboard data. Changing the date does not load historical bookings.
-      </p>
+        <section className="manager-dashboard-panel manager-schedule-panel">
+          <div className="manager-panel-heading"><h2>Next appointments</h2>
+            <Link className="manager-text-link" to="/bookings">View bookings <FaArrowRight aria-hidden="true" /></Link></div>
+          <ReusableAgGrid label="Next appointments" className="manager-schedule-table"
+            headers={["Date and time", "Vehicle", "Service", "Technician", "Status"]}
+            emptyMessage="No upcoming appointments."
+            rows={appointments.map((appointment) => ({
+              id: appointment.id,
+              cells: [
+                <strong key="time">{appointment.preferredDate} · {appointment.preferredTime || "Time not set"}</strong>,
+                <strong key="vehicle">{appointment.vehicleName}</strong>,
+                appointment.serviceName,
+                appointment.technicianName,
+                <span key="status" className="manager-schedule-status" data-unassigned={appointment.technicianName === "Unassigned"}>
+                  {bookingStatusLabel(appointment.status)}</span>,
+              ],
+            }))} />
+        </section>
+      </>}
     </section>
   );
 }
-
-export default ManagerDashboard;
