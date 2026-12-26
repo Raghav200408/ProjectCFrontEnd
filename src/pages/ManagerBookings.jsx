@@ -16,9 +16,9 @@ import {
   addServiceToBooking,
   loadBookingOptions,
   listBookings,
-  searchBookings,
   markBookingReadyForPickup,
 } from "../services/bookingService.js";
+import { useDebouncedValue } from "../hooks/useDebouncedValue.js";
 import { useSessionUser } from "../services/session.js";
 import "../styles/Bookings.css";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
@@ -41,6 +41,7 @@ function ManagerBookings() {
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState("");
   const [query, setQuery] = useState("");
+  const searchTerm = useDebouncedValue(query.trim());
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -98,7 +99,7 @@ function ManagerBookings() {
     let cancelled = false;
     setLoading(true);
     setError("");
-    searchBookings({ status, customerId, page, query })
+    listBookings({ status, customerId, page, query: searchTerm })
       .then((data) => {
         if (!cancelled) setResult(data);
       })
@@ -111,7 +112,7 @@ function ManagerBookings() {
     return () => {
       cancelled = true;
     };
-  }, [status, customerId, page, retry, query]);
+  }, [status, customerId, page, retry, searchTerm]);
 
   return (
     <section className="bookings-page" aria-labelledby="bookings-heading">
@@ -241,7 +242,7 @@ function ManagerBookings() {
       )}
       <div className="bookings-card">
         <div className="booking-filters">
-          <input type="search" aria-label="Search bookings" placeholder="Search reference, customer, vehicle or service" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
+          <input type="search" maxLength={100} aria-label="Search bookings" placeholder="Search reference, customer, vehicle or service" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
           <select aria-label="Filter booking status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }}>
             <option value="">All bookings</option>
             {bookingStatusTabs.map((tab) => <option key={tab.status} value={tab.status}>{tab.label}</option>)}
