@@ -4,7 +4,7 @@ import { confirmAction, notify } from "../components/AppFeedback.jsx";
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FaPlus, FaSyncAlt } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import AddBookingModal from "../components/AddBookingModal.jsx";
 import AssignTechnicianModal from "../components/AssignTechnicianModal.jsx";
 import BookingDetailsModal from "../components/BookingDetailsModal.jsx";
@@ -15,7 +15,7 @@ import {
   confirmBooking,
   addServiceToBooking,
   loadBookingOptions,
-  listBookings,
+  searchBookings,
   markBookingReadyForPickup,
 } from "../services/bookingService.js";
 import { useDebouncedValue } from "../hooks/useDebouncedValue.js";
@@ -38,9 +38,10 @@ function ManagerBookings() {
   const user = useSessionUser();
   const isCustomer = false;
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
-  const [status, setStatus] = useState("");
-  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState(() => searchParams.get("status") ?? "");
+  const [query, setQuery] = useState(() => searchParams.get("query") ?? "");
   const searchTerm = useDebouncedValue(query.trim());
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
@@ -59,6 +60,21 @@ function ManagerBookings() {
   const [confirmingId, setConfirmingId] = useState(null);
   const [actionError, setActionError] = useState("");
   const confirmationInFlight = useRef(false);
+
+  useEffect(() => {
+    setStatus(searchParams.get("status") ?? "");
+    setQuery(searchParams.get("query") ?? "");
+    setPage(0);
+  }, [searchParams]);
+
+  const changeFilter = (nextStatus) => {
+    setStatus(nextStatus);
+    setPage(0);
+    const next = new URLSearchParams(searchParams);
+    if (nextStatus) next.set("status", nextStatus);
+    else next.delete("status");
+    setSearchParams(next);
+  };
 
   useEffect(() => { if (success) notify(success, "success"); }, [success]);
   useEffect(() => { if (actionError) notify(actionError, "error"); }, [actionError]);
@@ -99,7 +115,7 @@ function ManagerBookings() {
     let cancelled = false;
     setLoading(true);
     setError("");
-    listBookings({ status, customerId, page, query: searchTerm })
+    searchBookings({ status, customerId, page, query: searchTerm })
       .then((data) => {
         if (!cancelled) setResult(data);
       })
@@ -243,8 +259,13 @@ function ManagerBookings() {
       <div className="bookings-card">
         <div className="booking-filters">
           <input type="search" maxLength={100} aria-label="Search bookings" placeholder="Search reference, customer, vehicle or service" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
-          <select aria-label="Filter booking status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }}>
+          <select aria-label="Filter booking status" value={status} onChange={(event) => changeFilter(event.target.value)}>
             <option value="">All bookings</option>
+            <option value="today">Appointments today</option>
+            <option value="upcoming">Upcoming appointments</option>
+            <option value="active">Active jobs</option>
+            <option value="overdue">Overdue jobs</option>
+            <option value="assigned">Assigned</option>
             {bookingStatusTabs.map((tab) => <option key={tab.status} value={tab.status}>{tab.label}</option>)}
           </select>
         </div>

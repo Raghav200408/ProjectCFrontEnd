@@ -5,7 +5,7 @@ import { apiRequest } from "../services/apiClient.js";
 import { notify } from "./AppFeedback.jsx";
 import "../styles/NotificationBell.css";
 
-export default function NotificationBell({ userId, preferences }) {
+export default function NotificationBell({ userId, role, preferences }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
@@ -18,6 +18,13 @@ export default function NotificationBell({ userId, preferences }) {
   });
   const visibleUnread = filtered ? visibleItems.filter((item) => !item.readAt).length : unread;
   const seenKey = `autocare-shown-notifications:${userId}`;
+  const destination = (item) => {
+    if (!item.bookingId) return null;
+    const reference = encodeURIComponent(item.bookingReference || item.bookingId);
+    if (role === "technician") return `/dashboard?jobSearch=${reference}`;
+    if (role === "manager" && item.type === "job_assigned") return `/manager-jobs?jobSearch=${reference}`;
+    return `/bookings?query=${reference}`;
+  };
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -45,7 +52,8 @@ export default function NotificationBell({ userId, preferences }) {
           if (latest.length) {
             latest.forEach((item) => notify(`${item.title}: ${item.message}`,
               item.type === "ready_for_pickup" ? "success"
-                : /cancel|declin|fail/i.test(`${item.type} ${item.title}`) ? "warning" : "info"));
+                : /cancel|declin|fail/i.test(`${item.type} ${item.title}`) ? "warning" : "info",
+              destination(item) ? { label: "View", onClick: () => markRead(item) } : null));
           }
         }
       } catch { if (active) setError("Could not load notifications."); }
@@ -53,16 +61,17 @@ export default function NotificationBell({ userId, preferences }) {
     refresh();
     const timer = setInterval(refresh, 15000);
     return () => { active = false; clearInterval(timer); };
-  }, [userId, preferences?.bookingAlerts, preferences?.pickupAlerts]);
+  }, [userId, role, preferences?.bookingAlerts, preferences?.pickupAlerts]);
 
   const markRead = async (item) => {
+    const path = destination(item);
     try {
       if (!item.readAt) await apiRequest(`/api/notifications/${item.id}/read`, { method: "PATCH" });
       setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, readAt: new Date().toISOString() } : entry));
       setUnread((count) => Math.max(0, count - (item.readAt ? 0 : 1)));
-      setOpen(false);
-      if (item.bookingId) navigate("/bookings");
     } catch { setError("Could not mark notification as read."); }
+    setOpen(false);
+    if (path) navigate(path);
   };
 
   const markAllRead = async () => {

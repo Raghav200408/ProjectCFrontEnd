@@ -100,22 +100,22 @@ export default function ManagerDashboard() {
   const overdue = useMemo(() => bookings.filter((booking) => booking.preferredDate < todayKey
     && ACTIVE.has(booking.status)).length, [bookings, todayKey]);
   const attention = [
-    { label: "Overdue jobs", count: overdue, description: "Active work with an appointment date in the past.", urgent: true },
+    { label: "Overdue jobs", count: overdue, description: "Active work with an appointment date in the past.", urgent: true, path: "/bookings?status=overdue" },
     { label: "Bookings to confirm", count: bookings.filter((booking) => booking.status === "requested").length,
-      description: "New customer requests awaiting confirmation." },
+      description: "New customer requests awaiting confirmation.", path: "/bookings?status=requested" },
     { label: "Completed jobs to review", count: bookings.filter((booking) => booking.status === "completed").length,
-      description: "Review results before marking ready for pickup." },
+      description: "Review results before marking ready for pickup.", path: "/bookings?status=completed" },
   ];
   const stages = STAGES.map((stage) => ({ ...stage, count: bookings.filter((booking) => stage.statuses.includes(booking.status)).length }));
   const workshopTotal = stages.reduce((sum, stage) => sum + stage.count, 0);
   const largestStage = Math.max(1, ...stages.map((stage) => stage.count));
   const metrics = [
-    { label: "Appointments today", value: todayBookings.length, detail: "Scheduled for today", icon: FaCalendarCheck, tone: "red", path: "/bookings" },
+    { label: "Appointments today", value: todayBookings.length, detail: "Scheduled for today", icon: FaCalendarCheck, tone: "red", path: "/bookings?status=today" },
     { label: "Active jobs", value: bookings.filter((booking) => ACTIVE.has(booking.status)).length,
-      detail: `${overdue} overdue`, icon: FaTools, tone: "orange", path: "/manager-jobs" },
-    { label: "Awaiting confirmation", value: attention[1].count, detail: "Customer requests", icon: FaClipboardCheck, tone: "blue", path: "/bookings" },
+      detail: `${overdue} overdue`, icon: FaTools, tone: "orange", path: "/bookings?status=active" },
+    { label: "Awaiting confirmation", value: attention[1].count, detail: "Customer requests", icon: FaClipboardCheck, tone: "blue", path: "/bookings?status=requested" },
     { label: "Ready for pickup", value: bookings.filter((booking) => booking.status === "ready_for_pickup").length,
-      detail: "Awaiting customer pickup", icon: FaCar, tone: "green", path: "/bookings" },
+      detail: "Awaiting customer pickup", icon: FaCar, tone: "green", path: "/bookings?status=ready_for_pickup" },
   ];
   const activity = SLOTS.map((slot) => ({ time: slot, value: bookings.filter((booking) => booking.preferredDate === activityDate
     && !["cancelled", "rejected"].includes(booking.status) && timeSlot(booking.preferredTime) === slot).length }));
@@ -150,17 +150,17 @@ export default function ManagerDashboard() {
             <div className="manager-panel-heading"><h2>Needs attention</h2>
               <Link className="manager-text-link" to="/bookings">Open bookings <FaArrowRight aria-hidden="true" /></Link></div>
             <ul className="manager-attention-list">{attention.map((item) => (
-              <li key={item.label} data-urgent={item.urgent}><span className="manager-attention-count">{item.count}</span>
-                <div><strong>{item.label}</strong><p>{item.description}</p></div></li>
+              <li key={item.label} data-urgent={item.urgent}><Link className="manager-attention-link" to={item.path}><span className="manager-attention-count">{item.count}</span>
+                <div><strong>{item.label}</strong><p>{item.description}</p></div></Link></li>
             ))}</ul>
           </section>
           <section className="manager-dashboard-panel">
             <div className="manager-panel-heading"><h2>Live booking status</h2><p>{workshopTotal} open bookings</p></div>
             <ul className="manager-job-status-list">{stages.map((stage) => (
-              <li className="manager-job-status-row" key={stage.label} data-largest={stage.count > 0 && stage.count === largestStage}>
+              <li key={stage.label}><Link className="manager-job-status-row" to={`/bookings?status=${stage.statuses[0]}`} data-largest={stage.count > 0 && stage.count === largestStage}>
                 <span>{stage.label}</span><div className="manager-job-status-track" aria-hidden="true">
                   <i style={{ width: `${stage.count / largestStage * 100}%` }} /></div><strong>{stage.count}</strong>
-              </li>
+              </Link></li>
             ))}</ul>
           </section>
         </div>
@@ -192,14 +192,15 @@ export default function ManagerDashboard() {
 
         <section className="manager-dashboard-panel manager-schedule-panel">
           <div className="manager-panel-heading"><h2>Next appointments</h2>
-            <Link className="manager-text-link" to="/bookings">View bookings <FaArrowRight aria-hidden="true" /></Link></div>
+            <Link className="manager-text-link" to="/bookings?status=upcoming">View bookings <FaArrowRight aria-hidden="true" /></Link></div>
           <ReusableAgGrid label="Next appointments" className="manager-schedule-table"
             headers={["Date and time", "Vehicle", "Service", "Technician", "Status"]}
             emptyMessage="No upcoming appointments."
             rows={appointments.map((appointment) => ({
               id: appointment.id,
               cells: [
-                <strong key="time">{appointment.preferredDate} · {appointment.preferredTime || "Time not set"}</strong>,
+                <Link key="time" to={`/bookings?query=${encodeURIComponent(appointment.bookingReference || appointment.id)}`}>
+                  {appointment.preferredDate} · {appointment.preferredTime || "Time not set"}</Link>,
                 <strong key="vehicle">{appointment.vehicleName}</strong>,
                 appointment.serviceName,
                 appointment.technicianName,

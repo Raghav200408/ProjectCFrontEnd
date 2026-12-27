@@ -83,7 +83,7 @@ export default function AccountProfileLayout({ user, roleLabel, ...formProps }) 
         profilePhoto={<div className="cp-profile-photo">
           {settings?.profilePhoto ? <img src={settings.profilePhoto} alt="Your profile photo" />
             : <span aria-hidden="true">{user.firstName?.trim().charAt(0).toUpperCase() || "?"}</span>}
-          <input type="file" hidden ref={photoInput} aria-label="Profile photo"
+          {!formProps.readOnly && <><input type="file" hidden ref={photoInput} aria-label="Profile photo"
             accept="image/jpeg,image/png,image/webp" onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
@@ -94,7 +94,7 @@ export default function AccountProfileLayout({ user, roleLabel, ...formProps }) 
           </button>
           {settings?.profilePhoto && <button type="button" disabled={photoBusy} onClick={() => savePhoto(null)}>
             Remove Photo
-          </button>}
+          </button>}</>}
           {photoStatus && <small role={photoStatus.error ? "alert" : "status"}>{photoStatus.message}</small>}
         </div>}
       />

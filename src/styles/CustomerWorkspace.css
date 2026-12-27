@@ -1046,3 +1046,29 @@
 .cp-support-page .cp-support-hero small{margin-top:10px}
 .cp-support-page .cp-support-search-form button{padding:0 22px}
 @media(max-width:600px){.cp-support-page .cp-support-hero{padding:22px}.cp-support-page .cp-support-hero h1{font-size:24px}}
+
+.cp-profile-page .cp-profile-email-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.cp-profile-page .cp-profile-email-row label { flex: 1; min-width: 0; }
+.cp-profile-page .cp-profile-change-email {
+  flex: none;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  min-height: 42px;
+  border: 1px solid #ad192f;
+  border-radius: 8px;
+  background: #ad192f;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cp-profile-page .cp-profile-change-email:hover { background: #8d1024; }
+.cp-profile-page .cp-profile input[readonly] { background: #f5f7fa; color: #334155; }
+@container (max-width: 540px) {
+  .cp-profile-page .cp-profile-email-row { flex-direction: column; align-items: stretch; gap: 0; }
+  .cp-profile-page .cp-profile-change-email { align-self: flex-start; margin-bottom: 16px; }
+}

@@ -2,7 +2,6 @@ import PopupFormHeader from "./PopupFormHeader.jsx";
 import Skeleton from "./Skeleton.jsx";
 import { isDialogBackdropClick } from "./isDialogBackdropClick.js";
 import { useEffect, useRef, useState } from "react";
-import { FaPen, FaEye } from "react-icons/fa";
 import BookingDetailsModal from "./BookingDetailsModal.jsx";
 import { registerCustomer } from "../services/userService.js";
 import { getCustomerDetails, updateCustomer } from "../services/customerService.js";
@@ -10,6 +9,12 @@ import AddVehicleModal from "./AddVehicleModal.jsx";
 import AddBookingModal from "./AddBookingModal.jsx";
 import { bookingStatusLabel } from "../utils/bookingStatus.js";
 import "../styles/Bookings.css";
+
+function appointmentLabel(booking) {
+  if (booking.scheduledAt) return new Date(booking.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const date = booking.preferredDate ? new Date(`${booking.preferredDate}T12:00:00`).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "Date not set";
+  return `${date} · ${String(booking.preferredTime ?? "Time not set").replaceAll("_", " ")}`;
+}
 
 function CustomerModal({ customerId, onClose, onCreated, onUpdated, onActivityUpdated }) {
   const viewing = customerId != null;
@@ -109,36 +114,40 @@ function CustomerModal({ customerId, onClose, onCreated, onUpdated, onActivityUp
       </div>}
       {success && <p className="customer-success" role="status">{success}</p>}
       {viewing && !editing ? loading ? <Skeleton variant="form" label="Loading customer details" /> : details && <>
-        <h3>{details.customer.firstName} {details.customer.lastName}</h3>
+        <h3 className="customer-detail-name">{details.customer.firstName} {details.customer.lastName}</h3>
         <dl className="customer-detail-grid">
           <div><dt>Phone</dt><dd>{details.customer.phone || "—"}</dd></div>
           <div><dt>Email</dt><dd>{details.customer.email}</dd></div>
-          <div><dt>Status</dt><dd>{details.customer.status}</dd></div>
+          <div><dt>Account status</dt><dd className="customer-status-value">{details.customer.status === "active" ? "Active" : details.customer.status || "Unknown"}</dd></div>
           <div><dt>Total bookings</dt><dd>{details.bookings.length}</dd></div>
         </dl>
         <div className="customer-section-heading"><h3>Vehicles ({details.vehicles.length})</h3>
           <button type="button" className="customer-view-button customer-primary" disabled={details.customer.status !== "active"}
             onClick={() => { setSuccess(""); setAddingVehicle(true); }}>+ Add Vehicle</button></div>
         {details.vehicles.length ? <ul className="customer-detail-list">{details.vehicles.map((vehicle) => <li key={vehicle.id}>
-          <div className="customer-vehicle-title"><strong>{vehicle.make} {vehicle.model}</strong>
-            <button type="button" className="customer-vehicle-edit" title="Edit vehicle"
-              aria-label={`Edit ${vehicle.make} ${vehicle.model} ${vehicle.registrationNumber ?? ""}`}
-              onClick={() => { setSuccess(""); setEditingVehicle(vehicle); }}><FaPen aria-hidden="true" /></button></div>
-          <span>{vehicle.registrationNumber} · {vehicle.status}</span>
+          <div className="customer-detail-row"><div className="customer-detail-row-main"><strong>{[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Vehicle details unavailable"}</strong>
+            <span>Registration: {vehicle.registrationNumber || "Not provided"} · {vehicle.status === "active" ? "Active" : vehicle.status || "Status unknown"}</span></div>
+            <button type="button" className="customer-detail-action" aria-label={`Edit ${vehicle.make} ${vehicle.model} ${vehicle.registrationNumber ?? ""}`}
+              onClick={() => { setSuccess(""); setEditingVehicle(vehicle); }}>Edit vehicle</button></div>
         </li>)}</ul> : <p>No vehicles registered.</p>}
         <div className="customer-section-heading"><h3>Bookings ({details.bookings.length})</h3>
           <button type="button" className="customer-view-button customer-primary"
             disabled={details.customer.status !== "active" || !details.vehicles.some((vehicle) => vehicle.status === "active")}
             title={!details.vehicles.some((vehicle) => vehicle.status === "active") ? "Add an active vehicle first" : undefined}
             onClick={() => { setSuccess(""); setAddingBooking(true); }}>+ Add Booking</button></div>
-        {details.bookings.length ? <ul className="customer-detail-list">{details.bookings.map((booking) => <li key={booking.id}>
-          <div className="customer-vehicle-title"><strong>{booking.bookingReference}</strong>
-            <button type="button" className="customer-vehicle-edit" title="View booking details"
-              aria-label={`View booking ${booking.bookingReference}`}
-              onClick={() => { setSuccess(""); setViewingBookingId(booking.id); }}><FaEye aria-hidden="true" /></button></div>
-          <span>{bookingStatusLabel(booking.status)}{booking.rescheduledAt && <small className="booking-rescheduled-note">Rescheduled appointment</small>}</span>
-          <span>{booking.scheduledAt ? new Date(booking.scheduledAt).toLocaleString("en-IN") : `${booking.preferredDate} · ${booking.preferredTime.replaceAll("_", " ")}`}</span>
-        </li>)}</ul> : <p>No bookings yet.</p>}
+        {details.bookings.length ? <ul className="customer-detail-list">{details.bookings.map((booking) => {
+          const vehicle = booking.vehicle || details.vehicles.find((item) => item.id === booking.vehicleId);
+          const services = (booking.services?.length ? booking.services : [booking.service]).filter(Boolean).map((item) => item.name).filter(Boolean);
+          return <li key={booking.id}><div className="customer-detail-row"><div className="customer-detail-row-main">
+            <strong>{booking.bookingReference || `Booking #${booking.id}`}</strong>
+            <span>{[vehicle?.make, vehicle?.model].filter(Boolean).join(" ") || "Vehicle details unavailable"}{vehicle?.registrationNumber ? ` · ${vehicle.registrationNumber}` : ""}</span>
+            <span>{services.join(", ") || "Service details unavailable"}</span>
+            <span>Appointment: {appointmentLabel(booking)}</span>
+          </div><div className="customer-detail-row-side"><span className="customer-booking-status">{bookingStatusLabel(booking.status)}</span>
+            {booking.rescheduledAt && <small className="booking-rescheduled-note">Rescheduled appointment</small>}
+            <button type="button" className="customer-detail-action" aria-label={`View booking ${booking.bookingReference || booking.id}`}
+              onClick={() => { setSuccess(""); setViewingBookingId(booking.id); }}>View booking</button></div></div>
+        </li>; })}</ul> : <p>No bookings yet.</p>}
       </> : <form onSubmit={submit}>
         <fieldset className="customer-form" disabled={submitting}>
           <h3 className="popup-form-section">Contact details</h3>

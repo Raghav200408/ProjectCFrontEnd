@@ -174,7 +174,7 @@ export default function TechnicianDashboard({ managerMode = false }) {
         .filter((job) => !generalSearch || [job.bookingReference, job.bookingId, job.vehicle, job.registrationNumber, job.service, job.customerNotes, job.managerNotes].some((value) => String(value ?? "").toLowerCase().includes(generalSearch)))
         .filter((job) => !bookingSearch.trim() || [job.bookingReference, job.bookingId].some((value) => String(value ?? "").toLowerCase().includes(bookingSearch.trim().toLowerCase())))
         .filter((job) => {
-          if (bookingSearch.trim()) return true;
+          if (bookingSearch.trim() || generalSearch) return true;
           if (statusFilter === "in-progress")
             return job.assignmentStatus === "in_progress";
           if (statusFilter === "pending")

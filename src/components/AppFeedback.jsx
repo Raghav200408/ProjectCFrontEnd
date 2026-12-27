@@ -9,8 +9,8 @@ function emit(event) {
   listeners.forEach((listener) => listener(event));
 }
 
-export function notify(message, tone = "info") {
-  emit({ type: "toast", id: ++nextId, message: String(message), tone });
+export function notify(message, tone = "info", action = null) {
+  emit({ type: "toast", id: ++nextId, message: String(message), tone, action });
 }
 
 export function confirmAction(message, options = {}) {
@@ -66,10 +66,11 @@ export default function AppFeedback() {
   return (
     <>
       <div className="app-toast-stack" aria-live="polite" aria-atomic="false">
-        {toasts.map(({ id, message, tone }) => (
+        {toasts.map(({ id, message, tone, action }) => (
           <div key={id} className={`app-toast app-toast--${tone}`} role={tone === "error" ? "alert" : "status"}>
             <span className="app-toast-marker" aria-hidden="true" />
             <span>{message}</span>
+            {action && <button className="app-toast-action" type="button" onClick={() => { setToasts((current) => current.filter((item) => item.id !== id)); action.onClick(); }}>{action.label}</button>}
             <button type="button" aria-label="Dismiss notification" onClick={() => setToasts((current) => current.filter((item) => item.id !== id))}>×</button>
           </div>
         ))}
