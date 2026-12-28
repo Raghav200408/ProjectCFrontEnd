@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Skeleton from "../components/Skeleton.jsx";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, MessageCircle, Phone, Wrench, Car } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, MessageCircle, Phone, Wrench, Car, Menu, X, Layers, Package, CircleHelp, MapPin, ChevronRight, LogIn, UserPlus } from "lucide-react";
 import WorkshopBrand from "../components/WorkshopBrand.jsx";
 import Contact from "./Contact.jsx";
 import hero from "../assets/landing-hero.jpg";
@@ -86,6 +86,19 @@ function BookingForm({ options, selected, choose }) {
 }
 
 export default function Home() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggleRef = useRef(null);
+  const menuCloseRef = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = event => { if (event.key === "Escape") setMenuOpen(false); };
+    menuCloseRef.current?.focus();
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      menuToggleRef.current?.focus({ preventScroll: true });
+    };
+  }, [menuOpen]);
   const user = useSessionUser();
   const [items, setItems] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -109,16 +122,40 @@ export default function Home() {
         <div className="vp-actions"><a href={phone.href}><Phone />{phone.value}</a><a href={whatsapp}><MessageCircle />WhatsApp us</a></div>
       </div></div>
       <header className="vp-wrap vp-row vp-header">
+        <button ref={menuToggleRef} type="button" className="vp-menu-toggle" aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen} aria-controls="landing-menu" onClick={() => setMenuOpen(open => !open)}>
+          {menuOpen ? <X /> : <Menu />}
+        </button>
         <WorkshopBrand />
-        <nav aria-label="Main"><a href="#services">Services</a><a href="#parts">Parts</a><a href="#how">How it works</a><a href="#contact">Contact</a></nav>
+        {menuOpen && <button type="button" className="vp-menu-backdrop" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
+        <div id="landing-menu" className={`vp-menu${menuOpen ? " is-open" : ""}`} onClick={event => {
+          if (event.target.closest("a")) setMenuOpen(false);
+        }}>
+        <div className="vp-drawer-heading">
+          <WorkshopBrand />
+          <button ref={menuCloseRef} type="button" className="vp-menu-close" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button>
+        </div>
+        <span className="vp-drawer-label">Explore</span>
+        <nav aria-label="Main">
+          {[["Services", "services", Layers], ["Parts", "parts", Package], ["How it works", "how", CircleHelp], ["Contact", "contact", MapPin]].map(([label, target, Icon]) => (
+            <a key={target} href={`#${target}`}><Icon className="vp-drawer-icon" /><span>{label}</span><ChevronRight className="vp-drawer-chevron" /></a>
+          ))}
+        </nav>
+        <span className="vp-drawer-label vp-drawer-account">Account</span>
         <div className="vp-actions">
           {user ? <Link to="/dashboard">Dashboard</Link> : (
             <>
-              <Link to="/login">Log in</Link>
-              <Link className="vp-signup" to="/register">Sign up</Link>
+              <Link to="/login"><LogIn className="vp-drawer-icon" />Log in</Link>
+              <Link className="vp-signup" to="/register"><UserPlus className="vp-drawer-icon" />Sign up</Link>
             </>
           )}
           <a className="vp-btn" href="#booking">Book a service <ArrowRight /></a>
+        </div>
+        <div className="vp-mobile-contact">
+          <span className="vp-drawer-label">Contact us</span>
+          <a href={phone.href}><Phone /> <span>{phone.value}</span></a>
+          <a href={whatsapp}><MessageCircle /> <span>WhatsApp us</span></a>
+        </div>
         </div>
       </header>
       <main>

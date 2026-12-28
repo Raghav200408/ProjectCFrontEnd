@@ -1,11 +1,11 @@
-@font-face{font-family:Workshop;src:url("../assets/landing-font.woff2") format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";src:url("../assets/landing-font.woff2") format("woff2");font-weight:400 800;font-display:swap}
 .workshop{
   --brand:#d3141b;--ink:#0b1426;--paper:#eef2f8;
-  background:white;color:var(--ink);font:500 16px/1.55 Workshop,system-ui,sans-serif;
+  background:white;color:var(--ink);font:400 16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;
   overflow-wrap:anywhere;
 }
 .workshop :is(h1,h2,h3,p,fieldset,ul){margin:0;padding:0;border:none}
-.workshop :is(h1,h2,h3){color:inherit;line-height:1.15;font-weight:800;letter-spacing:-.035em}
+.workshop :is(h1,h2,h3){color:inherit;line-height:1.2;font-weight:700;letter-spacing:-.025em}
 .workshop h1{font-size:clamp(40px,4.8vw,60px);line-height:1.06}
 .workshop h1 span{color:#ff4d52}
 .workshop h2{font-size:clamp(29px,3.3vw,44px)}
@@ -54,6 +54,9 @@
 .vp-card-body{padding:20px;flex:1}
 .vp-card-body p,.vp-process p,.vp-contact small,.vp-box small{font-size:14px;color:#44516b;margin:0}
 .vp-card-body strong,.vp-total strong{color:#bf121b;font-size:21px}
+.workshop .vp-card-body h3{font-size:clamp(20px,1.8vw,28px);font-weight:700;letter-spacing:-.025em;line-height:1.25}
+.workshop .vp-card-body strong{font-weight:700}
+.workshop .vp-card-body :is(p,small){font-weight:400;line-height:1.55}
 .workshop .vp-outline{margin-top:auto;color:var(--brand);border-color:currentColor;background:white}
 .workshop .vp-outline:hover{background:#fff1f1}
 .vp-photo,.vp-art{position:relative;aspect-ratio:3/2;overflow:hidden}
@@ -217,4 +220,67 @@
   .vp-header .vp-brand small{font-size:8px;letter-spacing:.06em}
   .vp-header .vp-actions .vp-btn{padding:9px 6px}
   .vp-info .vp-actions .vp-btn{flex:1;white-space:nowrap}
+}
+
+/* Landing navigation */
+.vp-menu{display:contents}
+.workshop :is(.vp-menu-toggle,.vp-menu-close,.vp-menu-backdrop){display:none}
+.vp-drawer-heading,.vp-drawer-label,.vp-drawer-icon,.vp-drawer-chevron,.vp-mobile-contact{display:none}
+@media(max-width:760px){
+  .workshop .vp-strip{display:none}
+  .workshop .vp-header{position:relative;z-index:20;flex-wrap:nowrap;justify-content:flex-start;gap:12px}
+  .workshop .vp-menu-toggle{
+    display:inline-flex;align-items:center;justify-content:center;order:-1;
+    width:44px;height:44px;flex:none;border:1px solid #d7dce5;
+    border-radius:10px;color:var(--ink);background:#fff;
+  }
+  .workshop .vp-menu-toggle svg{width:24px;height:24px}
+  .workshop .vp-menu{
+    display:none;position:fixed;top:0;bottom:0;left:0;right:auto;z-index:22;
+    width:min(320px,85vw);padding:0;background:#fff;
+    box-shadow:8px 0 24px #0b142626;overflow-y:auto;
+  }
+  .workshop .vp-menu-backdrop{display:block;position:fixed;inset:0;z-index:21;background:#0b142680}
+  .workshop .vp-menu.is-open{display:flex;flex-direction:column;align-items:stretch;gap:0}
+  .workshop .vp-drawer-heading{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:22px 16px;background:linear-gradient(135deg,#0b1426,#23334e);color:#fff;
+    border-bottom:3px solid var(--brand);
+  }
+  .workshop .vp-drawer-heading .vp-brand{gap:9px;color:#fff;font-size:17px}
+  .workshop .vp-drawer-heading .vp-brand small{color:#ff8589;font-size:9px}
+  .workshop .vp-menu-close{
+    display:inline-flex;align-items:center;justify-content:center;flex:none;
+    width:36px;height:36px;border-radius:10px;background:#ffffff1a;color:#fff;
+  }
+  .workshop .vp-drawer-label{
+    display:block;margin:22px 20px 8px;color:#59677d;font-size:11px;
+    font-weight:800;letter-spacing:.13em;text-transform:uppercase;
+  }
+  .workshop .vp-menu nav{
+    order:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;
+    width:100%;padding:0 12px;font-size:15px;
+  }
+  .workshop .vp-menu nav a{
+    display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:10px;
+    color:var(--ink);text-decoration:none;
+  }
+  .workshop .vp-menu nav a:hover,.workshop .vp-menu nav a:focus-visible{background:#f0f3f8}
+  .workshop .vp-menu .vp-drawer-icon{display:block;color:var(--brand);width:20px;height:20px}
+  .workshop .vp-menu nav a span{flex:1}
+  .workshop .vp-menu .vp-drawer-chevron{display:block;width:16px;height:16px;color:#8190a7}
+  .workshop .vp-drawer-account{margin-top:20px;padding-top:16px;border-top:1px solid #e6e9ef}
+  .workshop .vp-menu .vp-actions{
+    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+    gap:9px;flex:none;padding:0 16px 20px;
+  }
+  .workshop .vp-menu .vp-actions>a:not(.vp-btn){
+    display:flex;align-items:center;gap:12px;padding:11px 12px;
+    border:1px solid #d7dce5;border-radius:10px;
+  }
+  .workshop .vp-menu .vp-btn{padding:12px 14px}
+  .workshop .vp-mobile-contact{display:flex;flex-direction:column;gap:4px;padding:0 16px 24px;border-top:1px solid #e6e9ef}
+  .workshop .vp-mobile-contact .vp-drawer-label{margin:16px 4px 4px}
+  .workshop .vp-mobile-contact a{display:flex;align-items:center;gap:12px;padding:10px 4px;font-size:14px;color:#34445d}
+  .workshop .vp-mobile-contact svg{color:var(--brand)}
 }
