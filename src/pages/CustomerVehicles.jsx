@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LuArrowRight, LuCalendarDays, LuCarFront, LuPlus, LuX } from "react-icons/lu";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
+import ListPagination, { LIST_PAGE_SIZE } from "../components/ListPagination.jsx";
 import { Empty, PageHeader, PortalPageState } from "../components/portal/PortalUi.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { date, statusLabel } from "../components/portal/portalFormat.js";
@@ -56,10 +57,12 @@ function VehicleDetails({ vehicle, onClose }) {
 
 export default function CustomerVehicles() {
   const user = useSessionUser();
-  const portal = usePortalData();
+  const portal = usePortalData({ resources: ["vehicles", "bookings"] });
   const [addingVehicle, setAddingVehicle] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [page, setPage] = useState(1);
   const [now] = useState(() => Date.now());
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(portal.data.vehicles.length / LIST_PAGE_SIZE)));
   const serviceDates = new Map();
 
   for (const booking of portal.data.bookings) {
@@ -89,7 +92,7 @@ export default function CustomerVehicles() {
         />
         {portal.data.vehicles.length ? (
           <div className="my-vehicles-grid">
-            {portal.data.vehicles.map((vehicle) => {
+            {portal.data.vehicles.slice((currentPage - 1) * LIST_PAGE_SIZE, currentPage * LIST_PAGE_SIZE).map((vehicle) => {
               const { last, next } = serviceDates.get(vehicle.id) ?? {};
               const summary = [vehicle.manufacturingYear, vehicle.fuel && statusLabel(vehicle.fuel)].filter(Boolean).join(" · ");
               return (
@@ -129,6 +132,7 @@ export default function CustomerVehicles() {
             })}
           </div>
         ) : <Empty text="No vehicles added yet" />}
+        <ListPagination page={page} total={portal.data.vehicles.length} onPageChange={setPage} />
         {addingVehicle && (
           <AddVehicleModal
             customer={{ id: user?.id ?? user?.userId, firstName: user?.firstName, lastName: user?.lastName }}

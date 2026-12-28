@@ -1,27 +1,35 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Skeleton from "../components/Skeleton.jsx";
-import { usePortalData } from "../components/portal/usePortalData.js";
+import ListPagination, { LIST_PAGE_SIZE } from "../components/ListPagination.jsx";
 import { BookingTable, PageHeader, PortalPageState } from "../components/portal/PortalUi.jsx";
 import PortalSearch from "../components/portal/PortalSearch.jsx";
-import { date, name, statusLabel } from "../components/portal/portalFormat.js";
+import { useDebouncedValue } from "../hooks/useDebouncedValue.js";
+import { listBookings } from "../services/bookingService.js";
 
 const BookingInspectionResultsModal = lazy(
   () => import("../components/BookingInspectionResultsModal.jsx"),
 );
 
 export default function ManagerHistory() {
-  const portal = usePortalData();
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [search, setSearch] = useState("");
-  const query = search.trim().toLowerCase();
-  const historyRows = portal.data.bookings.filter((booking) => {
-    if (!["completed", "cancelled"].includes(booking.status)) return false;
-    return [
-      booking.bookingReference, booking.vehicle?.make, booking.vehicle?.model,
-      booking.vehicle?.registrationNumber, name(booking.service),
-      booking.preferredDate, date(booking.preferredDate), statusLabel(booking.status),
-    ].join(" ").toLowerCase().includes(query);
-  });
+  const query = useDebouncedValue(search.trim());
+  const [page, setPage] = useState(0);
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    listBookings({ status: "completed,cancelled", query, page, size: LIST_PAGE_SIZE })
+      .then((data) => { if (active) setResult(data); })
+      .catch((failure) => { if (active) setError(failure.message || "Unable to load service history."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [query, page, retry]);
   const actionColumns = [{
     key: "result",
     label: "Result",
@@ -37,12 +45,11 @@ export default function ManagerHistory() {
     ),
   }];
 
-  return <PortalPageState {...portal}><div className="customer-portal">
+  return <PortalPageState loading={loading && !result} error={error} onRetry={() => setRetry((value) => value + 1)}><div className="customer-portal">
     <PageHeader title="Service History" subtitle="View completed and cancelled service records across all customers." />
-    <PortalSearch label="Search service history" placeholder="Booking ref, vehicle, or service" value={search} onChange={setSearch} />
-    {query && !historyRows.length
-      ? <p role="status">No service records match your search.</p>
-      : <BookingTable rows={historyRows} actionColumns={actionColumns} />}
+    <PortalSearch label="Search service history" placeholder="Booking ref, vehicle, or service" value={search} onChange={(value) => { setSearch(value); setPage(0); }} />
+    <BookingTable rows={result?.content ?? []} actionColumns={actionColumns} pageSize={0} />
+    <ListPagination page={page + 1} total={result?.totalElements ?? 0} onPageChange={(next) => setPage(next - 1)} />
     {selectedBooking && (
       <Suspense fallback={<Skeleton label="Loading results" />}>
         <BookingInspectionResultsModal

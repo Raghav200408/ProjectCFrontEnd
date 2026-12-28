@@ -49,7 +49,7 @@ export default function BookingProgressModal({ booking, customerSummary = false 
     if (customerSummary) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") refresh();
-    }, 5000);
+    }, 30000);
     return () => window.clearInterval(timer);
   }, [refresh, customerSummary]);
 

@@ -23,14 +23,15 @@ export const updateService = (id, body) => apiRequest(`/api/services/${id}`, { m
 export const getManagedCatalogs = () => all("/api/serviceCatalogs/management");
 export const getManagedServices = () => all("/api/services/management");
 
-export async function loadCustomerPortal(customerId, role = "customer") {
+export async function loadCustomerPortal(customerId, role = "customer", resources = ["vehicles", "bookings", "catalogs", "services"]) {
+  const needed = new Set(resources);
   const vehiclePath = role === "manager" ? "/api/vehicles" : `/api/vehicles?customerId=${customerId}`;
   const bookingPath = role === "manager" ? "/api/bookings" : `/api/bookings?customerId=${customerId}`;
   const [vehicles, bookings, catalogs, services] = await Promise.all([
-    all(vehiclePath),
-    all(bookingPath),
-    getCatalogs(),
-    getServices(),
+    needed.has("vehicles") ? all(vehiclePath) : [],
+    needed.has("bookings") ? all(bookingPath) : [],
+    needed.has("catalogs") ? getCatalogs() : [],
+    needed.has("services") ? getServices() : [],
   ]);
   const catalogMap = Object.fromEntries(
     catalogs.map((item) => [item.id, item]),
@@ -47,10 +48,10 @@ export async function loadCustomerPortal(customerId, role = "customer") {
     services,
     bookings: bookings.map((booking) => ({
       ...booking,
-      vehicle: vehicleMap[booking.vehicleId],
+      vehicle: vehicleMap[booking.vehicleId] ?? booking.vehicle,
       service: booking.serviceCatalogId
-        ? catalogMap[booking.serviceCatalogId]
-        : serviceMap[booking.serviceId],
+        ? catalogMap[booking.serviceCatalogId] ?? { name: booking.serviceName }
+        : serviceMap[booking.serviceId] ?? { name: booking.serviceName },
     })),
   };
 }

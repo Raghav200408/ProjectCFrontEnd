@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FaBell } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/apiClient.js";
+import ListPagination from "./ListPagination.jsx";
 import { notify } from "./AppFeedback.jsx";
 import "../styles/NotificationBell.css";
 
@@ -10,12 +11,14 @@ export default function NotificationBell({ userId, role, preferences }) {
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
   const navigate = useNavigate();
   const filtered = preferences?.bookingAlerts === false || preferences?.pickupAlerts === false;
   const visibleItems = items.filter((item) => {
     if (item.type === "ready_for_pickup") return preferences?.pickupAlerts !== false;
     return !item.bookingId || preferences?.bookingAlerts !== false;
   });
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(visibleItems.length / 20)));
   const visibleUnread = filtered ? visibleItems.filter((item) => !item.readAt).length : unread;
   const seenKey = `autocare-shown-notifications:${userId}`;
   const destination = (item) => {
@@ -31,6 +34,7 @@ export default function NotificationBell({ userId, role, preferences }) {
     let active = true;
     const refresh = async () => {
       try {
+        if (document.visibilityState !== "visible") return;
         const [list, count] = await Promise.all([
           apiRequest("/api/notifications"),
           apiRequest("/api/notifications/unread-count"),
@@ -59,8 +63,9 @@ export default function NotificationBell({ userId, role, preferences }) {
       } catch { if (active) setError("Could not load notifications."); }
     };
     refresh();
-    const timer = setInterval(refresh, 15000);
-    return () => { active = false; clearInterval(timer); };
+    const timer = setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { active = false; clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
   }, [userId, role, preferences?.bookingAlerts, preferences?.pickupAlerts]);
 
   const markRead = async (item) => {
@@ -105,9 +110,10 @@ export default function NotificationBell({ userId, role, preferences }) {
       {!visibleItems.length && !error && <p className="notification-bell-empty">
         {filtered ? "No notifications to show." : "No notifications yet."}
       </p>}
-      <div className="notification-bell-list">{visibleItems.map((item) => <button type="button" key={item.id} className={`notification-bell-item ${item.readAt ? "" : "unread"}`} onClick={() => markRead(item)}>
+      <div className="notification-bell-list">{visibleItems.slice((currentPage - 1) * 20, currentPage * 20).map((item) => <button type="button" key={item.id} className={`notification-bell-item ${item.readAt ? "" : "unread"}`} onClick={() => markRead(item)}>
         <strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.createdAt).toLocaleString()}</small>
       </button>)}</div>
+      <ListPagination page={currentPage} total={visibleItems.length} onPageChange={setPage} />
     </div>}
   </div>;
 }

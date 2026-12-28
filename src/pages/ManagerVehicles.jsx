@@ -7,7 +7,7 @@ import { date, name, statusLabel } from "../components/portal/portalFormat.js";
 import PortalSearch from "../components/portal/PortalSearch.jsx";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 import { getCustomer } from "../services/customerPortalService.js";
-import { listCustomers } from "../services/customerService.js";
+import { loadBookingOptions } from "../services/bookingService.js";
 import "../styles/Customers.css";
 import "../styles/CustomerVehicles.css";
 import "../styles/ManagerVehicles.css";
@@ -105,7 +105,7 @@ function VehicleDetails({ vehicle, bookings, onClose, onViewReport }) {
 }
 
 export default function ManagerVehicles() {
-  const portal = usePortalData();
+  const portal = usePortalData({ resources: ["vehicles", "bookings"] });
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
   const [reportBooking, setReportBooking] = useState(null);
@@ -113,7 +113,7 @@ export default function ManagerVehicles() {
 
   useEffect(() => {
     let active = true;
-    listCustomers()
+    loadBookingOptions("/api/users?role=customer")
       .then((records) => { if (active) setCustomers(records); })
       .catch(() => {});
     return () => { active = false; };

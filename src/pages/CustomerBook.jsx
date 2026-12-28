@@ -44,7 +44,7 @@ const vehicleSelectStyles = {
 
 export default function CustomerBook() {
   const user = useSessionUser();
-  const portal = usePortalData();
+  const portal = usePortalData({ resources: ["vehicles", "catalogs", "services"] });
   return (
     <PortalPageState {...portal}>
       <div className="customer-portal customer-book">
