@@ -86,3 +86,4 @@
 @media (max-width: 850px) {
   .support-content { grid-template-columns: minmax(0, 1fr); }
 }
+.cp-support-actions .support-calendar-icon { align-self: flex-end; }

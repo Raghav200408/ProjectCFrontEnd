@@ -711,3 +711,10 @@
 .cp-step-hint { margin: 4px 0 0; color: #748198; font-size: 12px; }
 .cp-confirm-grid > .cp-confirm-location { grid-column: span 2; font-size: 13px; }
 @media (max-width: 700px) { .cp-step-wrap > i { width: 32px; } .cp-confirm-grid > .cp-confirm-location { grid-column: 1 / -1; } }
+.booking-actions-item--reschedule svg { margin-inline-start: auto; }
+.cp-stat > span { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .cp-stat { gap: 6px; }
+  .cp-stat > span { width: 28px; height: 28px; }
+  .cp-stat small { white-space: nowrap; }
+}

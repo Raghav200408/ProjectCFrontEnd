@@ -79,6 +79,47 @@ function CustomerBookings() {
     }
   };
 
+  const renderStatus = (booking) => (
+    <div>
+      <span className={`booking-status booking-status--${booking.status}`}>
+        {customerBookingStatusLabel(booking.status)}
+      </span>
+      {booking.status === "cancelled" && <small className="booking-rescheduled-note">
+        Cancelled by {booking.cancelledBy || "unknown"}{booking.cancellationReason ? ` · ${booking.cancellationReason}` : " · Reason unavailable"}
+      </small>}
+      {booking.rescheduledAt && <small className="booking-rescheduled-note">Rescheduled appointment</small>}
+    </div>
+  );
+
+  const renderResultAction = (booking) => (
+    (["completed", "ready_for_pickup", "in_progress", "paused", "waiting_for_parts", "all_parts_arrived"].includes(booking.status)) &&
+    <button type="button" className="booking-view-result-button"
+      onClick={() => booking.status === "ready_for_pickup" ? setResultBooking(booking) : setProgressBooking(booking)}>
+      {booking.status === "ready_for_pickup" ? "View Result" : "View Progress"}
+    </button>
+  );
+
+  const renderBookingActions = (booking) => (
+    <BookingActions reference={booking.bookingReference}
+      disabled={confirmingId !== null} updating={confirmingId === booking.id}
+      available={{
+        view: true,
+        ...(!isCustomer && {
+          confirm: booking.status === "requested",
+          assign: booking.status === "confirmed" && booking.technicians?.length === 0,
+        }),
+        reschedule: ["requested", "confirmed", "assigned"].includes(booking.status),
+        cancel: !["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status),
+      }}
+      onAction={(action) => {
+        if (action === "view") setDetailsBookingId(booking.id);
+        else if (action === "reschedule") { setSuccess(""); setActionError(""); setRescheduling(booking); }
+        else if (action === "assign") {
+          setActionError(""); setSuccess(""); setAssigningBooking(booking);
+        } else if (action) handleStatusAction(booking, action);
+      }} />
+  );
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -175,7 +216,7 @@ function CustomerBookings() {
           </div>
         ) : (
           <>
-            <div className="bookings-table-wrap">
+            <div className="bookings-table-wrap bookings-desktop">
               <ReusableAgGrid
                 label={isCustomer ? "Your service bookings" : "Customer bookings"}
                 captionClassName="bookings-table-caption"
@@ -220,44 +261,40 @@ function CustomerBookings() {
                         {booking.bookingIds?.length > 1 && (
                           <small>{booking.bookingIds.length} services in this booking</small>
                         )}</div>,
-                        <div key="cell-5"><span
-                          className={`booking-status booking-status--${booking.status}`}
-                        >
-                          {customerBookingStatusLabel(booking.status)}
-                        </span>{booking.status === "cancelled" && <small className="booking-rescheduled-note">Cancelled by {booking.cancelledBy || "unknown"}{booking.cancellationReason ? ` · ${booking.cancellationReason}` : " · Reason unavailable"}</small>}{booking.rescheduledAt && <small className="booking-rescheduled-note">Rescheduled appointment</small>}</div>,
-                        <div key="cell-7">{(["completed", "ready_for_pickup"].includes(booking.status)
-                          || ["in_progress", "paused", "waiting_for_parts", "all_parts_arrived"].includes(booking.status)) && <button
-                          type="button"
-                          className="booking-view-result-button"
-                          onClick={() => booking.status === "ready_for_pickup"
-                            ? setResultBooking(booking) : setProgressBooking(booking)}
-                        >
-                          {booking.status === "ready_for_pickup" ? "View Result" : "View Progress"}
-                        </button>}</div>,
-                        <div key="cell-8"><BookingActions
-                          reference={booking.bookingReference}
-                          disabled={confirmingId !== null}
-                          updating={confirmingId === booking.id}
-                          available={{
-                            view: true,
-                            ...(!isCustomer && {
-                              confirm: booking.status === "requested",
-                              assign: booking.status === "confirmed" && booking.technicians?.length === 0,
-                            }),
-                            reschedule: ["requested", "confirmed", "assigned"].includes(booking.status),
-                            cancel: !["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status),
-                          }}
-                          onAction={(action) => {
-                            if (action === "view") setDetailsBookingId(booking.id);
-                            else if (action === "reschedule") { setSuccess(""); setActionError(""); setRescheduling(booking); }
-                            else if (action === "assign") {
-                              setActionError(""); setSuccess(""); setAssigningBooking(booking);
-                            } else if (action) handleStatusAction(booking, action);
-                          }} /></div>,
+                        <div key="cell-5">{renderStatus(booking)}</div>,
+                        <div key="cell-7">{renderResultAction(booking)}</div>,
+                        <div key="cell-8">{renderBookingActions(booking)}</div>,
                       ],
                     }))}
               />
             </div>
+            <section className="bookings-mobile" aria-label="Your service bookings">
+              <h3>Your service bookings</h3>
+              {result.content.map((booking) => (
+                <article className="booking-mobile-card" key={booking.id}>
+                  <header>
+                    <span className="booking-mobile-label">Booking reference</span>
+                    <strong className="booking-reference">{booking.bookingReference}</strong>
+                    {renderStatus(booking)}
+                  </header>
+                  <dl>
+                    <div><dt>Date &amp; time</dt><dd>{booking.scheduledAt
+                      ? new Date(booking.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+                      : <>{booking.preferredDate}<small>Preferred: {booking.preferredTime?.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase())}</small></>}
+                    </dd></div>
+                    <div><dt>Vehicle</dt><dd>{booking.vehicle
+                      ? <>{booking.vehicle.make} {booking.vehicle.model}<small>{booking.vehicle.registrationNumber}</small></>
+                      : `Vehicle #${booking.vehicleId}`}</dd></div>
+                    <div><dt>Service</dt><dd>{booking.services?.length
+                      ? booking.services.map((service) => service.name).join(", ")
+                      : booking.service?.name ?? (booking.serviceCatalogId != null ? `Package #${booking.serviceCatalogId}` : `Service #${booking.serviceId}`)}
+                      {booking.bookingIds?.length > 1 && <small>{booking.bookingIds.length} services in this booking</small>}
+                    </dd></div>
+                  </dl>
+                  <footer>{renderBookingActions(booking)}{renderResultAction(booking)}</footer>
+                </article>
+              ))}
+            </section>
             <div className="bookings-pagination">
               <span>
                 Showing {page * 20 + 1}–{page * 20 + result.content.length} of{" "}

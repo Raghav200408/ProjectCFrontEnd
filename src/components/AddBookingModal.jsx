@@ -178,6 +178,7 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
               {!fixedCustomer && !registering && <label className="booking-form-wide">Customer name or phone
                 <Select
                   classNamePrefix="booking-picker"
+                  menuPlacement="bottom"
                   isClearable
                   isSearchable
                   menuIsOpen={customerNotFound ? false : undefined}
@@ -220,6 +221,7 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
                 <strong>Service or package</strong>
                 <Select
                   classNamePrefix="booking-picker"
+                  menuPlacement="bottom"
                   isMulti
                   options={[
                     ...options.packages.map((item) => ({ value: `package:${item.id}`, label: item.name })),

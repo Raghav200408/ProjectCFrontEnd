@@ -505,7 +505,7 @@ export default function TechnicianJobDetails({ managerMode = false }) {
                       </div>
                       <div>
                         <dt>
-                          <FaCalendarAlt /> Scheduled Time
+                          Scheduled Time <FaCalendarAlt aria-hidden="true" />
                         </dt>
                         <dd>{formatScheduled(details)}</dd>
                       </div>

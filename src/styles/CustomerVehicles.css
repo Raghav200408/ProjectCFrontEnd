@@ -78,6 +78,7 @@
 .my-vehicle-service > div + div { padding-left: 8px; border-left: 1px solid var(--vehicle-border); }
 .my-vehicle-service dt { display: flex; align-items: center; gap: 5px; color: #516179; font-weight: 500; }
 .my-vehicle-service dt svg { flex: none; color: var(--vehicle-accent); }
+.my-vehicle-service .vehicle-calendar-label svg { margin-inline-start: auto; }
 .my-vehicle-service dd { margin: 3px 0 0; color: #13213a; font-weight: 700; }
 
 .my-vehicle-view, .my-vehicle-details button {
