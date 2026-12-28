@@ -42,6 +42,7 @@ function ManagerBookings() {
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
   const [status, setStatus] = useState(() => searchParams.get("status") ?? "");
   const [query, setQuery] = useState(() => searchParams.get("query") ?? "");
+  const [dateView, setDateView] = useState(() => searchParams.get("dateView") ?? "");
   const searchTerm = useDebouncedValue(query.trim());
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
@@ -63,6 +64,7 @@ function ManagerBookings() {
 
   useEffect(() => {
     setStatus(searchParams.get("status") ?? "");
+    setDateView(searchParams.get("dateView") ?? "");
     setQuery(searchParams.get("query") ?? "");
     setPage(0);
   }, [searchParams]);
@@ -115,7 +117,7 @@ function ManagerBookings() {
     let cancelled = false;
     setLoading(true);
     setError("");
-    searchBookings({ status, customerId, page, query: searchTerm })
+    searchBookings({ status, dateView, customerId, page, query: searchTerm })
       .then((data) => {
         if (!cancelled) setResult(data);
       })
@@ -128,7 +130,7 @@ function ManagerBookings() {
     return () => {
       cancelled = true;
     };
-  }, [status, customerId, page, retry, searchTerm]);
+  }, [status, dateView, customerId, page, retry, searchTerm]);
 
   return (
     <section className="bookings-page" aria-labelledby="bookings-heading">
@@ -261,12 +263,26 @@ function ManagerBookings() {
           <input type="search" maxLength={100} aria-label="Search bookings" placeholder="Search reference, customer, vehicle or service" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
           <select aria-label="Filter booking status" value={status} onChange={(event) => changeFilter(event.target.value)}>
             <option value="">All bookings</option>
-            <option value="today">Appointments today</option>
-            <option value="upcoming">Upcoming appointments</option>
-            <option value="active">Active jobs</option>
-            <option value="overdue">Overdue jobs</option>
-            <option value="assigned">Assigned</option>
-            {bookingStatusTabs.map((tab) => <option key={tab.status} value={tab.status}>{tab.label}</option>)}
+            <option value="requested">Awaiting confirmation</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="in_progress,paused,waiting_for_parts,all_parts_arrived,assigned">In service</option>
+            <option value="completed">Manager review</option>
+            <option value="ready_for_pickup">Ready for pickup</option>
+            <option value="cancelled,rejected">Cancelled or declined</option>
+          </select>
+          <select aria-label="Filter booking date" value={dateView} onChange={(event) => {
+            const nextView = event.target.value;
+            setDateView(nextView);
+            setPage(0);
+            const next = new URLSearchParams(searchParams);
+            if (nextView) next.set("dateView", nextView);
+            else next.delete("dateView");
+            setSearchParams(next);
+          }}>
+            <option value="">Any date</option>
+            <option value="today">Today</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="overdue">Overdue</option>
           </select>
         </div>
 

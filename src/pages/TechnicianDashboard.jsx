@@ -95,7 +95,7 @@ export default function TechnicianDashboard({ managerMode = false }) {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [startingId, setStartingId] = useState(null);
-  const [statusFilter, setStatusFilter] = useState("pending");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [bookingSearch, setBookingSearch] = useState("");
   const [searchParams] = useSearchParams();
   const generalSearch = (searchParams.get("jobSearch") ?? "").trim().toLowerCase();
@@ -174,15 +174,10 @@ export default function TechnicianDashboard({ managerMode = false }) {
         .filter((job) => !generalSearch || [job.bookingReference, job.bookingId, job.vehicle, job.registrationNumber, job.service, job.customerNotes, job.managerNotes].some((value) => String(value ?? "").toLowerCase().includes(generalSearch)))
         .filter((job) => !bookingSearch.trim() || [job.bookingReference, job.bookingId].some((value) => String(value ?? "").toLowerCase().includes(bookingSearch.trim().toLowerCase())))
         .filter((job) => {
-          if (bookingSearch.trim() || generalSearch) return true;
           if (statusFilter === "in-progress")
-            return job.assignmentStatus === "in_progress";
+            return ["in_progress", "paused"].includes(job.assignmentStatus);
           if (statusFilter === "pending")
             return ["assigned", "accepted"].includes(job.assignmentStatus);
-          if (statusFilter === "paused") return job.assignmentStatus === "paused";
-          if (statusFilter === "scheduled")
-            return ["assigned", "accepted"].includes(job.assignmentStatus) &&
-              Boolean(job.preferredDate) && job.preferredDate > localDateKey();
           return true;
         })
         .sort((left, right) =>
@@ -267,11 +262,11 @@ export default function TechnicianDashboard({ managerMode = false }) {
               {!loading && !error && <p>{jobs.length} assigned {jobs.length === 1 ? "job" : "jobs"}</p>}
             </div>
             {!managerMode && <button type="button" className="technician-new-job" onClick={() => setStatusFilter("pending")}>
-              <FaPlus aria-hidden="true" /> Start New Job
+              <FaPlus aria-hidden="true" /> Ready to start
             </button>}
           </header>
           <nav className="technician-assigned-filters" aria-label="Job status">
-            {[["in-progress", "In progress"], ["pending", "Ready to start"], ["paused", "Paused"], ["scheduled", "Scheduled"]].map(([value, label]) => (
+            {[["all", "All jobs"], ["pending", "Ready to start"], ["in-progress", "In progress"]].map(([value, label]) => (
               <button type="button" key={value} aria-pressed={statusFilter === value}
                 onClick={() => setStatusFilter(value)}>{label}</button>
             ))}
