@@ -28,6 +28,7 @@
 }
 .cb-vehicle-photo img { width: 100%; height: 54px; object-fit: contain; }
 .cb-vehicle-choice { flex: 1; min-width: 0; }
+.cb-vehicle-choice .cb-vehicle-select__menu-list { overflow-x: hidden; }
 .cb-vehicle-choice select { width: 100%; min-width: 0; }
 .cb-vehicle-choice small { display: block; margin-top: 4px; color: #536580; text-transform: capitalize; }
 .cb-add-vehicle {
@@ -184,6 +185,8 @@
 }
 
 @media (max-width: 580px) {
+  .cb-vehicle-photo { flex-basis: 44px; height: 44px; }
+  .cb-vehicle-photo img { height: 44px; }
   .customer-book .cp-book-service-tiles {
     grid-template-columns: 1fr;
   }

@@ -242,3 +242,40 @@
   margin: 0;
   font-weight: 500;
 }
+
+.job-history .jh-menu:has(.jh-field) {
+  width: min(220px, calc(100vw - 64px));
+  padding: 5px;
+}
+
+.job-history .jh-field {
+  padding: 4px 7px;
+  gap: 3px;
+}
+
+.job-history .jh-field .calendar-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.job-history .jh-field .calendar-input-control > input {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding-block: 4px;
+  padding-right: 38px;
+}
+
+@media (max-width: 767px) {
+  .job-history .jh-card { padding: 14px; }
+  .job-history .jh-head { flex-direction: column; align-items: stretch; }
+  .job-history .jh-filters { gap: 8px; }
+  .job-history .jh-menu:has(.jh-field) {
+    left: 0;
+    right: auto;
+    width: min(220px, calc(100vw - 64px));
+  }
+  .job-history .jh-field .calendar-input-control > input { font-size: 16px; }
+  .job-history .jh-view-primary { margin-inline-start: auto; }
+  .job-history :has(> .jh-view-primary) { display: flex; justify-content: flex-end; }
+}

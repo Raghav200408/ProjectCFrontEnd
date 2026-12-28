@@ -23,6 +23,42 @@ body {
   margin: 0;
 }
 
+/* Keep single-choice dropdowns inside narrow mobile viewports. */
+@media screen and (max-width: 760px) {
+  select:not([multiple]):not([size]) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  @supports (appearance: base-select) and selector(select::picker(select)) {
+    select:not([multiple]):not([size]),
+    select:not([multiple]):not([size])::picker(select) {
+      appearance: base-select;
+    }
+
+    select:not([multiple]):not([size])::picker(select) {
+      width: anchor-size(width);
+      min-width: 0;
+      max-width: calc(100vw - 16px);
+      max-height: min(18rem, 55dvh, 100%);
+      overflow-y: auto;
+      position-area: block-end span-inline-end;
+      position-try-order: normal;
+      position-try-fallbacks: flip-inline;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: #172338;
+      box-shadow: 0 8px 24px #17233826;
+    }
+
+    select:not([multiple]):not([size]) option {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
 dialog::backdrop {
   background: rgba(8, 17, 29, 0.58);
   -webkit-backdrop-filter: blur(4px);
@@ -286,7 +322,10 @@ input:focus-visible {
 
 .calendar-trigger {
   position: absolute;
-  inset: 0 4px 0 auto;
+  top: 0;
+  right: 4px;
+  bottom: 0;
+  left: auto;
   display: grid;
   width: 32px;
   align-content: center;
@@ -312,11 +351,11 @@ input:focus-visible {
 
 .calendar-popover {
   box-sizing: border-box;
-  width: min(304px, calc(100% - 24px));
+  width: min(232px, calc(100vw - 24px));
   position: fixed;
   inset: auto;
   margin: 0;
-  padding: 12px;
+  padding: 7px;
   overflow: auto;
   overscroll-behavior: contain;
   box-shadow: 0 8px 28px rgb(15 23 42 / 16%);
@@ -330,8 +369,9 @@ input:focus-visible {
 .calendar-popover:not([popover]) {
   display: block;
   position: static;
-  width: min(304px, 100%);
+  width: min(232px, 100%);
   margin-top: 8px;
+  margin-inline-start: auto;
   box-shadow: none;
 }
 
@@ -348,12 +388,14 @@ input:focus-visible {
 }
 
 .calendar-popover[data-compact] {
-  padding: 8px;
+  padding: 7px;
 }
 
 .calendar-popover[data-compact] .calendar-dialog-header {
   margin-bottom: 4px;
 }
+
+.calendar-popover .calendar-actions { padding-top: 3px; }
 
 .calendar-popover[data-compact] .calendar-days {
   grid-auto-rows: 24px;

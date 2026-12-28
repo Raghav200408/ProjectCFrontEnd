@@ -3,6 +3,7 @@ import { usePageDraft } from "../hooks/usePageDraft.js";
 import { useToastMessage } from "../hooks/useToastMessage.js";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FaArrowRight, FaCar, FaCheckCircle, FaPlus } from "react-icons/fa";
+import Select from "react-select";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import { createBooking } from "../services/bookingService.js";
 import { date, money, name } from "../components/portal/portalFormat.js";
@@ -33,6 +34,13 @@ const STEPS = [
   { number: 4, label: "Confirm" },
 ];
 const LAST_STEP = STEPS.length;
+const vehicleSelectStyles = {
+  container: base => ({ ...base, minWidth: 0, width: "100%" }),
+  control: base => ({ ...base, minHeight: 42, borderColor: "#cbd5e1", boxShadow: "none" }),
+  menu: base => ({ ...base, width: "100%", zIndex: 5 }),
+  option: base => ({ ...base, whiteSpace: "normal", overflowWrap: "anywhere", cursor: "pointer" }),
+  singleValue: base => ({ ...base, whiteSpace: "normal", overflowWrap: "anywhere" }),
+};
 
 export default function CustomerBook() {
   const user = useSessionUser();
@@ -255,20 +263,28 @@ function CustomerBookForm({ user, data, refresh }) {
                       : <FaCar aria-hidden="true" />}
                   </div>
                   <div className="cb-vehicle-choice">
-                    <select
+                    <Select
+                      classNamePrefix="cb-vehicle-select"
+                      inputId="cb-vehicle-select"
                       aria-labelledby="cb-vehicle-heading"
-                      value={form.vehicleId}
-                      onChange={(event) => {
-                        setForm((current) => ({ ...current, vehicleId: event.target.value }));
+                      isSearchable={false}
+                      isDisabled={!vehicles.length}
+                      menuPlacement="bottom"
+                      maxMenuHeight={220}
+                      styles={vehicleSelectStyles}
+                      placeholder={vehicles.length ? "Choose a vehicle" : "No vehicles yet"}
+                      options={vehicles.map(vehicle => ({
+                        value: String(vehicle.id),
+                        label: `${vehicle.make} ${vehicle.model}${vehicle.registrationNumber ? ` · ${vehicle.registrationNumber}` : ""}`,
+                      }))}
+                      value={form.vehicleId ? {
+                        value: form.vehicleId,
+                        label: `${selectedVehicle?.make ?? ""} ${selectedVehicle?.model ?? ""}${selectedVehicle?.registrationNumber ? ` · ${selectedVehicle.registrationNumber}` : ""}`,
+                      } : null}
+                      onChange={(option) => {
+                        setForm((current) => ({ ...current, vehicleId: option?.value ?? "" }));
                       }}
-                    >
-                      <option value="">{vehicles.length ? "Choose a vehicle" : "No vehicles yet"}</option>
-                      {vehicles.map((vehicle) => (
-                        <option key={vehicle.id} value={vehicle.id}>
-                          {vehicle.make} {vehicle.model}{vehicle.registrationNumber ? ` · ${vehicle.registrationNumber}` : ""}
-                        </option>
-                      ))}
-                    </select>
+                    />
                     {selectedVehicle && (
                       <small>{[selectedVehicle.manufacturingYear, selectedVehicle.fuel].filter(Boolean).join(" · ")}</small>
                     )}

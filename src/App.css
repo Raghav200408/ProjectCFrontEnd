@@ -940,3 +940,20 @@
 @media (max-width: 540px) {
   .auth-layout--register .signup-fields { grid-template-columns: minmax(0, 1fr); }
 }
+
+@media (max-width: 640px) {
+  .auth-page .auth-layout { min-height: 100dvh; }
+  .auth-page .hero-panel { min-height: 200px; }
+  .auth-page .hero-content { padding: 18px 20px; }
+  .auth-page .hero-label { margin-top: 12px; }
+  .auth-page .hero-content h1 { font-size: clamp(26px, 7vw, 36px); }
+  .auth-page .form-panel { min-width: 0; padding: 24px 18px; }
+  .auth-page .form-card { min-width: 0; width: 100%; }
+  .auth-page .custom-input { font-size: 16px; }
+  .auth-page .password-toggle { min-width: 44px; }
+  .auth-layout--register .signup-cover { min-height: 150px; padding: 18px 20px; }
+  .auth-layout--otp .form-card { padding: 20px 0; }
+  .auth-page .otp-inputs { gap: 6px; }
+  .auth-page .otp-box { flex: 0 1 44px; min-width: 0; width: 0; }
+  .auth-page .email-highlight { overflow-wrap: anywhere; }
+}

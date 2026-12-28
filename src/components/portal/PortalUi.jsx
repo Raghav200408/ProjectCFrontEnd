@@ -30,17 +30,25 @@ export function BookingActions({ reference, disabled, updating, available, onAct
 
   useEffect(() => {
     if (!open) return;
-    const dismiss = (event) => {
+    const reposition = (event) => {
       const popup = menu.current;
-      if (popup?.matches(":popover-open") && (!(event.target instanceof Node) || !popup.contains(event.target))) {
+      const anchor = trigger.current;
+      if (!popup?.matches(":popover-open") || !anchor || (event.target instanceof Node && popup.contains(event.target))) return;
+      const bounds = anchor.getBoundingClientRect();
+      const viewport = document.documentElement;
+      if (bounds.bottom <= 0 || bounds.bottom >= viewport.clientHeight) {
         popup.hidePopover();
+        return;
       }
+      popup.style.left = `${Math.max(8, Math.min(bounds.left, viewport.clientWidth - popup.offsetWidth - 8))}px`;
+      popup.style.top = `${bounds.bottom + 6}px`;
+      popup.style.maxHeight = `${Math.max(32, viewport.clientHeight - bounds.bottom - 14)}px`;
     };
-    window.addEventListener("scroll", dismiss, true);
-    window.addEventListener("resize", dismiss);
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
     return () => {
-      window.removeEventListener("scroll", dismiss, true);
-      window.removeEventListener("resize", dismiss);
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
     };
   }, [open]);
 
@@ -52,19 +60,18 @@ export function BookingActions({ reference, disabled, updating, available, onAct
       return;
     }
 
+    const estimatedHeight = popup.querySelectorAll("button").length * 40 + 16;
+    if (document.documentElement.clientHeight - anchor.getBoundingClientRect().bottom < estimatedHeight + 14) {
+      anchor.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    }
     const bounds = anchor.getBoundingClientRect();
-    const cell = anchor.closest(".ag-cell")?.getBoundingClientRect() ?? bounds;
-    const left = Math.max(8, cell.left);
     const viewportWidth = document.documentElement.clientWidth;
-    const width = Math.min(224, viewportWidth - left - 8);
+    const width = Math.min(224, viewportWidth - 16);
     popup.style.width = `${width}px`;
-    popup.style.left = `${Math.max(left, Math.min(bounds.left, viewportWidth - width - 8))}px`;
+    popup.style.left = `${Math.max(8, Math.min(bounds.left, viewportWidth - width - 8))}px`;
+    popup.style.top = `${bounds.bottom + 6}px`;
+    popup.style.maxHeight = `${Math.max(32, document.documentElement.clientHeight - bounds.bottom - 14)}px`;
     popup.showPopover({ source: anchor });
-    const height = popup.offsetHeight;
-    const top = bounds.bottom + height + 16 <= window.innerHeight
-      ? bounds.bottom + 6
-      : Math.max(8, bounds.top - height - 6);
-    popup.style.top = `${top}px`;
     popup.querySelector("button:enabled")?.focus({ preventScroll: true });
   };
 
@@ -86,7 +93,7 @@ export function BookingActions({ reference, disabled, updating, available, onAct
               trigger.current.focus({ preventScroll: true });
               onAction(action);
             }}>
-            <Icon aria-hidden="true" /> {label}
+            {action === "reschedule" ? <>{label} <Icon aria-hidden="true" /></> : <><Icon aria-hidden="true" /> {label}</>}
           </button>
         ))}
       </div>
@@ -242,11 +249,26 @@ export function CalendarInput({ type = "date", value = "", onChange, name, min, 
       const rect = control.getBoundingClientRect();
       const viewport = document.documentElement;
       const gap = 8;
-      const below = viewport.clientHeight - rect.bottom - 2 * gap;
+      const below = Math.max(0, viewport.clientHeight - rect.bottom - 2 * gap);
+      const above = Math.max(0, rect.top - 2 * gap);
+      const panel = control.closest("section, article, dialog");
+      const panelRect = panel?.getBoundingClientRect();
+      let minLeft = gap;
+      let maxLeft = viewport.clientWidth - popup.offsetWidth - gap;
+      if (panelRect) {
+        const panelMin = Math.max(minLeft, panelRect.left + gap);
+        const panelMax = Math.min(maxLeft, panelRect.right - popup.offsetWidth - gap);
+        if (panelMin <= panelMax) {
+          minLeft = panelMin;
+          maxLeft = panelMax;
+        }
+      }
       const left = rect.right - popup.offsetWidth;
-      popup.style.left = Math.max(gap, Math.min(left, viewport.clientWidth - popup.offsetWidth - gap)) + "px";
-      popup.style.maxHeight = Math.max(0, below) + "px";
-      popup.style.top = (rect.bottom + gap) + "px";
+      popup.style.left = Math.max(minLeft, Math.min(left, maxLeft)) + "px";
+      const useAbove = below < popup.scrollHeight && above > below;
+      const height = Math.min(popup.scrollHeight + 2, useAbove ? above : below);
+      popup.style.maxHeight = (useAbove ? above : below) + "px";
+      popup.style.top = (useAbove ? rect.top - gap - height : rect.bottom + gap) + "px";
     };
 
     const dismissOutside = (event) => {
@@ -319,7 +341,7 @@ export function CalendarInput({ type = "date", value = "", onChange, name, min, 
   const selected = withTime ? draftDate : selectedDate;
 
   const calendar = (
-    <span className="calendar-popover" data-compact={withTime ? "" : undefined} id={id} ref={popover} popover={inline ? undefined : "manual"} role="dialog"
+    <span className="calendar-popover" data-compact="" id={id} ref={popover} popover={inline ? undefined : "manual"} role="dialog"
       aria-labelledby={id + "-title"} onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.preventDefault();

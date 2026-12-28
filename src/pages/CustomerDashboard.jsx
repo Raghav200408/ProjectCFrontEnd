@@ -96,7 +96,7 @@ export default function CustomerDashboard() {
                   <button className="cd-button" type="button" onClick={() => setDetailsId(upcoming.id)}>View booking <ArrowRight /></button>
                   {upcoming.status !== "rescheduled" && (
                     <button type="button" className="cd-outline" disabled={cancelling} onClick={() => setRescheduling(upcoming)}>
-                      <CalendarDays /> Reschedule
+                      Reschedule <CalendarDays aria-hidden="true" />
                     </button>
                   )}
                   <button type="button" className="cd-outline" disabled={cancelling} onClick={cancelAppointment}>

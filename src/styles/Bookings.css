@@ -135,6 +135,40 @@
 @media (max-width: 700px) { .booking-filters { flex-direction: column; align-items: stretch; } .booking-filters select { max-width: none; } }
 .bookings-note { margin: 12px 24px; color: var(--muted); font-size: 12px; }
 .bookings-table-wrap { overflow-x: auto; }
+.bookings-page .bookings-card { container-type: inline-size; }
+.bookings-mobile { display: none; }
+@container (max-width: 760px) {
+  .bookings-page .bookings-desktop { display: none; }
+  .bookings-mobile {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 12px;
+    padding: 16px;
+  }
+  .bookings-mobile > h3 { grid-column: 1 / -1; margin: 0 0 2px; font-size: 16px; }
+  .booking-mobile-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--border, #dce4ee);
+    border-radius: 12px;
+    background: #fff;
+    overflow-wrap: anywhere;
+  }
+  .booking-mobile-card header { display: grid; justify-items: start; gap: 5px; }
+  .booking-mobile-label, .booking-mobile-card dt { color: var(--muted, #51647d); font-size: 12px; }
+  .booking-mobile-card .booking-reference { font-size: 14px; }
+  .booking-mobile-card dl { display: grid; gap: 12px; margin: 16px 0; }
+  .booking-mobile-card dd { margin: 3px 0 0; font-size: 14px; color: var(--navy, #142237); }
+  .booking-mobile-card dd small { display: block; margin-top: 3px; color: var(--muted, #51647d); font-size: 12px; }
+  .booking-mobile-card footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border, #dce4ee); }
+  .booking-mobile-card footer button { min-height: 44px; }
+  .bookings-page .booking-filters { flex-direction: column; align-items: stretch; padding: 16px; }
+  .bookings-page .booking-filters input,
+  .bookings-page .booking-filters select { width: 100%; min-width: 0; max-width: none; min-height: 44px; }
+  .bookings-page .bookings-pagination { padding: 14px 16px; gap: 10px; }
+  .bookings-page .bookings-pagination > div { width: 100%; justify-content: space-between; gap: 6px; }
+  .bookings-page .bookings-pagination button { min-height: 44px; }
+}
 .bookings-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
 .bookings-grid { --ag-cell-horizontal-padding: 8px; max-width: 100%; }
 .bookings-grid .booking-status {

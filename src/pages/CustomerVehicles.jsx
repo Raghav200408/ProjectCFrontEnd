@@ -107,11 +107,11 @@ export default function CustomerVehicles() {
                   <div className="my-vehicle-footer">
                     <dl className="my-vehicle-service">
                       <div>
-                        <dt><LuCalendarDays aria-hidden="true" /> Last Service</dt>
+                        <dt className="vehicle-calendar-label">Last Service <LuCalendarDays aria-hidden="true" /></dt>
                         <dd>{date(last)}</dd>
                       </div>
                       <div>
-                        <dt><LuCalendarDays aria-hidden="true" /> Next Service</dt>
+                        <dt className="vehicle-calendar-label">Next Service <LuCalendarDays aria-hidden="true" /></dt>
                         <dd>{date(next)}</dd>
                       </div>
                     </dl>

@@ -88,8 +88,8 @@ function FilterPill({ icon, label, children }) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {icon && <Icon name={icon} />}
         {label}
+        {icon && <Icon name={icon} />}
         <Icon name="chevron" className="jh-chev" />
       </button>
       {open && <div className="jh-menu">{children(() => setOpen(false))}</div>}

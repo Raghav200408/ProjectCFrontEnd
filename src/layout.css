@@ -462,3 +462,15 @@ input[aria-invalid="true"] { border-color: #d81f26 !important; outline-color: #d
 }
 .sidebar-account { margin-top: 0; }
 .sidebar-logout { width: 100%; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; }
+
+/* Right-align filled primary actions on narrow workspace screens. */
+@media (max-width: 767px) {
+  .app-shell :is(button, a):is(.technician-new-job, .technician-add-button,
+    .bookings-add-button, .customer-primary, .cp-primary, .mc-primary,
+    .cd-primary):not(.mc-icon-button) {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline-start: auto;
+  }
+}

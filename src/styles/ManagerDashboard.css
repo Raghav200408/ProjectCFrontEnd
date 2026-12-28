@@ -258,7 +258,11 @@
   .manager-dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .manager-metric-card { align-items: flex-start; flex-direction: column; gap: 8px; padding: 12px; }
+  .manager-metric-card { align-items: center; flex-direction: row; gap: 6px; padding: 10px; }
+  .manager-metric-icon { flex-basis: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
+  .manager-metric-content > span { white-space: nowrap; font-size: clamp(11px, 3.1vw, 13px); }
+  .manager-metric-content strong { font-size: clamp(20px, 6vw, 28px); }
+  .manager-metric-change { font-size: clamp(9px, 2.6vw, 11px); }
   .manager-metric-arrow { display: none; }
 }
 @media (max-width: 420px) {

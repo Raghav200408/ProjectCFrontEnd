@@ -146,7 +146,7 @@ export default function Support() {
       </section>}
       <div className="cp-support-actions">
         <Link to="/bookings"><Wrench aria-hidden="true" /><strong>Track my service</strong><span>See current progress</span></Link>
-        <Link to="/bookings"><CalendarDays aria-hidden="true" /><strong>Reschedule or cancel</strong><span>Manage your booking</span></Link>
+        <Link to="/bookings"><CalendarDays className="support-calendar-icon" aria-hidden="true" /><strong>Reschedule or cancel</strong><span>Manage your booking</span></Link>
         <a href={supportPhone.href}><TriangleAlert aria-hidden="true" /><strong>Roadside help</strong><span>Car broke down? Call us</span></a>
         <a href="#support-requests"><MessageCircle aria-hidden="true" /><strong>Contact support</strong><span>Write an email request</span></a>
       </div>
