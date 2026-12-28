@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Skeleton from "../components/Skeleton.jsx";
 import { LuClock3, LuPrinter, LuX } from "react-icons/lu";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
-import { usePortalData } from "../components/portal/usePortalData.js";
 import {
-  PortalPageState,
   Empty,
   PageHeader,
 } from "../components/portal/PortalUi.jsx";
@@ -113,7 +111,6 @@ function InvoiceStatement({ invoice, onClose }) {
 }
 
 export default function Invoices() {
-  const portal = usePortalData();
   const [invoices, setInvoices] = useState([]);
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState("");
@@ -135,7 +132,7 @@ export default function Invoices() {
     };
   }, []);
   return (
-    <PortalPageState {...portal}>
+    <>
       <div className="customer-portal bookings-page">
         <PageHeader
           title="Invoices"
@@ -180,6 +177,6 @@ export default function Invoices() {
         )}
         {selected && <InvoiceStatement invoice={selected} onClose={() => setSelected(null)} />}
       </div>
-    </PortalPageState>
+    </>
   );
 }

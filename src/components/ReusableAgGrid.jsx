@@ -42,7 +42,7 @@ export default function ReusableAgGrid({
   columnMinWidths,
   rows,
   emptyMessage = "No records found.",
-  pageSize,
+  pageSize = 20,
   sortable = false,
 }) {
   const columnDefs = useMemo(() => headers.map((header, index) => ({

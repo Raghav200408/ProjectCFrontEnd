@@ -27,7 +27,7 @@ const upcomingStatuses = ["requested", "confirmed", "assigned", "rescheduled"];
 
 export default function CustomerDashboard() {
   const user = useSessionUser();
-  const portal = usePortalData();
+  const portal = usePortalData({ resources: ["vehicles", "bookings"] });
   const [today] = useState(() => new Date().setHours(0, 0, 0, 0));
   const [addingVehicle, setAddingVehicle] = useState(false);
   const [rescheduling, setRescheduling] = useState(null);

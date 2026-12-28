@@ -16,7 +16,7 @@ import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 import LiveUpdateNote from "../components/LiveUpdateNote.jsx";
 import { sameData, usePolling } from "../hooks/usePolling.js";
 import { bookingColumnMinWidths, bookingHeaders } from "../components/portal/bookingGridColumns.js";
-import { customerBookingStatusLabel, bookingStatusTabs } from "../utils/bookingStatus.js";
+import { customerBookingStatusLabel } from "../utils/bookingStatus.js";
 
 const BookingInspectionResultsModal = lazy(
   () => import("../components/BookingInspectionResultsModal.jsx"),
@@ -29,10 +29,11 @@ const customerBookingColumnMinWidths = Object.fromEntries(
 
 function CustomerBookings() {
   const user = useSessionUser();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isCustomer = true;
   const customerId = isCustomer ? (user.id ?? user.userId) : undefined;
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(() => searchParams.get("status") ?? "");
+  const [dateView, setDateView] = useState(() => searchParams.get("dateView") ?? "");
   const [query, setQuery] = useState(() => searchParams.get("query") ?? "");
   const searchTerm = useDebouncedValue(query.trim());
   const [page, setPage] = useState(0);
@@ -40,7 +41,20 @@ function CustomerBookings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  useEffect(() => { setQuery(searchParams.get("query") ?? ""); setPage(0); }, [searchParams]);
+  useEffect(() => {
+    setStatus(searchParams.get("status") ?? "");
+    setDateView(searchParams.get("dateView") ?? "");
+    setQuery(searchParams.get("query") ?? "");
+    setPage(0);
+  }, [searchParams]);
+  const changeFilter = (nextStatus) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextStatus) next.set("status", nextStatus);
+    else next.delete("status");
+    if (query.trim()) next.set("query", query.trim());
+    else next.delete("query");
+    setSearchParams(next);
+  };
   const [adding, setAdding] = useState(false);
   const [assigningBooking, setAssigningBooking] = useState(null);
   const [detailsBookingId, setDetailsBookingId] = useState(null);
@@ -83,7 +97,7 @@ function CustomerBookings() {
     let cancelled = false;
     setLoading(true);
     setError("");
-    searchBookings({ status, customerId, page, query: searchTerm })
+    searchBookings({ status, dateView, customerId, page, query: searchTerm })
       .then((data) => {
         if (!cancelled) setResult(data);
       })
@@ -96,13 +110,13 @@ function CustomerBookings() {
     return () => {
       cancelled = true;
     };
-  }, [status, customerId, page, retry, searchTerm]);
+  }, [status, dateView, customerId, page, retry, searchTerm]);
 
   // Live updates: reload the same page quietly (no "Loading…"), so technician changes appear by themselves.
   const lastUpdated = usePolling(async () => {
-    const data = await listBookings({ status, customerId, page });
+    const data = await listBookings({ status, dateView, customerId, page });
     setResult((current) => (sameData(current, data) ? current : data));
-  }, { interval: 20_000, enabled: !loading && !error && !query });
+  }, { interval: 30_000, enabled: !loading && !error && !query });
 
   return (
     <section className="bookings-page" aria-labelledby="bookings-heading">
@@ -150,10 +164,30 @@ function CustomerBookings() {
       }} />}
       <div className="bookings-card">
         <div className="booking-filters">
-          <input type="search" maxLength={100} aria-label="Search bookings" placeholder="Search reference, customer, vehicle or service" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
-          <select aria-label="Filter booking status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }}>
+          <input type="search" maxLength={100} aria-label="Search bookings" placeholder="Search reference, vehicle or service" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
+          <select aria-label="Filter booking status" value={status} onChange={(event) => changeFilter(event.target.value)}>
             <option value="">All bookings</option>
-            {bookingStatusTabs.map((tab) => <option key={tab.status} value={tab.status}>{customerBookingStatusLabel(tab.status)}</option>)}
+            <option value="requested">Awaiting confirmation</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="in_progress,paused,waiting_for_parts,all_parts_arrived,assigned">In service</option>
+            <option value="completed">Final review in progress</option>
+            <option value="ready_for_pickup">Ready for pickup</option>
+            <option value="cancelled,rejected">Cancelled or declined</option>
+            <option value="rescheduled">Rescheduled</option>
+          </select>
+          <select aria-label="Filter booking date" value={dateView} onChange={(event) => {
+            const nextView = event.target.value;
+            const next = new URLSearchParams(searchParams);
+            if (nextView) next.set("dateView", nextView);
+            else next.delete("dateView");
+            if (query.trim()) next.set("query", query.trim());
+            else next.delete("query");
+            setSearchParams(next);
+          }}>
+            <option value="">Any date</option>
+            <option value="today">Today</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="overdue">Past</option>
           </select>
         </div>
 
@@ -177,6 +211,7 @@ function CustomerBookings() {
           <>
             <div className="bookings-table-wrap">
               <ReusableAgGrid
+                pageSize={0}
                 label={isCustomer ? "Your service bookings" : "Customer bookings"}
                 captionClassName="bookings-table-caption"
                 className="bookings-table bookings-grid"

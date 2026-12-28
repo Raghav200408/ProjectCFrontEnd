@@ -282,7 +282,7 @@ function ManagerBookings() {
             <option value="">Any date</option>
             <option value="today">Today</option>
             <option value="upcoming">Upcoming</option>
-            <option value="overdue">Overdue</option>
+            <option value="overdue">Past</option>
           </select>
         </div>
 
@@ -306,6 +306,7 @@ function ManagerBookings() {
           <>
             <div className="bookings-table-wrap">
               <ReusableAgGrid
+                pageSize={0}
                 label={isCustomer ? "Your service bookings" : "Customer bookings"}
                 captionClassName="bookings-table-caption"
                 className="bookings-table bookings-grid"

@@ -1,0 +1,23 @@
+.list-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 8px;
+  flex-wrap: wrap;
+  color: #46546b;
+}
+
+.list-pagination button {
+  border: 1px solid #d7e0ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #132642;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.list-pagination button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}

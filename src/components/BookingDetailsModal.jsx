@@ -43,7 +43,7 @@ function BookingDetailsModal({ bookingId, onClose, embedded = false, backLabel =
   usePolling(async () => {
     const data = await getBookingDetails(bookingId);
     setDetails((current) => (sameData(current, data) ? current : data));
-  }, { interval: 15_000, enabled: Boolean(details) && !error });
+  }, { interval: 30_000, enabled: Boolean(details) && !error });
 
   const Container = embedded ? "div" : "dialog";
   return (

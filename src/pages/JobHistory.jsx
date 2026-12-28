@@ -5,6 +5,7 @@ import { getJobHistory } from "../services/jobHistoryService.js";
 import { useSessionUser } from "../services/session.js";
 import "./JobHistory.css";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
+import ListPagination, { LIST_PAGE_SIZE } from "../components/ListPagination.jsx";
 
 const MONTHS = [
   "Jan",
@@ -135,6 +136,8 @@ export default function JobHistory() {
   const [range, setRange] = useState({ from: "", to: "" });
   const [status, setStatus] = useState("All Status");
   const [data, setData] = useState([]);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
@@ -148,9 +151,11 @@ export default function JobHistory() {
       technicianUserId: user?.id ?? user?.userId,
       ...range,
       status,
+      page,
+      size: LIST_PAGE_SIZE,
     })
-      .then((jobs) => {
-        if (!cancelled) setData(jobs);
+      .then((result) => {
+        if (!cancelled) { setData(result.content); setTotal(result.totalElements ?? 0); }
       })
       .catch((failure) => {
         if (cancelled) return;
@@ -163,7 +168,7 @@ export default function JobHistory() {
     return () => {
       cancelled = true;
     };
-  }, [range.from, range.to, status, user?.id, user?.userId]);
+  }, [range.from, range.to, status, page, user?.id, user?.userId]);
 
   const rows = data;
 
@@ -191,9 +196,10 @@ export default function JobHistory() {
                     <CalendarInput
                       type="date"
                       value={range[key]}
-                      onChange={(e) =>
-                        setRange({ ...range, [key]: e.target.value })
-                      }
+                      onChange={(e) => {
+                        setPage(0);
+                        setRange({ ...range, [key]: e.target.value });
+                      }}
                     />
                   </label>
                 ))
@@ -208,6 +214,7 @@ export default function JobHistory() {
                     type="button"
                     className={`jh-option ${s === status ? "on" : ""}`}
                     onClick={() => {
+                      setPage(0);
                       setStatus(s);
                       close();
                     }}
@@ -223,6 +230,7 @@ export default function JobHistory() {
         <div className="jh-wrap">
           {loading ? <Skeleton label="Loading job history" /> : <ReusableAgGrid
             label="Job history"
+            pageSize={0}
             emptyMessage={loading ? "Loading job history…" : error || "No jobs match these filters."}
             headers={[...COLUMNS.map((c) => c.label), "Actions"]}
             rows={loading || error ? [] : rows.map((job) => ({
@@ -241,6 +249,7 @@ export default function JobHistory() {
                     ],
                   }))}
           />}
+          {!loading && !error && <ListPagination page={page + 1} total={total} onPageChange={(next) => setPage(next - 1)} />}
         </div>
       </div>
 

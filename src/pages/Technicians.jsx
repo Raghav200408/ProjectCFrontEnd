@@ -200,6 +200,7 @@ function Technicians() {
           <>
             <div className="technicians-table-wrap">
               <ReusableAgGrid
+                pageSize={0}
                 label="Technician directory"
                 captionClassName="customers-grid-caption"
                 className="technicians-table"

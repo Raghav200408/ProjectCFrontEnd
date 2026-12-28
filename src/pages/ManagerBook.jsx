@@ -19,7 +19,7 @@ import "../styles/CustomerBook.css";
 
 export default function ManagerBook() {
   const user = useSessionUser();
-  const portal = usePortalData();
+  const portal = usePortalData({ resources: ["vehicles", "catalogs", "services"] });
   const [vehicleOwner, setVehicleOwner] = useState(null);
   return (
     <PortalPageState {...portal}>

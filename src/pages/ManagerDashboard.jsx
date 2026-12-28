@@ -4,7 +4,7 @@ import { FaArrowRight, FaCalendarCheck, FaCar, FaClipboardCheck, FaTools } from 
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import ReusableAgGrid from "../components/ReusableAgGrid.jsx";
 import Skeleton from "../components/Skeleton.jsx";
-import { getBookingDetails, loadBookingOptions } from "../services/bookingService.js";
+import { loadBookingOptions } from "../services/bookingService.js";
 import { bookingStatusLabel } from "../utils/bookingStatus.js";
 import "../styles/ManagerDashboard.css";
 
@@ -40,18 +40,16 @@ function appointmentOrder(booking) {
   return `${booking.preferredDate ?? "9999-12-31"}-${String(SLOTS.indexOf(timeSlot(booking.preferredTime))).padStart(2, "0")}`;
 }
 
-function appointmentDetails(booking, detail) {
-  const vehicle = detail?.vehicle;
-  const serviceNames = (detail?.services?.length ? detail.services : [detail?.service])
-    .filter(Boolean).map((service) => service.name).filter(Boolean);
-  const technicians = detail?.assignments
+function appointmentDetails(booking) {
+  const vehicle = booking.vehicle;
+  const technicians = booking.assignments
     ?.filter((assignment) => ["assigned", "accepted", "in_progress", "paused"].includes(assignment.status))
-    .map((assignment) => [assignment.technician?.firstName, assignment.technician?.lastName].filter(Boolean).join(" "))
+    .map((assignment) => assignment.name)
     .filter(Boolean) ?? [];
   return {
     ...booking,
     vehicleName: vehicle ? [vehicle.make, vehicle.model].filter(Boolean).join(" ") : "Vehicle unavailable",
-    serviceName: serviceNames.join(", ") || "Service unavailable",
+    serviceName: booking.serviceName || "Service unavailable",
     technicianName: technicians.join(", ") || "Unassigned",
   };
 }
@@ -68,31 +66,35 @@ export default function ManagerDashboard() {
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     let active = true;
+    let running = false;
+    let lastLoadedAt = 0;
     const load = async () => {
+      if (running || document.visibilityState !== "visible") return;
+      running = true;
       try {
-        const records = await loadBookingOptions("/api/bookings");
+        const records = await loadBookingOptions("/api/bookings?status=requested,confirmed,assigned,in_progress,paused,waiting_for_parts,all_parts_arrived,completed,ready_for_pickup,rescheduled");
         const currentDate = localDateKey();
         const next = records.filter((booking) => UPCOMING.has(booking.status) && booking.preferredDate >= currentDate)
           .sort((a, b) => appointmentOrder(a).localeCompare(appointmentOrder(b)) || a.id - b.id)
           .slice(0, 5);
-        const details = await Promise.allSettled(next.map((booking) => getBookingDetails(booking.id)));
         if (!active) return;
         setBookings(records);
-        setAppointments(next.map((booking, index) => appointmentDetails(
-          booking, details[index].status === "fulfilled" ? details[index].value : null,
-        )));
+        setAppointments(next.map(appointmentDetails));
         setTodayKey(currentDate);
+        lastLoadedAt = Date.now();
         setError("");
       } catch (failure) {
         if (active) setError(failure.message || "Could not load the workshop overview.");
       } finally {
+        running = false;
         if (active) setLoading(false);
       }
     };
     load();
     const timer = window.setInterval(load, 60_000);
-    window.addEventListener("focus", load);
-    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", load); };
+    const onFocus = () => { if (Date.now() - lastLoadedAt >= 60_000) load(); };
+    window.addEventListener("focus", onFocus);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
   }, [revision]);
 
   const todayBookings = useMemo(() => bookings.filter((booking) => booking.preferredDate === todayKey
@@ -100,7 +102,7 @@ export default function ManagerDashboard() {
   const overdue = useMemo(() => bookings.filter((booking) => booking.preferredDate < todayKey
     && ACTIVE.has(booking.status)).length, [bookings, todayKey]);
   const attention = [
-    { label: "Overdue jobs", count: overdue, description: "Active work with an appointment date in the past.", urgent: true, path: "/bookings?status=overdue" },
+    { label: "Past jobs", count: overdue, description: "Active work with an appointment date in the past.", urgent: true, path: "/bookings?status=overdue" },
     { label: "Bookings to confirm", count: bookings.filter((booking) => booking.status === "requested").length,
       description: "New customer requests awaiting confirmation.", path: "/bookings?status=requested" },
     { label: "Completed jobs to review", count: bookings.filter((booking) => booking.status === "completed").length,
@@ -112,7 +114,7 @@ export default function ManagerDashboard() {
   const metrics = [
     { label: "Appointments today", value: todayBookings.length, detail: "Scheduled for today", icon: FaCalendarCheck, tone: "red", path: "/bookings?status=today" },
     { label: "Active jobs", value: bookings.filter((booking) => ACTIVE.has(booking.status)).length,
-      detail: `${overdue} overdue`, icon: FaTools, tone: "orange", path: "/bookings?status=active" },
+      detail: `${overdue} past`, icon: FaTools, tone: "orange", path: "/bookings?status=active" },
     { label: "Awaiting confirmation", value: attention[1].count, detail: "Customer requests", icon: FaClipboardCheck, tone: "blue", path: "/bookings?status=requested" },
     { label: "Ready for pickup", value: bookings.filter((booking) => booking.status === "ready_for_pickup").length,
       detail: "Awaiting customer pickup", icon: FaCar, tone: "green", path: "/bookings?status=ready_for_pickup" },

@@ -1,5 +1,6 @@
 import { CalendarInput } from "../components/portal/PortalUi.jsx";
 import Skeleton from "../components/Skeleton.jsx";
+import ListPagination, { LIST_PAGE_SIZE } from "../components/ListPagination.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaExclamationTriangle, FaPlus, FaTrashAlt } from "react-icons/fa";
@@ -9,10 +10,13 @@ import { bookingStatusLabel } from "../utils/bookingStatus.js";
 import "../styles/ManagerHolidays.css";
 
 function AffectedList({ bookings }) {
+  const [page, setPage] = useState(1);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(bookings.length / LIST_PAGE_SIZE)));
   if (!bookings.length) return <p className="holiday-affected-none">No open bookings on this day.</p>;
   return (
+    <>
     <ul className="holiday-affected-list">
-      {bookings.map((booking) => (
+      {bookings.slice((currentPage - 1) * LIST_PAGE_SIZE, currentPage * LIST_PAGE_SIZE).map((booking) => (
         <li key={booking.bookingId}>
           <strong>{booking.bookingReference}</strong>
           <span>{booking.preferredTime?.replaceAll("_", " ")}</span>
@@ -22,12 +26,16 @@ function AffectedList({ bookings }) {
         </li>
       ))}
     </ul>
+    <ListPagination page={currentPage} total={bookings.length} onPageChange={setPage} />
+    </>
   );
 }
 
 function ManagerHolidays() {
   const today = localToday();
   const [holidays, setHolidays] = useState([]);
+  const [page, setPage] = useState(1);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(holidays.length / LIST_PAGE_SIZE)));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -138,7 +146,7 @@ function ManagerHolidays() {
           : holidays.length === 0 ? <p className="holidays-feedback">No holidays in the next 12 months.</p>
           : (
             <ul className="holidays-list">
-              {holidays.map((holiday) => {
+              {holidays.slice((currentPage - 1) * LIST_PAGE_SIZE, currentPage * LIST_PAGE_SIZE).map((holiday) => {
                 const details = open[holiday.id];
                 return (
                   <li key={holiday.id}>
@@ -168,6 +176,7 @@ function ManagerHolidays() {
               })}
             </ul>
           )}
+        <ListPagination page={currentPage} total={holidays.length} onPageChange={setPage} />
       </div>
     </section>
   );

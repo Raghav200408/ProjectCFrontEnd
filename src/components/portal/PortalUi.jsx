@@ -159,12 +159,13 @@ export function VehicleCard({ vehicle, children }) {
   );
 }
 
-export function BookingTable({ rows, actionColumns = [] }) {
+export function BookingTable({ rows, actionColumns = [], pageSize }) {
   if (!rows.length) return <Empty text="No bookings found" />;
 
   return (
     <div className="cp-table-wrap">
       <ReusableAgGrid
+        pageSize={pageSize}
         label="Bookings"
         headers={["Booking", "Vehicle", "Service", "Date", "Status", ...actionColumns.map((column) => column.label)]}
         rows={rows.map((booking) => ({

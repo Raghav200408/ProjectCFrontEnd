@@ -157,11 +157,8 @@ export async function listTechnicians() {
   const [users, assignments, bookings] = await Promise.all([
     loadAll("/api/users?role=technician"),
     loadAll("/api/bookingAssignments"),
-    loadAll("/api/bookings"),
+    loadAll("/api/bookings?status=requested,confirmed,assigned,in_progress,paused,waiting_for_parts,all_parts_arrived,ready_for_pickup,rescheduled"),
   ]);
-  const profiles = await Promise.all(
-    users.map((user) => apiRequest(`/api/users/${user.id}/technician-profile`)),
-  );
   const openBookings = new Set(
     bookings
       .filter(
@@ -187,7 +184,7 @@ export async function listTechnicians() {
   const marks = await getAttendanceSheet(today, today)
     .then((sheet) => new Map(sheet.records.map((record) => [record.technicianProfileId, record])))
     .catch(() => new Map());
-  return profiles.map((profile) => {
+  return users.map((profile) => {
     const attendanceToday = marks.get(profile.profileId) ?? null;
     const absentToday = attendanceToday?.status === "absent";
     return {

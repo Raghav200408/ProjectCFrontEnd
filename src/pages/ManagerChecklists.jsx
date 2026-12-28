@@ -1,5 +1,6 @@
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import Skeleton from "../components/Skeleton.jsx";
+import ListPagination, { LIST_PAGE_SIZE } from "../components/ListPagination.jsx";
 import { confirmAction } from "../components/AppFeedback.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaClipboardList, FaEdit, FaPlus, FaToggleOff, FaToggleOn } from "react-icons/fa";
@@ -53,6 +54,10 @@ export default function ManagerChecklists() {
   const [checklists, setChecklists] = useState([]);
   const [selectedChecklistId, setSelectedChecklistId] = useState("");
   const [items, setItems] = useState([]);
+  const [checklistPage, setChecklistPage] = useState(1);
+  const [itemPage, setItemPage] = useState(1);
+  const currentChecklistPage = Math.min(checklistPage, Math.max(1, Math.ceil(checklists.length / LIST_PAGE_SIZE)));
+  const currentItemPage = Math.min(itemPage, Math.max(1, Math.ceil(items.length / LIST_PAGE_SIZE)));
   const [statusFilter, setStatusFilter] = useState("active");
   const [loadingInspections, setLoadingInspections] = useState(true);
   const [loadingChecklists, setLoadingChecklists] = useState(false);
@@ -319,7 +324,7 @@ export default function ManagerChecklists() {
             </div>
           ) : (
             <div className="mc-checklist-list">
-              {checklists.map((checklist) => (
+              {checklists.slice((currentChecklistPage - 1) * LIST_PAGE_SIZE, currentChecklistPage * LIST_PAGE_SIZE).map((checklist) => (
                 <article
                   key={checklist.id}
                   className={`mc-checklist-row ${selectedChecklistId === String(checklist.id) ? "selected" : ""}`}
@@ -362,6 +367,7 @@ export default function ManagerChecklists() {
               ))}
             </div>
           )}
+          <ListPagination page={currentChecklistPage} total={checklists.length} onPageChange={setChecklistPage} />
         </section>
 
         <section
@@ -409,7 +415,7 @@ export default function ManagerChecklists() {
             </div>
           ) : (
             <div className="mc-item-list">
-              {items.map((item) => (
+              {items.slice((currentItemPage - 1) * LIST_PAGE_SIZE, currentItemPage * LIST_PAGE_SIZE).map((item) => (
                 <article
                   key={item.id}
                   className={`mc-item-row ${item.status === "inactive" ? "inactive" : ""}`}
@@ -461,6 +467,7 @@ export default function ManagerChecklists() {
               ))}
             </div>
           )}
+          <ListPagination page={currentItemPage} total={items.length} onPageChange={setItemPage} />
         </section>
       </div>
 

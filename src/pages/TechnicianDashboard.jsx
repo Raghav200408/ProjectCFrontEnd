@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Skeleton from "../components/Skeleton.jsx";
+import ListPagination, { LIST_PAGE_SIZE } from "../components/ListPagination.jsx";
 import {
   FaCalendarAlt,
   FaCar,
@@ -97,6 +98,9 @@ export default function TechnicianDashboard({ managerMode = false }) {
   const [startingId, setStartingId] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [bookingSearch, setBookingSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const lastLoadedAt = useRef(0);
+  const loadingRef = useRef(false);
   const [searchParams] = useSearchParams();
   const generalSearch = (searchParams.get("jobSearch") ?? "").trim().toLowerCase();
   const userId = user?.id ?? user?.userId;
@@ -104,6 +108,8 @@ export default function TechnicianDashboard({ managerMode = false }) {
   const activeJob = jobs.find((job) => job.assignmentStatus === "in_progress");
 
   const loadAssignments = useCallback(async () => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
     setLoading(true);
     setError("");
     try {
@@ -114,6 +120,7 @@ export default function TechnicianDashboard({ managerMode = false }) {
             !["completed", "ready_for_pickup"].includes(job.bookingStatus),
           )
         : []);
+      lastLoadedAt.current = Date.now();
     } catch (failure) {
       if (managerMode && failure.status === 404) setJobs([]);
       else {
@@ -121,6 +128,7 @@ export default function TechnicianDashboard({ managerMode = false }) {
         setJobs([]);
       }
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
   }, [userId, managerMode]);
@@ -130,7 +138,9 @@ export default function TechnicianDashboard({ managerMode = false }) {
   }, [loadAssignments]);
 
   useEffect(() => {
-    const refreshOnFocus = () => loadAssignments();
+    const refreshOnFocus = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastLoadedAt.current >= 30_000) loadAssignments();
+    };
     window.addEventListener("focus", refreshOnFocus);
     return () => window.removeEventListener("focus", refreshOnFocus);
   }, [loadAssignments]);
@@ -187,6 +197,7 @@ export default function TechnicianDashboard({ managerMode = false }) {
         ),
     [jobs, statusFilter, generalSearch, bookingSearch],
   );
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(visibleJobs.length / LIST_PAGE_SIZE)));
 
   const handleJobAction = async (job) => {
     if (job.assignmentStatus === "in_progress") {
@@ -291,8 +302,9 @@ export default function TechnicianDashboard({ managerMode = false }) {
               : managerMode ? "No jobs are assigned to you. Choose yourself in Assign Technician on a booking." : "You have no incomplete assigned jobs."}
           </div>
         ) : (
+          <div>
           <ul className="technician-assigned-list">
-            {visibleJobs.map((job) => {
+            {visibleJobs.slice((currentPage - 1) * LIST_PAGE_SIZE, currentPage * LIST_PAGE_SIZE).map((job) => {
               const canStart = ["assigned", "accepted"].includes(job.assignmentStatus);
               const tone = statusTone(job.assignmentStatus);
               return (
@@ -319,6 +331,8 @@ export default function TechnicianDashboard({ managerMode = false }) {
               );
             })}
           </ul>
+          <ListPagination page={currentPage} total={visibleJobs.length} onPageChange={setPage} />
+          </div>
         )}
       </section>
     </section>

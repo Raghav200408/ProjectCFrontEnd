@@ -205,7 +205,7 @@ function BookingInspectionResultsModal({
   const resultsUpdated = usePolling(async () => {
     const rows = await getBookingInspectionResults(booking.id, booking.completedTechnicianProfileIds);
     setResults((current) => (sameData(current, rows) ? current : rows));
-  }, { interval: 15_000, enabled: !loading && !error && savingResultId === null });
+  }, { interval: 30_000, enabled: !loading && !error && savingResultId === null });
 
   const changeResult = async (row, result) => {
     setSavingResultId(row.id);

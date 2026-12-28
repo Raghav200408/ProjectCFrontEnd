@@ -1,5 +1,6 @@
 import { LuImage, LuWrench } from "react-icons/lu";
 import Skeleton from "../components/Skeleton.jsx";
+import ListPagination, { LIST_PAGE_SIZE } from "../components/ListPagination.jsx";
 import { confirmAction } from "../components/AppFeedback.jsx";
 import PopupFormHeader from "../components/PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -18,11 +19,15 @@ export default function ManagerServices() {
   const [catalogs, setCatalogs] = useState([]);
   const [services, setServices] = useState([]);
   const [filter, setFilter] = useState("All");
+  const [page, setPage] = useState(1);
   const groups = [
     { type: "Package", title: "Packages", items: catalogs },
     { type: "Service", title: "Individual services", items: services },
   ].filter(({ type }) => filter === "All" || type === filter);
   const visibleCount = groups.reduce((count, group) => count + group.items.length, 0);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(visibleCount / LIST_PAGE_SIZE)));
+  const pagedItems = groups.flatMap((group) => group.items.map((item) => ({ type: group.type, item })))
+    .slice((currentPage - 1) * LIST_PAGE_SIZE, currentPage * LIST_PAGE_SIZE);
   const [editing, setEditing] = useState(null);
   const [editingCatalog, setEditingCatalog] = useState(null);
   const [error, setError] = useState("");
@@ -80,7 +85,10 @@ export default function ManagerServices() {
       {error && <div className="ms-error" role="alert">{error}</div>}
       {loading ? <Skeleton variant="cards" label="Loading services" /> : <>
         <ServiceCatalogToolbar filter={filter} onFilter={setFilter} count={visibleCount} />
-        {groups.map(({ type, title, items }) => (
+        {groups.map(({ type, title }) => {
+          const items = pagedItems.filter((entry) => entry.type === type).map((entry) => entry.item);
+          if (!items.length && visibleCount) return null;
+          return (
           <section key={type} className="ms-catalog-group">
             <h2>{title}</h2>
             {items.length ? <div className="services-catalog-grid">
@@ -114,7 +122,8 @@ export default function ManagerServices() {
               })}
             </div> : <Empty text={"No " + title.toLowerCase() + " available"} />}
           </section>
-        ))}
+        ); })}
+        <ListPagination page={currentPage} total={visibleCount} onPageChange={setPage} />
       </>}
       {editing && <ServiceDialog value={editing} catalogs={editing.id ? catalogs : catalogs.filter((catalog) => catalog.status === "active")} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
       {editingCatalog && <ServiceDialog isPackage value={editingCatalog} onClose={() => setEditingCatalog(null)} onSaved={() => { setEditingCatalog(null); load(); }} />}

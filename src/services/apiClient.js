@@ -23,11 +23,40 @@ const NO_SESSION_PATHS = ["/api/auth/login"];
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 
-export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token);
+export const setToken = (token) => { cacheEpoch += 1; cachedGets.clear(); pendingGets.clear(); localStorage.setItem(TOKEN_KEY, token); };
 
-export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+export const clearToken = () => { cacheEpoch += 1; cachedGets.clear(); pendingGets.clear(); localStorage.removeItem(TOKEN_KEY); };
 
-export async function apiRequest(path, { method = "GET", body } = {}) {
+const pendingGets = new Map();
+const cachedGets = new Map();
+let cacheEpoch = 0;
+const referenceData = (path) => path === "/api/inspections" || /^\/api\/inspections\/\d+$/.test(path)
+  || path.startsWith("/api/serviceCatalogs?status=active") || path.startsWith("/api/services?status=active");
+
+export function apiRequest(path, { method = "GET", body } = {}) {
+  if (method.toUpperCase() !== "GET" || body !== undefined) {
+    cacheEpoch += 1;
+    cachedGets.clear();
+    pendingGets.clear();
+    return sendRequest(path, { method, body });
+  }
+  const key = `${getToken() ?? ""}|${path}`;
+  const cached = cachedGets.get(key);
+  if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.data);
+  if (pendingGets.has(key)) return pendingGets.get(key);
+  const requestEpoch = cacheEpoch;
+  const request = sendRequest(path, { method, body }).then((data) => {
+    if (requestEpoch === cacheEpoch && referenceData(path)) cachedGets.set(key, { data, expiresAt: Date.now() + 30_000 });
+    return data;
+  });
+  pendingGets.set(key, request);
+  request.finally(() => {
+    if (pendingGets.get(key) === request) pendingGets.delete(key);
+  }).catch(() => {});
+  return request;
+}
+
+async function sendRequest(path, { method = "GET", body } = {}) {
   const headers = { Accept: "application/json" };
   const token = getToken();
 

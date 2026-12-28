@@ -11,10 +11,11 @@ const EMPTY_DATA = {
 };
 
 /** @param options.poll reload quietly every 30 s (customer dashboard and history show live job status). */
-export function usePortalData({ poll = false } = {}) {
+export function usePortalData({ poll = false, resources = ["vehicles", "bookings", "catalogs", "services"] } = {}) {
   const user = useSessionUser();
   const customerId = user?.id ?? user?.userId;
   const role = user?.role;
+  const resourceKey = resources.join(",");
   const [data, setData] = useState(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -29,7 +30,7 @@ export function usePortalData({ poll = false } = {}) {
     setLoading(true);
     setError("");
 
-    loadCustomerPortal(customerId, role)
+    loadCustomerPortal(customerId, role, resourceKey.split(","))
       .then((result) => {
         if (active) setData(result);
       })
@@ -45,10 +46,10 @@ export function usePortalData({ poll = false } = {}) {
     return () => {
       active = false;
     };
-  }, [customerId, role, requestKey]);
+  }, [customerId, role, requestKey, resourceKey]);
 
   const lastUpdated = usePolling(async () => {
-    const result = await loadCustomerPortal(customerId, role);
+    const result = await loadCustomerPortal(customerId, role, resourceKey.split(","));
     setData((current) => (sameData(current, result) ? current : result));
   }, { interval: 30_000, enabled: poll && !loading && !error });
 
