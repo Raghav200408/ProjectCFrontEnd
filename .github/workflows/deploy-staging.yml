@@ -38,6 +38,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Configure Google browser settings for staging
+        env:
+          CLIENT_ID: ${{ secrets.STAGING_GOOGLE_CLIENT_ID }}
+          MAPS_KEY: ${{ secrets.STAGING_GOOGLE_MAPS_API_KEY }}
+        run: |
+          test -n "$CLIENT_ID" && test -n "$MAPS_KEY" || exit 1
+          printf '\nVITE_GOOGLE_CLIENT_ID=%s\nVITE_GOOGLE_MAPS_API_KEY=%s\n' "$CLIENT_ID" "$MAPS_KEY" >> .env.staging
+
       - name: Build and publish image
         uses: docker/build-push-action@v6
         with:
