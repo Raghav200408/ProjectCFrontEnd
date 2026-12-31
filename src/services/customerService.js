@@ -7,6 +7,8 @@ export function createCustomerVehicle(customerId, fields) {
 export function updateCustomerVehicle(customerId, vehicleId, fields) {
   return apiRequest(`/api/vehicles/${vehicleId}`, { method: "PUT", body: { ...fields, customerId } });
 }
+export const deleteCustomerVehicle = (vehicleId) =>
+  apiRequest(`/api/vehicles/${vehicleId}`, { method: "DELETE" });
 
 export function updateCustomer(id, { firstName, lastName, email, phone }) {
   return apiRequest(`/api/users/customer/${id}`, {

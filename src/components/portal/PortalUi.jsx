@@ -22,7 +22,7 @@ const bookingActionItems = [
   { id: "cancel", label: "Cancel Booking", icon: LuX },
 ];
 
-export function BookingActions({ reference, disabled, updating, available, onAction }) {
+export function BookingActions({ reference, disabled, updating, available, disabledReasons = {}, onAction }) {
   const id = useId();
   const trigger = useRef(null);
   const menu = useRef(null);
@@ -93,7 +93,7 @@ export function BookingActions({ reference, disabled, updating, available, onAct
               trigger.current.focus({ preventScroll: true });
               onAction(action);
             }}>
-            {action === "reschedule" ? <>{label} <Icon aria-hidden="true" /></> : <><Icon aria-hidden="true" /> {label}</>}
+            {action === "reschedule" ? <>{label} <Icon aria-hidden="true" /></> : <><Icon aria-hidden="true" /> <span>{label}{!available[action] && disabledReasons[action] && <small>{disabledReasons[action]}</small>}</span></>}
           </button>
         ))}
       </div>
@@ -225,7 +225,7 @@ function monthOf(date) {
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
-export function CalendarInput({ type = "date", value = "", onChange, name, min, max, disabled, readOnly, ...props }) {
+export function CalendarInput({ type = "date", value = "", onChange, name, min, max, disabled, readOnly, holidays, disableSundays = false, ...props }) {
   const popover = useRef(null);
   const trigger = useRef(null);
   const field = useRef(null);
@@ -238,7 +238,11 @@ export function CalendarInput({ type = "date", value = "", onChange, name, min, 
   const [open, setOpen] = useState(false);
   const inline = open === "inline";
   const withTime = type === "datetime-local";
-  const canChoose = (date) => (!min || date >= min.slice(0, 10)) && (!max || date <= max.slice(0, 10));
+  const closedReason = (date) => holidays?.get(date) || (disableSundays && new Date(`${date}T12:00:00`).getDay() === 0 ? "Closed on Sunday" : "");
+  const canChoose = (date) => (!min || date >= min.slice(0, 10)) && (!max || date <= max.slice(0, 10)) && !closedReason(date);
+  const canApplyTime = draftDate && draftTime && canChoose(draftDate)
+    && (!min || `${draftDate}T${draftTime}` >= min)
+    && (!max || `${draftDate}T${draftTime}` <= max);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -320,7 +324,7 @@ export function CalendarInput({ type = "date", value = "", onChange, name, min, 
     const initial = selectedDate || (min && currentDate < min.slice(0, 10) ? min.slice(0, 10)
       : max && currentDate > max.slice(0, 10) ? max.slice(0, 10) : currentDate);
     setMonth(monthOf(new Date(`${initial}T12:00:00`)));
-    setDraftDate(selectedDate);
+    setDraftDate(selectedDate && canChoose(selectedDate) ? selectedDate : "");
     setDraftTime(selectedTime);
     setOpen(field.current.closest("dialog[open]") ? "inline" : "popover");
   };
@@ -373,11 +377,15 @@ export function CalendarInput({ type = "date", value = "", onChange, name, min, 
         {Array.from({ length: days }, (_, index) => {
           const day = new Date(month.getFullYear(), month.getMonth(), index + 1);
           const key = dateKey(day);
-          return <button type="button" key={key} aria-label={dayFormat.format(day)}
+          const closed = closedReason(key);
+          const showAvailability = disableSundays || holidays;
+          return <button type="button" key={key} aria-label={`${dayFormat.format(day)}${showAvailability ? closed ? `, ${closed}` : ", working day" : ""}`}
+            title={showAvailability ? closed || "Working day" : undefined} className={showAvailability ? closed ? "calendar-closed-day" : "calendar-working-day" : undefined}
             aria-current={key === today ? "date" : undefined} aria-pressed={key === selected}
             disabled={!canChoose(key)} onClick={() => chooseDate(key)}>{index + 1}</button>;
         })}
       </span>
+      {(disableSundays || holidays) && <span className="calendar-legend"><span>Working day</span><span>Closed: Sunday / holiday</span></span>}
       <span className="calendar-actions">
         <button type="button" disabled={!canChoose(today)} onClick={() => {
           setMonth(monthOf(new Date()));
@@ -386,9 +394,9 @@ export function CalendarInput({ type = "date", value = "", onChange, name, min, 
         <button type="button" onClick={() => commit("")}>Clear</button>
       </span>
       {withTime && <span className="calendar-time">
-        <input type="time" aria-label="Time" value={draftTime}
+        <input type="time" aria-label="Time" value={draftTime} min={draftDate === today ? min?.slice(11) : undefined}
           onChange={(event) => setDraftTime(event.target.value)} />
-        <button type="button" disabled={!draftDate || !draftTime}
+        <button type="button" disabled={!canApplyTime}
           onClick={() => commit(`${draftDate}T${draftTime}`)}>Apply</button>
       </span>}
     </span>

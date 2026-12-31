@@ -481,6 +481,12 @@ input:focus-visible {
   font-weight: 700;
 }
 
+.calendar-days > .calendar-working-day:enabled:not([aria-pressed="true"]):not([aria-current="date"]) { background: #f0f9f3; color: #166534; }
+.calendar-days > .calendar-closed-day:disabled { background: #fff0f0; color: #b4232c; text-decoration: line-through; opacity: 1; }
+.calendar-legend { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: #536178; }
+.calendar-legend > span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 3px; border-radius: 2px; background: #d8f1df; }
+.calendar-legend > span:last-child::before { background: #ffd9dc; }
+
 .calendar-actions,
 .calendar-time {
   display: flex;

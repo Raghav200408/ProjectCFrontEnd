@@ -1,4 +1,4 @@
-import { money } from "./portal/portalFormat.js";
+import { date, money } from "./portal/portalFormat.js";
 
 export default function CustomerInvoiceModal({ invoice, onClose }) {
   const document = invoice.document ?? {};
@@ -80,7 +80,8 @@ export default function CustomerInvoiceModal({ invoice, onClose }) {
             Payment: {document.paymentStatus || "—"} ·{" "}
             {document.paymentMode || "—"}
           </p>
-          <p>Next service due: {document.nextDue || "—"}</p>
+          <p>Next service date: {document.nextServiceDate ? date(document.nextServiceDate) : "—"}</p>
+          {document.nextDue && <p>Next service due (km or notes): {document.nextDue}</p>}
           <p>{document.terms}</p>
         </section>
       </div>

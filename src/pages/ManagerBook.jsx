@@ -9,7 +9,7 @@ import { getCustomer } from "../services/customerPortalService.js";
 import { date, money, name } from "../components/portal/portalFormat.js";
 import BookingDateField from "../components/BookingDateField.jsx";
 import { useHolidays } from "../hooks/useHolidays.js";
-import { bookingDateError } from "../utils/bookingDates.js";
+import { bookingDateError, bookingTimeError } from "../utils/bookingDates.js";
 import { PageHeader } from "../components/portal/PortalUi.jsx";
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { PortalPageState } from "../components/portal/PortalUi.jsx";
@@ -140,6 +140,8 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
       setMessage(dateError);
       return;
     }
+    const timeError = step === 2 && bookingTimeError(form.preferredDate, form.preferredTime);
+    if (timeError) { setMessage(timeError); return; }
     setStep((current) => Math.min(3, current + 1));
   };
   const back = () => {
@@ -148,6 +150,9 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
   };
   const submit = async (e) => {
     e.preventDefault();
+    const dateError = bookingDateError(form.preferredDate, { holidays });
+    const timeError = bookingTimeError(form.preferredDate, form.preferredTime);
+    if (dateError || timeError) { setMessage(dateError || timeError); setStep(2); return; }
     setSaving(true);
     setMessage("");
     try {
@@ -283,7 +288,7 @@ function ManagerBookForm({ user, data, refresh, openVehicleModal }) {
                 >
                   <option value="">Choose a preferred time</option>
                   {appointmentTimes.map(([value, label]) => (
-                    <option key={value} value={value}>
+                    <option key={value} value={value} disabled={Boolean(bookingTimeError(form.preferredDate, value))}>
                       {label}
                     </option>
                   ))}

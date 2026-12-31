@@ -8,6 +8,7 @@ const EMPTY_DATA = {
   bookings: [],
   catalogs: [],
   services: [],
+  invoices: [],
 };
 
 /** @param options.poll reload quietly every 30 s (customer dashboard and history show live job status). */

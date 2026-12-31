@@ -15,7 +15,7 @@ import { useSessionUser } from "../services/session.js";
 import BookingDateField from "../components/BookingDateField.jsx";
 import BookingTimeField from "../components/BookingTimeField.jsx";
 import { useHolidays } from "../hooks/useHolidays.js";
-import { bookingDateError } from "../utils/bookingDates.js";
+import { bookingDateError, bookingTimeError } from "../utils/bookingDates.js";
 import FeaturedParts from "./FeaturedParts.jsx";
 import "../styles/Landing.css";
 
@@ -42,7 +42,7 @@ function BookingForm({ options, selected, choose }) {
   const error = bookingDateError(day, { customer: true, holidays });
   function proceed(event) {
     event.preventDefault();
-    if (!selected || !day || !time || error) return;
+    if (!selected || !day || !time || error || bookingTimeError(day, time)) return;
     const query = new URLSearchParams({ selection: selected.key, date: day, time });
     const destination = "/book?" + query;
     if (user) navigate(destination);
@@ -69,7 +69,7 @@ function BookingForm({ options, selected, choose }) {
         </label>
         <BookingDateField customer required name="landing" label="2. Preferred date"
           holidays={holidays} value={day} onChange={e => setDay(e.target.value)} />
-        <BookingTimeField label="3. Preferred time" value={time} onChange={e => setTime(e.target.value)} />
+        <BookingTimeField label="3. Preferred time" date={day} value={time} onChange={e => setTime(e.target.value)} />
         {selected && <div className="vp-total" aria-live="polite">{name(selected)}<strong>{price(selected)}</strong></div>}
         {!selected ? <a className="vp-btn" href="#contact">Contact the workshop</a> : user ? (
           <button disabled={Boolean(error)} className="vp-btn">Continue to booking <ArrowRight /></button>

@@ -19,7 +19,8 @@ export default function ManagerInvoiceOverview({ invoice, booking }) {
     ["Customer address", details.customerAddress],
     ["VIN / Chassis No.", details.vin],
     ["Odometer", details.odometer != null && details.odometer !== "" ? `${details.odometer} km` : null],
-    ["Next service due", details.nextDue],
+    ["Next service date", details.nextServiceDate && date(details.nextServiceDate)],
+    ["Next service due (km or notes)", details.nextDue],
     ["Terms & notes", details.terms],
   ].filter(([, value]) => value != null && String(value).trim() !== "");
 

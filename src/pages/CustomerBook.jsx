@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { usePageDraft } from "../hooks/usePageDraft.js";
 import { useToastMessage } from "../hooks/useToastMessage.js";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -10,7 +10,7 @@ import { date, money, name } from "../components/portal/portalFormat.js";
 import BookingDateField from "../components/BookingDateField.jsx";
 import BookingTimeField from "../components/BookingTimeField.jsx";
 import { useHolidays } from "../hooks/useHolidays.js";
-import { appointmentTimes, bookingDateError } from "../utils/bookingDates.js";
+import { appointmentTimes, bookingDateError, bookingTimeError } from "../utils/bookingDates.js";
 import { PageHeader } from "../components/portal/PortalUi.jsx";
 import BookingServicePicker, {
   bookingServiceOptions,
@@ -51,14 +51,13 @@ export default function CustomerBook() {
         <CustomerBookForm
           user={user}
           data={portal.data}
-          refresh={portal.refresh}
         />
       </div>
     </PortalPageState>
   );
 }
 
-function CustomerBookForm({ user, data, refresh }) {
+function CustomerBookForm({ user, data }) {
   const navigate = useNavigate();
   const { state, search } = useLocation();
   const options = bookingServiceOptions(data);
@@ -100,6 +99,7 @@ function CustomerBookForm({ user, data, refresh }) {
     [setForm],
   );
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
   const [, setMessage] = useToastMessage();
   const concerns = [
     "Routine maintenance",
@@ -176,19 +176,34 @@ function CustomerBookForm({ user, data, refresh }) {
       setMessage(dateError);
       return;
     }
+    const timeError = step === 3 && bookingTimeError(form.preferredDate, form.preferredTime);
+    if (timeError) { setMessage(timeError); return; }
     setStep((current) => Math.min(LAST_STEP, current + 1));
   };
   const back = () => {
     setMessage("");
     setStep((current) => Math.max(1, current - 1));
   };
-  const submit = async (e) => {
-    e.preventDefault();
-    if (step !== LAST_STEP) return;
+  const submit = async () => {
+    if (step !== LAST_STEP || submitting.current) return;
+    const dateError = bookingDateError(form.preferredDate, { customer: true, holidays });
+    const timeError = bookingTimeError(form.preferredDate, form.preferredTime);
+    if (dateError || timeError) { setMessage(dateError || timeError); setStep(3); return; }
+    const placeError = locationError(form.location);
+    if (placeError) {
+      setMessage(placeError);
+      setStep(2);
+      return;
+    }
+    if (form.preferredContactMethod === "email" && !user.email?.trim()) {
+      setMessage("Add an email address to your profile before requesting email contact.");
+      return;
+    }
     if (!/^[0-9]{10}$/.test((user.phone || "").trim())) {
       setMessage("Add a valid 10-digit phone number to your profile before confirming this booking.");
       return;
     }
+    submitting.current = true;
     setSaving(true);
     setMessage("");
     try {
@@ -210,12 +225,12 @@ function CustomerBookForm({ user, data, refresh }) {
         currency: "INR",
         status: "requested",
       });
-      await refresh();
       clearDraft();
       navigate("/bookings");
     } catch (err) {
       setMessage(err.message);
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   };
@@ -225,7 +240,7 @@ function CustomerBookForm({ user, data, refresh }) {
         title="Book a Service"
         subtitle="Schedule expert care for your vehicle in a few simple steps."
       />
-      <form className="cp-book-form" onSubmit={submit}>
+      <form className="cp-book-form" onSubmit={(event) => event.preventDefault()}>
         <div className="cp-steps">
           {STEPS.map((item, index) => (
             <div className="cp-step-wrap" key={item.number}>
@@ -352,6 +367,7 @@ function CustomerBookForm({ user, data, refresh }) {
                 }
               />
               <BookingTimeField
+                date={form.preferredDate}
                 value={form.preferredTime}
                 onChange={(e) => setForm({ ...form, preferredTime: e.target.value })}
               />
@@ -432,13 +448,17 @@ function CustomerBookForm({ user, data, refresh }) {
                 </strong>
                 <span>{selectedVehicle?.registrationNumber}</span>
               </div>
-              <div>
-                <small>Services in cart</small>
-                <strong>
-                  {selectedOptions.length} item
-                  {selectedOptions.length === 1 ? "" : "s"}
-                </strong>
-                <span>{selectedOptions.map(name).join(", ")}</span>
+              <div className="cp-confirm-services">
+                <small>Selected services and packages</small>
+                <strong>{selectedOptions.length} {selectedOptions.length === 1 ? "item" : "items"}</strong>
+                <ul>
+                  {selectedOptions.map((item) => (
+                    <li key={item.key}>
+                      <span>{name(item)} <small>({item.type})</small></span>
+                      <strong>{money(item.type === "Package" ? item.packagePrice : item.individualPrice, item.currency || "INR")}</strong>
+                    </li>
+                  ))}
+                </ul>
               </div>
               <div>
                 <small>Date &amp; time</small>
@@ -450,9 +470,11 @@ function CustomerBookForm({ user, data, refresh }) {
                 <ServiceLocation location={form.location} />
               </div>
               <div>
-                <small>Contact</small>
-                <strong>{form.preferredContactMethod.toUpperCase()}</strong>
-                <span>{user.phone || "No phone number added"}</span>
+                <small>Customer and contact</small>
+                <strong>{[user.firstName, user.lastName].filter(Boolean).join(" ") || user.name || "—"}</strong>
+                <span>Phone: {user.phone || "No phone number added"}</span>
+                <span>Email: {user.email || "No email address added"}</span>
+                <span>Preferred contact: {form.preferredContactMethod === "sms" ? "SMS" : form.preferredContactMethod === "email" ? "Email" : "Phone"}</span>
               </div>
               <div>
                 <small>Estimated total time</small>
@@ -516,7 +538,7 @@ function CustomerBookForm({ user, data, refresh }) {
               Next <FaArrowRight />
             </button>
           ) : (
-            <button type="submit" className="cp-primary" disabled={saving}>
+            <button type="button" className="cp-primary" disabled={saving} onClick={submit}>
               {saving ? "Booking…" : "Request booking"} <FaCheckCircle />
             </button>
           )}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LuArrowRight, LuCalendarDays, LuCarFront, LuPlus, LuX } from "react-icons/lu";
 import AddVehicleModal from "../components/AddVehicleModal.jsx";
 import ListPagination, { LIST_PAGE_SIZE } from "../components/ListPagination.jsx";
@@ -6,11 +6,39 @@ import { Empty, PageHeader, PortalPageState } from "../components/portal/PortalU
 import { usePortalData } from "../components/portal/usePortalData.js";
 import { date, statusLabel } from "../components/portal/portalFormat.js";
 import { useSessionUser } from "../services/session.js";
+import { deleteCustomerVehicle } from "../services/customerService.js";
 import "../styles/CustomerVehicles.css";
 
 const futureServiceStatuses = ["requested", "confirmed", "assigned", "rescheduled"];
+const bookingDate = (booking) => {
+  if (booking.scheduledAt) return new Date(booking.scheduledAt).getTime();
+  if (!booking.preferredDate) return NaN;
+  const slotStart = { morning: "09:00", afternoon: "12:00", evening: "17:00" }[booking.preferredTime];
+  const exact = /^(\d{2}):(\d{2}) (AM|PM)$/.exec(booking.preferredTime || "");
+  const time = slotStart || (exact
+    ? `${String(Number(exact[1]) % 12 + (exact[3] === "PM" ? 12 : 0)).padStart(2, "0")}:${exact[2]}` : "12:00");
+  return new Date(`${booking.preferredDate}T${time}:00`).getTime();
+};
+const serviceName = (booking) => booking.serviceName || booking.service?.name || "Vehicle service";
+const invoiceDate = (value) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? "").trim());
+  if (!match) return null;
+  const parsed = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return parsed.getFullYear() === Number(match[1]) && parsed.getMonth() + 1 === Number(match[2]) && parsed.getDate() === Number(match[3])
+    ? match[0] : null;
+};
+const nextServiceDate = (invoice) => {
+  const details = invoice?.document ?? {};
+  return invoiceDate(details.nextServiceDate) || invoiceDate(details.nextDue);
+};
+const formatInvoiceDate = (value) => value ? date(`${value}T12:00:00`) : "—";
+const lastServiceDate = (invoice) => {
+  if (!invoice) return "—";
+  const statedDate = invoiceDate(invoice.document?.invoiceDate);
+  return statedDate ? formatInvoiceDate(statedDate) : date(invoice.finalizedAt || invoice.createdAt);
+};
 
-function VehicleDetails({ vehicle, onClose }) {
+function VehicleDetails({ vehicle, history, last, next, lastInvoice, onClose }) {
   const dialogRef = useRef(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -24,6 +52,7 @@ function VehicleDetails({ vehicle, onClose }) {
 
   const fields = [
     ["Registration", vehicle.registrationNumber],
+    ["VIN", vehicle.vin],
     ["Year", vehicle.manufacturingYear],
     ["Series", vehicle.series],
     ["Variant", vehicle.variant],
@@ -33,6 +62,8 @@ function VehicleDetails({ vehicle, onClose }) {
     ["Transmission", vehicle.transmission],
     ["Body type", vehicle.body && statusLabel(vehicle.body)],
     ["Engine capacity", vehicle.capacityCC && `${vehicle.capacityCC} cc`],
+    ["Engine", vehicle.engine],
+    ["Additional information", vehicle.description],
   ];
 
   return (
@@ -51,32 +82,65 @@ function VehicleDetails({ vehicle, onClose }) {
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
         ))}
       </dl>
+      <section className="my-vehicle-history">
+        <h3>Service activity</h3>
+        <dl>
+          <div><dt>Last service invoice</dt><dd>{lastInvoice ? lastServiceDate(lastInvoice) : "No finalized invoice"}</dd></div>
+          <div><dt>Next service due</dt><dd>{lastInvoice ? (nextServiceDate(lastInvoice) ? formatInvoiceDate(nextServiceDate(lastInvoice)) : "Not set on latest invoice") : "No finalized invoice"}</dd></div>
+          <div><dt>Next booking</dt><dd>{next ? `${date(bookingDate(next))} · ${statusLabel(next.status)}` : "No upcoming booking"}</dd></div>
+        </dl>
+        {last && <p><strong>Last invoiced service:</strong> {serviceName(last)} · {last.bookingReference}</p>}
+        {next && <p><strong>Next booking:</strong> {serviceName(next)} · {next.preferredTime?.replaceAll("_", " ")} · {next.bookingReference}</p>}
+        <h3>Recent bookings</h3>
+        {history.length ? <ul>{history.slice(0, 5).map((booking) => (
+          <li key={booking.id}>
+            <strong>{serviceName(booking)}</strong>
+            <span>{booking.bookingReference} · {statusLabel(booking.status)} · {date(bookingDate(booking))}</span>
+          </li>
+        ))}</ul> : <p>No bookings for this vehicle yet.</p>}
+      </section>
     </dialog>
   );
 }
 
 export default function CustomerVehicles() {
   const user = useSessionUser();
-  const portal = usePortalData({ resources: ["vehicles", "bookings"] });
+  const portal = usePortalData({ resources: ["vehicles", "bookings", "invoices"] });
   const [addingVehicle, setAddingVehicle] = useState(false);
-  const [selected, setSelected] = useState(null);
+  const [editingVehicle, setEditingVehicle] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [actionError, setActionError] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
   const [page, setPage] = useState(1);
   const [now] = useState(() => Date.now());
+  const selected = portal.data.vehicles.find((vehicle) => vehicle.id === selectedId);
   const currentPage = Math.min(page, Math.max(1, Math.ceil(portal.data.vehicles.length / LIST_PAGE_SIZE)));
-  const serviceDates = new Map();
-
-  for (const booking of portal.data.bookings) {
-    const dates = serviceDates.get(booking.vehicleId) ?? {};
-    if (booking.status === "completed") {
-      const completed = new Date(booking.completedAt || booking.scheduledAt || booking.preferredDate).getTime();
-      if (completed > (dates.last ?? -Infinity)) dates.last = completed;
+  const serviceDates = useMemo(() => {
+    const byVehicle = new Map();
+    for (const booking of portal.data.bookings) {
+      const record = byVehicle.get(booking.vehicleId) ?? { history: [], last: null, next: null, lastInvoice: null };
+      record.history.push(booking);
+      const upcomingAt = bookingDate(booking);
+      if (futureServiceStatuses.includes(booking.status) && upcomingAt >= now &&
+          (!record.next || upcomingAt < bookingDate(record.next))) record.next = booking;
+      byVehicle.set(booking.vehicleId, record);
     }
-    if (futureServiceStatuses.includes(booking.status)) {
-      const scheduled = new Date(booking.scheduledAt ?? NaN).getTime();
-      if (scheduled >= now && scheduled < (dates.next ?? Infinity)) dates.next = scheduled;
+    const bookingsById = new Map(portal.data.bookings.map((booking) => [booking.id, booking]));
+    for (const invoice of portal.data.invoices) {
+      if (invoice.status !== "final") continue;
+      const vehicleId = bookingsById.get(invoice.bookingId)?.vehicleId;
+      if (vehicleId == null) continue;
+      const record = byVehicle.get(vehicleId);
+      const issuedAt = Date.parse(invoice.finalizedAt || invoice.createdAt || "") || 0;
+      const previousAt = Date.parse(record?.lastInvoice?.finalizedAt || record?.lastInvoice?.createdAt || "") || 0;
+      if (record && (!record.lastInvoice || issuedAt > previousAt)) {
+        record.lastInvoice = invoice;
+        record.last = bookingsById.get(invoice.bookingId);
+      }
     }
-    serviceDates.set(booking.vehicleId, dates);
-  }
+    for (const record of byVehicle.values()) record.history.sort((a, b) => bookingDate(b) - bookingDate(a));
+    return byVehicle;
+  }, [portal.data.bookings, portal.data.invoices, now]);
 
   return (
     <PortalPageState {...portal}>
@@ -93,7 +157,7 @@ export default function CustomerVehicles() {
         {portal.data.vehicles.length ? (
           <div className="my-vehicles-grid">
             {portal.data.vehicles.slice((currentPage - 1) * LIST_PAGE_SIZE, currentPage * LIST_PAGE_SIZE).map((vehicle) => {
-              const { last, next } = serviceDates.get(vehicle.id) ?? {};
+              const { lastInvoice, history = [] } = serviceDates.get(vehicle.id) ?? {};
               const summary = [vehicle.manufacturingYear, vehicle.fuel && statusLabel(vehicle.fuel)].filter(Boolean).join(" · ");
               return (
                 <article className="my-vehicle-card" key={vehicle.id}>
@@ -111,27 +175,38 @@ export default function CustomerVehicles() {
                     <dl className="my-vehicle-service">
                       <div>
                         <dt className="vehicle-calendar-label">Last Service <LuCalendarDays aria-hidden="true" /></dt>
-                        <dd>{date(last)}</dd>
+                        <dd>{lastServiceDate(lastInvoice)}</dd>
                       </div>
                       <div>
                         <dt className="vehicle-calendar-label">Next Service <LuCalendarDays aria-hidden="true" /></dt>
-                        <dd>{date(next)}</dd>
+                        <dd>{formatInvoiceDate(nextServiceDate(lastInvoice))}</dd>
                       </div>
                     </dl>
                     <button
                       className="my-vehicle-view"
                       type="button"
                       aria-label={`View Details for ${vehicle.make} ${vehicle.model}`}
-                      onClick={() => setSelected(vehicle)}
+                      onClick={() => setSelectedId(vehicle.id)}
                     >
                       View Details <LuArrowRight aria-hidden="true" />
                     </button>
+                    {history.length === 0 && <>
+                      <button type="button" disabled={deletingId === vehicle.id} onClick={() => setEditingVehicle(vehicle)}>Edit</button>
+                      <button type="button" disabled={deletingId === vehicle.id} onClick={async () => {
+                        if (!window.confirm(`Delete ${vehicle.make} ${vehicle.model}?`)) return;
+                        setDeletingId(vehicle.id); setActionError("");
+                        try { await deleteCustomerVehicle(vehicle.id); portal.refresh(); }
+                        catch (failure) { setActionError(failure.message || "Unable to delete vehicle."); }
+                        finally { setDeletingId(null); }
+                      }}>Delete</button>
+                    </>}
                   </div>
                 </article>
               );
             })}
           </div>
         ) : <Empty text="No vehicles added yet" />}
+        {actionError && <p role="alert">{actionError}</p>}
         <ListPagination page={page} total={portal.data.vehicles.length} onPageChange={setPage} />
         {addingVehicle && (
           <AddVehicleModal
@@ -140,7 +215,9 @@ export default function CustomerVehicles() {
             onCreated={() => { setAddingVehicle(false); portal.refresh(); }}
           />
         )}
-        {selected && <VehicleDetails vehicle={selected} onClose={() => setSelected(null)} />}
+        {editingVehicle && <AddVehicleModal customer={{ id: user?.id ?? user?.userId, firstName: user?.firstName, lastName: user?.lastName }} vehicle={editingVehicle}
+          onClose={() => setEditingVehicle(null)} onCreated={() => { setEditingVehicle(null); portal.refresh(); }} />}
+        {selected && <VehicleDetails vehicle={selected} {...(serviceDates.get(selected.id) ?? { history: [], last: null, next: null })} onClose={() => setSelectedId(null)} />}
       </section>
     </PortalPageState>
   );

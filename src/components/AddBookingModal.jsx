@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createBooking, loadBookingOptions } from "../services/bookingService.js";
 import BookingDateField from "./BookingDateField.jsx";
 import { useHolidays } from "../hooks/useHolidays.js";
-import { bookingDateError } from "../utils/bookingDates.js";
+import { bookingDateError, bookingTimeError } from "../utils/bookingDates.js";
 import { getRole } from "../services/session.js";
 import { registerCustomer } from "../services/userService.js";
 import { createCustomerVehicle } from "../services/customerService.js";
@@ -94,6 +94,8 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
     if (submitting) return;
     const dateError = bookingDateError(form.preferredDate, { customer: customerRules, holidays });
     if (dateError) { setError(dateError); return; }
+    const timeError = bookingTimeError(form.preferredDate, form.preferredTime);
+    if (timeError) { setError(timeError); return; }
     setSubmitting(true);
     onBusyChange?.(true);
     setError("");
@@ -242,7 +244,7 @@ function AddBookingModal({ onClose, onCreated, customer: fixedCustomer, embedded
               <BookingDateField label="Preferred date" name="preferredDate" customer={customerRules} holidays={holidays}
                 value={form.preferredDate} onChange={updateField} required />
               <label><span>Preferred time<span className="required-mark" aria-hidden="true">*</span></span><select name="preferredTime" value={form.preferredTime} onChange={updateField}>
-                <option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option>
+                <option value="morning" disabled={Boolean(bookingTimeError(form.preferredDate, "morning"))}>Morning</option><option value="afternoon" disabled={Boolean(bookingTimeError(form.preferredDate, "afternoon"))}>Afternoon</option><option value="evening" disabled={Boolean(bookingTimeError(form.preferredDate, "evening"))}>Evening</option>
               </select></label>
               <label className="booking-form-wide"><span>Contact method<span className="required-mark" aria-hidden="true">*</span></span><select name="preferredContactMethod" value={form.preferredContactMethod} onChange={updateField}>
                 <option value="phone">Phone</option><option value="sms">SMS</option><option value="email">Email</option>

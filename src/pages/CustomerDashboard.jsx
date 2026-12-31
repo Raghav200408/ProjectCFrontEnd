@@ -99,9 +99,14 @@ export default function CustomerDashboard() {
                       Reschedule <CalendarDays aria-hidden="true" />
                     </button>
                   )}
-                  <button type="button" className="cd-outline" disabled={cancelling} onClick={cancelAppointment}>
-                    <X /> {cancelling ? "Cancelling…" : "Cancel"}
-                  </button>
+                  {upcoming.status === "assigned" ? (
+                    <><button type="button" className="cd-outline" disabled><X /> Cancel</button>
+                    <span className="cd-cancel-note">A technician is assigned. Contact the manager through <Link to="/support">Support</Link> to request cancellation.</span></>
+                  ) : (
+                    <button type="button" className="cd-outline" disabled={cancelling} onClick={cancelAppointment}>
+                      <X /> {cancelling ? "Cancelling…" : "Cancel"}
+                    </button>
+                  )}
                 </div>
               </>
             ) : <p className="cd-empty">You have no upcoming appointments.</p>}

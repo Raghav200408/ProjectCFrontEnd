@@ -24,20 +24,33 @@ const VEHICLE_DROPDOWNS = [
   { name: "capacityCC", label: "Engine capacity (cc)", options: [
     ["1000", "1000 cc"], ["1200", "1200 cc"], ["1500", "1500 cc"],
     ["2000", "2000 cc"], ["2200", "2200 cc"], ["2500", "2500 cc"],
-    ["2600", "2600 cc"], ["3000", "3000 cc"],
+    ["2600", "2600 cc"], ["3000", "3000 cc"], ["other", "Other"],
   ] },
 ];
 
 function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreated, embedded = false, onBusyChange }) {
+  const currentYear = new Date().getFullYear();
   const dialog = useRef(null);
+  const errorRef = useRef(null);
   const busy = useRef(false);
   const [form, setForm] = useState(() => Object.fromEntries(
     ["make", "model", "manufacturingYear", "registrationNumber", "series", "variant", "colour", "fuel", "driveType", "transmission", "body", "capacityCC", "status"]
       .map((field) => [field, String(existingVehicle?.[field] ?? (field === "status" ? "active" : ""))])));
+  const [capacityChoice, setCapacityChoice] = useState(() => {
+    const capacity = String(existingVehicle?.capacityCC ?? "");
+    if (!capacity) return "";
+    return VEHICLE_DROPDOWNS.find(({ name }) => name === "capacityCC").options.some(([value]) => value === capacity)
+      ? capacity : "other";
+  });
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [imageBase64, setImageBase64] = useState(existingVehicle?.imageBase64 ?? "");
+  useEffect(() => {
+    if (!error) return;
+    if (!embedded) dialog.current?.scrollTo({ top: 0, behavior: "smooth" });
+    errorRef.current?.focus({ preventScroll: true });
+  }, [error, embedded]);
   useEffect(() => {
     if (embedded) {
       dialog.current.querySelector("input")?.focus();
@@ -53,8 +66,15 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
     event.preventDefault();
     if (busy.current) return;
     if (!form.make.trim() || !form.model.trim()) { setError("Make and model are required."); return; }
+    if (!Number.isInteger(Number(form.manufacturingYear)) || Number(form.manufacturingYear) < currentYear - 50 || Number(form.manufacturingYear) > currentYear + 1) {
+      setError(`Manufacturing year must be between ${currentYear - 50} and ${currentYear + 1}.`); return;
+    }
     if (VEHICLE_DROPDOWNS.some(({ name }) => !form[name])) {
       setError("Select fuel, drive type, transmission, body type, and engine capacity.");
+      return;
+    }
+    if (!Number.isInteger(Number(form.capacityCC)) || Number(form.capacityCC) <= 0 || Number(form.capacityCC) > 2147483647) {
+      setError("Enter a valid engine capacity in cc.");
       return;
     }
     busy.current = true; setSubmitting(true); setError(""); setErrors({});
@@ -108,7 +128,7 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
         <PopupFormHeader title={existingVehicle ? "Edit Vehicle" : "Add Vehicle"} subtitle={`${customer.firstName} ${customer.lastName}`} titleId="add-vehicle-title" icon={LuCarFront} closeLabel="Close vehicle form" disabled={submitting} onClose={onClose} />
       )}
       {embedded && <p>Customer: {customer.firstName} {customer.lastName}</p>}
-      {error && <div className="customer-error" role="alert"><p>{error}</p>
+      {error && <div ref={errorRef} tabIndex={-1} className="customer-error" role="alert"><p>{error}</p>
         {Object.entries(errors).map(([field, message]) => <p key={field}>{field}: {message}</p>)}
       </div>}
       <form onSubmit={submit}>
@@ -117,7 +137,7 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
           {[
             { name: "make", label: "Make", required: true, maxLength: 100 },
             { name: "model", label: "Model", required: true, maxLength: 100 },
-            { name: "manufacturingYear", label: "Manufacturing year", required: true, type: "number", min: 1900, max: 2200, step: 1 },
+            { name: "manufacturingYear", label: "Manufacturing year", required: true, type: "number", min: currentYear - 50, max: currentYear + 1, step: 1 },
             { name: "registrationNumber", label: "Registration number", maxLength: 30 },
             { name: "colour", label: "Colour", maxLength: 50 },
             { section: "Specifications" },
@@ -132,8 +152,9 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
           </label>)}
           {VEHICLE_DROPDOWNS.map(({ name, label, options }) => (
             <label key={name}><span>{label}<span className="required-mark" aria-hidden="true">*</span></span>
-              <select name={name} value={form[name]} required onChange={(event) => {
-                setForm((previous) => ({ ...previous, [name]: event.target.value }));
+              <select name={name} value={name === "capacityCC" ? capacityChoice : form[name]} required onChange={(event) => {
+                if (name === "capacityCC") setCapacityChoice(event.target.value);
+                setForm((previous) => ({ ...previous, [name]: event.target.value === "other" ? "" : event.target.value }));
                 setError(""); setErrors({});
               }}>
                 <option value="">Select {label.toLowerCase()}</option>
@@ -141,6 +162,14 @@ function AddVehicleModal({ customer, vehicle: existingVehicle, onClose, onCreate
               </select>
             </label>
           ))}
+          {capacityChoice === "other" && <label>
+            <span>Other engine capacity (cc)<span className="required-mark" aria-hidden="true">*</span></span>
+            <input type="number" name="otherCapacityCC" min="1" max="2147483647" step="1" required value={form.capacityCC}
+              placeholder="Enter capacity in cc" onChange={(event) => {
+                setForm((previous) => ({ ...previous, capacityCC: event.target.value }));
+                setError(""); setErrors({});
+              }} />
+          </label>}
           {existingVehicle && <label>Status
             <select value={form.status} onChange={(event) => {
               setForm((previous) => ({ ...previous, status: event.target.value })); setError(""); setErrors({});

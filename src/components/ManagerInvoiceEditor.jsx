@@ -46,6 +46,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
   const [gstin, setGstin] = useState("");
   const [odometer, setOdometer] = useState("");
   const [nextDue, setNextDue] = useState("");
+  const [nextServiceDate, setNextServiceDate] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("Pending");
   const [paymentMode, setPaymentMode] = useState("UPI");
   const [cgst, setCgst] = useState("9");
@@ -76,6 +77,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
       setVehicleRegistration(d.vehicleRegistration ?? "");
       setOdometer(d.odometer ?? "");
       setNextDue(d.nextDue ?? "");
+      setNextServiceDate(d.nextServiceDate ?? "");
       setPaymentStatus(d.paymentStatus ?? "Pending");
       setPaymentMode(d.paymentMode ?? "UPI");
       setCgst(String(d.cgst ?? 9));
@@ -117,7 +119,7 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
   };
   const document = () => ({ ...invoice.document, workshopName, address, phoneEmail, gstin,
     invoiceDate, serviceType, vin, customerAddress, customerName, customerPhone,
-    vehicleName, vehicleRegistration, odometer, nextDue, paymentStatus,
+    vehicleName, vehicleRegistration, odometer, nextDue, nextServiceDate, paymentStatus,
     paymentMode, cgst: Number(cgst), sgst: Number(sgst), terms, lines });
   const persist = async (finalize = false) => {
     if (!invoice || busy) return;
@@ -363,7 +365,8 @@ export default function ManagerInvoiceEditor({ booking, parts = [], showFinalInv
         </div>
         <hr />
         <div className="mi-grid">
-          {field("Next service due (date / km)", nextDue, setNextDue)}
+          {field("Next service date", nextServiceDate, setNextServiceDate, "date")}
+          {field("Next service due (km or notes)", nextDue, setNextDue)}
           <label className="mi-field">
             Payment status
             <select

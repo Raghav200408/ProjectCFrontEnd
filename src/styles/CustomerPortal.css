@@ -710,6 +710,11 @@
 .cp-step-wrap > i { width: 70px; }
 .cp-step-hint { margin: 4px 0 0; color: #748198; font-size: 12px; }
 .cp-confirm-grid > .cp-confirm-location { grid-column: span 2; font-size: 13px; }
+.cp-confirm-services ul { list-style: none; padding: 0; margin: 3px 0 0; display: grid; gap: 8px; }
+.cp-confirm-services li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid #e1e6ee; padding-top: 8px; }
+.cp-confirm-services li span { overflow-wrap: anywhere; }
+.cp-confirm-services li strong { white-space: nowrap; }
+.cp-confirm-services li small { text-transform: none; }
 @media (max-width: 700px) { .cp-step-wrap > i { width: 32px; } .cp-confirm-grid > .cp-confirm-location { grid-column: 1 / -1; } }
 .booking-actions-item--reschedule svg { margin-inline-start: auto; }
 .cp-stat > span { flex: 0 0 auto; }

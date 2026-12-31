@@ -4,12 +4,25 @@
 
 export const CUSTOMER_WINDOW_DAYS = 30;
 export const appointmentTimes = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"]];
+const slotStarts = { morning: "09:00", afternoon: "12:00", evening: "17:00" };
 
 const pad = (value) => String(value).padStart(2, "0");
 
 /** Today as "YYYY-MM-DD" in the browser's local time (not UTC, which is wrong before 5:30 AM in India). */
 export function localToday(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+export function localDateTimeInput(now = new Date()) {
+  return `${localToday(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
+export function bookingTimeError(iso, slot, now = new Date()) {
+  if (!iso || !slot) return "";
+  const start = slotStarts[slot];
+  if (!start) return "";
+  return `${iso}T${start}` <= localDateTimeInput(now)
+    ? `The ${slot} time for this date has already started. Choose a later time or date.` : "";
 }
 
 export function addDaysIso(iso, days) {
@@ -36,10 +49,10 @@ export function formatIsoDate(iso) {
  */
 export function bookingDateError(iso, { customer = false, holidays = new Map(), today = localToday() } = {}) {
   if (!iso) return "";
+  if (iso < today) return "Select today or a later date.";
   if (isSunday(iso)) return "The workshop is closed on Sundays. Select another date.";
   if (holidays.has(iso)) return `The workshop is closed on ${formatIsoDate(iso)} (${holidays.get(iso)}). Select another date.`;
   if (customer) {
-    if (iso < today) return "Select today or a later date.";
     const last = addDaysIso(today, CUSTOMER_WINDOW_DAYS);
     if (iso > last) return `You can book up to ${CUSTOMER_WINDOW_DAYS} days ahead (until ${formatIsoDate(last)}).`;
   }
