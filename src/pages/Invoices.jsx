@@ -25,7 +25,8 @@ function InvoiceStatement({ invoice, onClose }) {
     ["Customer address", details.customerAddress],
     ["VIN", details.vin],
     ["Odometer", details.odometer != null && details.odometer !== "" ? `${details.odometer} km` : null],
-    ["Next service due", details.nextDue],
+    ["Next service date", details.nextServiceDate && date(details.nextServiceDate)],
+    ["Next service due (km or notes)", details.nextDue],
     ["Terms", details.terms],
   ].filter(([, value]) => value != null && String(value).trim() !== "");
 

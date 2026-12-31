@@ -3,7 +3,7 @@ import PopupFormHeader from "./PopupFormHeader.jsx";
 import { useEffect, useRef, useState } from "react";
 import { rescheduleBooking } from "../services/bookingService.js";
 import { useHolidays } from "../hooks/useHolidays.js";
-import { bookingDateError } from "../utils/bookingDates.js";
+import { bookingDateError, localDateTimeInput } from "../utils/bookingDates.js";
 
 function RescheduleBookingModal({ booking, onClose, onRescheduled }) {
   const dialog = useRef(null);
@@ -59,7 +59,7 @@ function RescheduleBookingModal({ booking, onClose, onRescheduled }) {
       <form onSubmit={submit}>
         <fieldset className="booking-form-fields" disabled={submitting}>
           <label className="booking-form-wide"><span>New date and time (your local time)<span className="required-mark" aria-hidden="true">*</span></span>
-            <CalendarInput type="datetime-local" required value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} autoFocus
+            <CalendarInput type="datetime-local" required min={localDateTimeInput()} holidays={holidays} disableSundays value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} autoFocus
               aria-invalid={closedNote ? "true" : undefined} />
             {closedNote ? <small role="alert" className="booking-date-error">{closedNote}</small>
               : <small className="booking-date-help">The workshop is closed on Sundays and holidays.</small>}

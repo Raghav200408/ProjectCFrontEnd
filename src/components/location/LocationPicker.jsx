@@ -84,7 +84,10 @@ function ManualAddress({ location, setLocation, note }) {
         <textarea rows={3} maxLength={500} required value={location.serviceAddress} autoComplete="street-address"
           onChange={(event) => {
             const serviceAddress = event.target.value;
-            setLocation((previous) => ({ ...previous, serviceAddress, latitude: null, longitude: null, placeId: "" }));
+            setLocation((previous) => ({ ...previous, serviceAddress,
+              latitude: hasCoordinates(previous) && !previous.placeId ? previous.latitude : null,
+              longitude: hasCoordinates(previous) && !previous.placeId ? previous.longitude : null,
+              placeId: "" }));
           }} />
       </label>
     </div>
@@ -97,7 +100,12 @@ function MapSection({ location, setLocation }) {
     return <ManualAddress location={location} setLocation={setLocation}
       note="Google Maps could not load (the key may be wrong, or today's free limit is used). Type the full address." />;
   }
-  return <MapPicker location={location} setLocation={setLocation} />;
+  return <>
+    <MapPicker location={location} setLocation={setLocation} />
+    {(hasCoordinates(location) && !location.placeId) &&
+      <ManualAddress location={location} setLocation={setLocation}
+        note="The pin has no street address. Enter the full address before continuing." />}
+  </>;
 }
 
 function MapPicker({ location, setLocation }) {

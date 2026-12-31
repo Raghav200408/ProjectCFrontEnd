@@ -20,6 +20,7 @@ function BookingDateField({ value, onChange, customer, holidays, label = "Prefer
     <label className={className}>
       <span>{label}{required && <span className="required-mark" aria-hidden="true">*</span>}</span>
       <CalendarInput type="date" name={name} min={today} max={max} value={value} required={required}
+        holidays={holidays} disableSundays
         aria-invalid={error ? "true" : undefined} aria-describedby={error ? errorId : undefined}
         onChange={onChange} />
       {error ? (

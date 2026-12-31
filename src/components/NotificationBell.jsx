@@ -65,7 +65,13 @@ export default function NotificationBell({ userId, role, preferences }) {
     refresh();
     const timer = setInterval(refresh, 60000);
     document.addEventListener("visibilitychange", refresh);
-    return () => { active = false; clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
+    window.addEventListener("autocare:notifications-changed", refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("autocare:notifications-changed", refresh);
+    };
   }, [userId, role, preferences?.bookingAlerts, preferences?.pickupAlerts]);
 
   const markRead = async (item) => {

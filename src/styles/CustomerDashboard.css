@@ -98,6 +98,9 @@
 .cd-booking-actions .cd-button { margin-right: auto; }
 .cd-booking-actions .cd-outline { color: #bf0f27; min-height: 36px; }
 .cd-booking-actions .cd-outline:hover { text-decoration: underline; }
+.cd-booking-actions .cd-outline:disabled { opacity: .55; cursor: not-allowed; text-decoration: none; }
+.cd-cancel-note { color: #536178; font-size: 12px; }
+.cd-cancel-note a { color: #bf0f27; text-decoration: underline; }
 .cd-card .cd-vehicle { flex: 1; justify-content: start; gap: 16px; text-align: left; }
 .cd-vehicle + .cd-vehicle { border-top: 1px solid #e2e8f2; padding-top: 12px; }
 .cd-vehicle img { width: 25%; height: 68px; object-fit: contain; border-radius: 8px; }

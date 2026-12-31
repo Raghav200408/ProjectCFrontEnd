@@ -12,6 +12,7 @@ export const EMPTY_LOCATION = {
 /** Error text when the location cannot be used for a booking, else "". */
 export function locationError(location) {
   if (!location?.serviceAddress?.trim()) return "Select the service location on the map.";
+  if (/^Pinned location\s*\(/i.test(location.serviceAddress.trim())) return "Enter the full street address for the pinned location.";
   if (!location.addressDetails?.trim()) return "Enter the flat or house number for the service location.";
   return "";
 }

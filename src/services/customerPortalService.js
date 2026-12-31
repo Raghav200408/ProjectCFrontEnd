@@ -1,4 +1,5 @@
 import { apiRequest } from "./apiClient.js";
+import { listMyInvoices } from "./invoiceService.js";
 
 async function all(path) {
   const rows = [];
@@ -27,11 +28,12 @@ export async function loadCustomerPortal(customerId, role = "customer", resource
   const needed = new Set(resources);
   const vehiclePath = role === "manager" ? "/api/vehicles" : `/api/vehicles?customerId=${customerId}`;
   const bookingPath = role === "manager" ? "/api/bookings" : `/api/bookings?customerId=${customerId}`;
-  const [vehicles, bookings, catalogs, services] = await Promise.all([
+  const [vehicles, bookings, catalogs, services, invoices] = await Promise.all([
     needed.has("vehicles") ? all(vehiclePath) : [],
     needed.has("bookings") ? all(bookingPath) : [],
     needed.has("catalogs") ? getCatalogs() : [],
     needed.has("services") ? getServices() : [],
+    needed.has("invoices") ? listMyInvoices() : [],
   ]);
   const catalogMap = Object.fromEntries(
     catalogs.map((item) => [item.id, item]),
@@ -46,6 +48,7 @@ export async function loadCustomerPortal(customerId, role = "customer", resource
     vehicles,
     catalogs,
     services,
+    invoices,
     bookings: bookings.map((booking) => ({
       ...booking,
       vehicle: vehicleMap[booking.vehicleId] ?? booking.vehicle,

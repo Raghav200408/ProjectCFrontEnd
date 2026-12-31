@@ -80,6 +80,7 @@
 .my-vehicle-service dt svg { flex: none; color: var(--vehicle-accent); }
 .my-vehicle-service .vehicle-calendar-label svg { margin-inline-start: auto; }
 .my-vehicle-service dd { margin: 3px 0 0; color: #13213a; font-weight: 700; }
+.my-vehicle-service dd small { display: block; margin-top: 2px; color: #516179; font-weight: 400; text-transform: capitalize; }
 
 .my-vehicle-view, .my-vehicle-details button {
   padding: 8px;
@@ -114,6 +115,7 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   color: var(--navy);
+  overflow-y: auto;
 }
 
 .my-vehicle-details::backdrop { background: #0d1c3580; }
@@ -123,3 +125,11 @@
 .my-vehicle-details dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 0; }
 .my-vehicle-details dt { color: #516179; font-size: .85rem; }
 .my-vehicle-details dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.my-vehicle-history { margin-top: 20px; border-top: 1px solid var(--vehicle-border); padding-top: 14px; }
+.my-vehicle-history h3 { margin: 0 0 10px; font-size: 1rem; }
+.my-vehicle-history h3:not(:first-child) { margin-top: 18px; }
+.my-vehicle-history dl { margin: 0 0 12px; }
+.my-vehicle-history p { margin: 8px 0; color: #516179; font-size: .85rem; overflow-wrap: anywhere; }
+.my-vehicle-history ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.my-vehicle-history li { display: grid; gap: 3px; padding: 9px; border: 1px solid var(--vehicle-border); border-radius: 7px; font-size: .85rem; overflow-wrap: anywhere; }
+.my-vehicle-history li span { color: #516179; }

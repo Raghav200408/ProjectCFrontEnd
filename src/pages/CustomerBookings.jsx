@@ -26,6 +26,7 @@ const customerBookingHeaders = bookingHeaders.filter((header) =>
   header !== "Customer" && header !== "Technician");
 const customerBookingColumnMinWidths = Object.fromEntries(
   customerBookingHeaders.map((header) => [header, bookingColumnMinWidths[header]]));
+const inServiceStatuses = ["assigned", "in_progress", "paused", "waiting_for_parts", "all_parts_arrived"];
 
 function CustomerBookings() {
   const user = useSessionUser();
@@ -123,8 +124,10 @@ function CustomerBookings() {
           assign: booking.status === "confirmed" && booking.technicians?.length === 0,
         }),
         reschedule: ["requested", "confirmed", "assigned"].includes(booking.status),
-        cancel: !["completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status),
+        cancel: ![...inServiceStatuses, "completed", "ready_for_pickup", "cancelled", "rejected"].includes(booking.status),
       }}
+      disabledReasons={inServiceStatuses.includes(booking.status)
+        ? { cancel: "A technician is assigned. Contact the manager to request cancellation." } : {}}
       onAction={(action) => {
         if (action === "view") setDetailsBookingId(booking.id);
         else if (action === "reschedule") { setSuccess(""); setActionError(""); setRescheduling(booking); }
